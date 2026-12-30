@@ -456,6 +456,35 @@ export async function setClarificationRecipientStatus(params: {
   });
 }
 
+export async function hasRetryableClarificationEmails(
+  assessmentId: string,
+): Promise<boolean> {
+  const assessment = await prisma.assessment.findUnique({
+    where: { id: assessmentId },
+    select: { submittedAt: true, createdAt: true },
+  });
+  if (!assessment) {
+    return false;
+  }
+  const cycleKey = (
+    assessment.submittedAt ?? assessment.createdAt
+  ).toISOString();
+  const staleCutoff = new Date(Date.now() - SEND_BACK_CLAIM_STALE_MS);
+  const row = await prisma.notificationDedupe.findFirst({
+    where: {
+      assessmentId,
+      type: SEND_BACK_DEDUPE_TYPE,
+      dedupeKey: cycleKey,
+      OR: [
+        { status: "FAILED" },
+        { status: "PENDING", sentAt: { lt: staleCutoff } },
+      ],
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 export async function reopenReview(assessmentId: string): Promise<boolean> {
   const result = await prisma.assessment.updateMany({
     where: { id: assessmentId, status: "COMPLETED" },
@@ -520,9 +549,7 @@ export async function finalizeAssessment(
       return {
         ok: false,
         missing: 0,
-        ...(visibleResponses.length > 0
-          ? { reason: "unanswered" as const }
-          : {}),
+        reason: "unanswered" as const,
       };
     }
     const unreviewed = savedResponses.filter(

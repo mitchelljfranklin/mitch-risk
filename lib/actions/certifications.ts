@@ -302,7 +302,7 @@ export async function removeAttachmentAction(formData: FormData) {
     return;
   }
 
-  await deleteAttachment(attachmentId);
+  if (!(await deleteAttachment(attachmentId))) return;
   try {
     await storage.delete(attachment.storageKey);
   } catch (error: unknown) {

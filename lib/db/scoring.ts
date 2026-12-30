@@ -415,6 +415,12 @@ export async function scoreAssessment(
   await scoreAssessmentInternal(assessmentId, options);
 }
 
+export type RescoreScoredAssessmentsResult = {
+  scoredCount: number;
+  eligibleCount: number;
+  completed: boolean;
+};
+
 export async function rescoreScoredAssessments(
   riskWeights: Record<RiskWeight, number>,
   options: {
@@ -422,19 +428,24 @@ export async function rescoreScoredAssessments(
     requireCurrentWeights?: boolean;
     shouldContinue?: () => boolean;
   } = {},
-): Promise<number> {
-  const assessments = await prisma.assessment.findMany({
-    where: {
-      status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] },
-      ...(options.assessmentIds
-        ? { id: { in: [...options.assessmentIds] } }
-        : {}),
-    },
+): Promise<RescoreScoredAssessmentsResult> {
+  const eligibleAssessments = await prisma.assessment.findMany({
+    where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "COMPLETED"] } },
     select: { id: true },
   });
+  const requestedIds = options.assessmentIds
+    ? new Set(options.assessmentIds)
+    : null;
+  const assessments = requestedIds
+    ? eligibleAssessments.filter((assessment) =>
+        requestedIds.has(assessment.id),
+      )
+    : eligibleAssessments;
   let scoredCount = 0;
+  let aborted = false;
   for (const assessment of assessments) {
     if (options.shouldContinue && !options.shouldContinue()) {
+      aborted = true;
       break;
     }
     const scored = await scoreAssessmentInternal(assessment.id, {
@@ -449,5 +460,9 @@ export async function rescoreScoredAssessments(
       scoredCount += 1;
     }
   }
-  return scoredCount;
+  return {
+    scoredCount,
+    eligibleCount: eligibleAssessments.length,
+    completed: !aborted && scoredCount === eligibleAssessments.length,
+  };
 }

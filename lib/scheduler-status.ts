@@ -117,3 +117,184 @@ export function isSchedulerHealthy(
   const diffMs = nowMs - lastRunDate.getTime();
   return diffMs <= SCHEDULER_HEALTHY_WINDOW_MS;
 }
+
+type SchedulerFailureTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+const SCHEDULER_JOB_NAME_KEYS: Record<string, string> = {
+  "assessment overdue webhooks": "assessmentOverdueWebhooks",
+  reminders: "reminders",
+  escalations: "escalations",
+  "expiry notices": "expiryNotices",
+  "pending scoring rescore": "pendingScoringRescore",
+  "board pack": "boardPack",
+  "recurring assessments": "recurringAssessments",
+  "audit log pruning": "auditLogPruning",
+  "email log pruning": "emailLogPruning",
+  "webhook trigger pruning": "webhookTriggerPruning",
+  "orphan file sweep": "orphanFileSweep",
+  "update check": "updateCheck",
+};
+
+export function localizeSchedulerJobName(
+  job: string,
+  translations: SchedulerFailureTranslator,
+): string {
+  const key = SCHEDULER_JOB_NAME_KEYS[job];
+  return key ? translations(`jobFailuresJobs.${key}`) : job;
+}
+
+function localizeFailureDetail(
+  detail: string,
+  translations: SchedulerFailureTranslator,
+): string {
+  const transport = /^webhook transport failed \((network|tooLarge)\)$/.exec(
+    detail,
+  );
+  if (transport) {
+    return translations("jobFailureMessages.webhookTransportFailed", {
+      reason: transport[1] ?? "",
+    });
+  }
+  const target = /^webhook target rejected \(([A-Za-z]+)\)$/.exec(detail);
+  if (target) {
+    return translations("jobFailureMessages.webhookTargetRejected", {
+      code: target[1] ?? "",
+    });
+  }
+  const status = /^webhook delivery returned HTTP (\d+)$/.exec(detail);
+  if (status) {
+    return translations("jobFailureMessages.webhookDeliveryHttpStatus", {
+      status: status[1] ?? "",
+    });
+  }
+  if (detail === "webhook signing secret could not be decrypted") {
+    return translations("jobFailureMessages.webhookSecretUnreadable");
+  }
+  const deliveries = /^(\d+) webhook deliveries failed: ([\s\S]+)$/.exec(
+    detail,
+  );
+  if (deliveries) {
+    return translations("jobFailureMessages.webhookDeliveriesFailed", {
+      count: Number(deliveries[1]),
+      detail: localizeFailureDetail(deliveries[2] ?? "", translations),
+    });
+  }
+  const creation = /^creation failed for ([^:]+): ([\s\S]+)$/.exec(detail);
+  if (creation) {
+    return translations("jobFailureMessages.recurringCreationFailed", {
+      id: creation[1] ?? "",
+      detail: creation[2] ?? "",
+    });
+  }
+  const invite = /^invite email failed for assessment (.+)$/.exec(detail);
+  if (invite) {
+    return translations("jobFailureMessages.recurringInviteFailed", {
+      id: invite[1] ?? "",
+    });
+  }
+  return detail;
+}
+
+function matchKnownFailureMessage(
+  message: string,
+  translations: SchedulerFailureTranslator,
+): string | null {
+  if (message === "Unable to check for updates.") {
+    return translations("updatesUnableToCheck");
+  }
+  const overdue =
+    /^(\d+) overdue webhook dispatch\(es\) failed: ([\s\S]+)$/.exec(message);
+  if (overdue) {
+    return translations("jobFailureMessages.overdueWebhookDispatchFailed", {
+      count: Number(overdue[1]),
+      detail: localizeFailureDetail(overdue[2] ?? "", translations),
+    });
+  }
+  const certification =
+    /^(\d+) certification webhook dispatch\(es\) failed: ([\s\S]+)$/.exec(
+      message,
+    );
+  if (certification) {
+    return translations(
+      "jobFailureMessages.certificationWebhookDispatchFailed",
+      {
+        count: Number(certification[1]),
+        detail: localizeFailureDetail(certification[2] ?? "", translations),
+      },
+    );
+  }
+  const reminder = /^(\d+) reminder email\(s\) failed to send$/.exec(message);
+  if (reminder) {
+    return translations("jobFailureMessages.reminderFailed", {
+      count: Number(reminder[1]),
+    });
+  }
+  const escalation = /^(\d+) escalation email\(s\) failed to send$/.exec(
+    message,
+  );
+  if (escalation) {
+    return translations("jobFailureMessages.escalationFailed", {
+      count: Number(escalation[1]),
+    });
+  }
+  const expiry = /^(\d+) expiry notice email\(s\) failed to send$/.exec(
+    message,
+  );
+  if (expiry) {
+    return translations("jobFailureMessages.expiryNoticeFailed", {
+      count: Number(expiry[1]),
+    });
+  }
+  const boardPack = /^(\d+) board pack email\(s\) failed to send$/.exec(
+    message,
+  );
+  if (boardPack) {
+    return translations("jobFailureMessages.boardPackFailed", {
+      count: Number(boardPack[1]),
+    });
+  }
+  const recurring = /^(\d+) recurring assessment failure\(s\): ([\s\S]+)$/.exec(
+    message,
+  );
+  if (recurring) {
+    return translations("jobFailureMessages.recurringAssessmentFailed", {
+      count: Number(recurring[1]),
+      detail: localizeFailureDetail(recurring[2] ?? "", translations),
+    });
+  }
+  const orphan =
+    /^(\d+) orphaned file\(s\) could not be deleted: ([\s\S]+)$/.exec(message);
+  if (orphan) {
+    return translations("jobFailureMessages.orphanFileDeleteFailed", {
+      count: Number(orphan[1]),
+      detail: orphan[2] ?? "",
+    });
+  }
+  return null;
+}
+
+export function localizeSchedulerFailureMessage(
+  message: string,
+  translations: SchedulerFailureTranslator,
+): string {
+  const segments = message.split("; ");
+  if (segments.length > 1) {
+    const localizedSegments = segments.map((segment) =>
+      matchKnownFailureMessage(segment, translations),
+    );
+    if (
+      localizedSegments.every((segment): segment is string => segment !== null)
+    ) {
+      return localizedSegments.join("; ");
+    }
+  }
+  return (
+    matchKnownFailureMessage(message, translations) ??
+    translations("jobFailureMessages.unexpectedFailure", {
+      detail: message,
+    })
+  );
+}

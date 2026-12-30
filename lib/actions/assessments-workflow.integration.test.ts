@@ -607,7 +607,7 @@ describe("assessment workflow actions", () => {
     );
     expect(emptyResult).toEqual({
       ok: false,
-      message: "invalidInput",
+      message: "noAnsweredResponses",
     });
     const unchangedSubmitted = await prisma.assessment.findUniqueOrThrow({
       where: { id: emptySubmitted.id },

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { saveCertificationWithAttachment } from "@/lib/db/certifications";
 import { setControlSharedResponsibilityAndReconcile } from "@/lib/db/customer-responsibility";
+import { lockLinkedVendorSnapshots } from "@/lib/db/shared-responsibility";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 
@@ -166,5 +167,40 @@ describe("shared-responsibility control toggle reconciliation", () => {
 
     await setControlSharedResponsibilityAndReconcile(controlBId, true);
     expect(await actionCodesForCertification()).toEqual(["TOGGLE-B"]);
+  });
+
+  it("locks vendors added after the initial linked certification snapshot", async () => {
+    const snapshotVendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Snapshot Vendor`,
+        contactEmail: "shared-toggle-snapshot@example.test",
+      },
+      select: { id: true },
+    });
+    try {
+      await prisma.$transaction(async (tx) => {
+        let snapshotCount = 0;
+        const snapshot = await lockLinkedVendorSnapshots(tx, async () => {
+          snapshotCount += 1;
+          return snapshotCount === 1
+            ? [{ vendorId }]
+            : [{ vendorId }, { vendorId: snapshotVendor.id }];
+        });
+        expect(snapshot).toEqual([
+          { vendorId },
+          { vendorId: snapshotVendor.id },
+        ]);
+        expect(snapshotCount).toBe(3);
+        await expect(
+          prisma.$transaction(async (probe) => {
+            await probe.$queryRaw`
+              SELECT id FROM "vendors" WHERE id = ${snapshotVendor.id} FOR UPDATE NOWAIT
+            `;
+          }),
+        ).rejects.toThrow();
+      });
+    } finally {
+      await prisma.vendor.deleteMany({ where: { id: snapshotVendor.id } });
+    }
   });
 });

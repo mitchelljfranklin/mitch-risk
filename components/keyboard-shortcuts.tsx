@@ -16,7 +16,10 @@ import {
   type AdminSection,
   canAccessAdminSection,
 } from "@/lib/admin-nav";
-import { isEditableKeyboardTarget } from "@/lib/keyboard";
+import {
+  isCommandPaletteShortcut,
+  isEditableKeyboardTarget,
+} from "@/lib/keyboard";
 import { PERMISSIONS, hasPermission, type Permission } from "@/lib/permissions";
 
 type PaletteItem = {
@@ -202,9 +205,7 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      const meta = event.metaKey || event.ctrlKey;
-
-      if (meta && event.key === "k") {
+      if (isCommandPaletteShortcut(event)) {
         event.preventDefault();
         if (open) {
           close();

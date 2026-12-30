@@ -2,6 +2,7 @@ import { cache } from "react";
 
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { verifyBreakGlassToken } from "@/lib/break-glass";
+import { clearRateLimitConfigCache } from "@/lib/rate-limit-config";
 import { type Prisma } from "../../prisma/generated/prisma/client";
 import {
   type AppSettingEntry,
@@ -33,6 +34,7 @@ import {
   type UpdateSettings,
   assessmentSettingsSchema,
   boardPackSettingsSchema,
+  clampRetentionDays,
   emailSettingsSchema,
   emailTemplateSchema,
   fileSettingsSchema,
@@ -127,6 +129,14 @@ async function persistCategory(
 export const getOrganizationSettings = cache(
   async (): Promise<OrganizationSettings> => {
     const record = await readCategoryRecord("organization");
+    if (typeof record.name === "string") {
+      const trimmedName = record.name.trim();
+      if (trimmedName === "") {
+        delete record.name;
+      } else {
+        record.name = trimmedName;
+      }
+    }
     return organizationSettingsSchema.parse(record);
   },
 );
@@ -548,6 +558,7 @@ export async function updateAssessmentSettings(
 ): Promise<void> {
   const updates = await prepareAssessmentSettingsUpdates(input);
   await persistCategory("assessments", updates, NO_SECRETS);
+  clearRateLimitConfigCache();
 }
 
 export async function updateFileSettings(input: FileSettings): Promise<void> {
@@ -648,30 +659,35 @@ export async function updateTrustCenterSettings(
   input: TrustCenterSettings,
 ): Promise<void> {
   await persistCategory("trustcenter", input, NO_SECRETS);
+  clearRateLimitConfigCache();
 }
 
 export async function getAuditRetention(): Promise<number> {
   const row = await getAppSettingRow("audit.retentionDays");
-  return (row && typeof row.value === "number" ? row.value : 0) as number;
+  return row && typeof row.value === "number"
+    ? clampRetentionDays(row.value)
+    : 0;
 }
 
 export async function updateAuditRetention(days: number): Promise<void> {
   await upsertAppSetting({
     key: "audit.retentionDays",
     category: "audit",
-    value: days,
+    value: clampRetentionDays(days),
   });
 }
 
 export async function getEmailLogRetention(): Promise<number> {
   const row = await getAppSettingRow("assessments.emailLogRetentionDays");
-  return (row && typeof row.value === "number" ? row.value : 14) as number;
+  return row && typeof row.value === "number"
+    ? clampRetentionDays(row.value)
+    : 14;
 }
 
 export async function updateEmailLogRetention(days: number): Promise<void> {
   await upsertAppSetting({
     key: "assessments.emailLogRetentionDays",
     category: "assessments",
-    value: days,
+    value: clampRetentionDays(days),
   });
 }

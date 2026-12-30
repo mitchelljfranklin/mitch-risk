@@ -2,9 +2,12 @@ import { config } from "dotenv";
 
 import { looksLikeTestDatabase } from "./lib/test-database-guard";
 
-// Load base env, then an optional test-only override file.
-config();
-config({ path: ".env.test", override: true });
+// Load base env, then an optional test-only override file. The deployment
+// TZ probe sets VITEST_SKIP_DOTENV=1 so it never reads local secrets.
+if (process.env.VITEST_SKIP_DOTENV !== "1") {
+  config();
+  config({ path: ".env.test", override: true });
+}
 
 // Integration tests hit a real database. Point them at a dedicated test
 // database when TEST_DATABASE_URL is provided so they never touch dev/prod data.

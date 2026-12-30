@@ -32,6 +32,7 @@ export default async function EditQuestionPage({
   params,
 }: EditQuestionPageProps) {
   await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.questionPages");
   const builderTranslations = await getTranslations("Templates.builder");
   const { templateId, questionId } = await params;

@@ -19,6 +19,7 @@ import { getClientIp } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email/mailer";
 import { env } from "@/lib/env";
 import { dispatchWebhook } from "@/lib/webhooks";
+import { isValidPortalSaveRevision } from "@/lib/portal-save-revision";
 import { saveProgressSchema } from "@/lib/schemas/portal";
 import { getAssessmentSettings } from "@/lib/settings";
 import { storage } from "@/lib/storage";
@@ -77,7 +78,7 @@ export async function saveProgressAction(
   if (!parsed.success) {
     return { ok: false, reason: "invalidInput" };
   }
-  if (!Number.isSafeInteger(revision) || revision <= 0) {
+  if (!isValidPortalSaveRevision(revision)) {
     return { ok: false, reason: "invalidInput" };
   }
   const saved = await saveResponses(token, parsed.data.answers, { revision });

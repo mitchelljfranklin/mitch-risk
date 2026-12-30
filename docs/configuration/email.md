@@ -43,7 +43,7 @@ The scheduled **portfolio board pack** email and PDF attachment are generated fr
 
 ## Email logging
 
-Every sent email creates a log entry with type, recipient, subject, and status (SENT / FAILED). Failed sends include the error message. View logs under **Admin → Email tracking**.
+Every sent email creates a log entry with type, recipient, subject, and status (SENT / FAILED / RETRYING). Failed sends include the error message, and RETRYING marks an in-progress or stale retry claim that can be retried again after a restart. View logs under **Admin → Email tracking**. Failed or stale retrying test, invite, reminder, escalation, submission, and clarification emails can be retried from the tracking page; password-protected invites (`INVITE-PASSWORD`), single-use `RESET` links, and `EXPIRY` notices are not retryable there. Clarification retries also update the send-back failure status so the failed recipients are not resent twice. Scheduled reminders, expiry notices, and board packs reserve their dedupe log entry before SMTP so a failed post-send status update cannot cause duplicate delivery on the next tick.
 
 Logs are pruned automatically by the cron job (default: 14 day retention, configurable under Admin → Email tracking).
 

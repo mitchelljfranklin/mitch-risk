@@ -116,6 +116,9 @@ export async function createAssessmentAction(
     "Assessment",
     assessment.id,
   );
+  if (!hasPermission(actor.permissions, PERMISSIONS.ASSESSMENTS_VIEW)) {
+    return { ok: true, message: translations("created") };
+  }
   redirect(`/assessments/${assessment.id}`);
 }
 
@@ -187,10 +190,18 @@ export async function sendAssessmentAction(
   }
 
   const sent = await getAssessmentForEmail(assessmentId);
-  if (sent && sent.accessToken) {
-    const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-    const templateType = portalPassword ? "invite-password" : "invite";
-    const result = await sendEmail(
+  if (!sent?.accessToken) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
+  const templateType = portalPassword ? "invite-password" : "invite";
+  let result: Awaited<ReturnType<typeof sendEmail>>;
+  try {
+    result = await sendEmail(
       sent.vendorContactEmail,
       templateType,
       {
@@ -202,15 +213,32 @@ export async function sendAssessmentAction(
       },
       { assessmentId, sentById: user?.id },
     );
-    if (result.ok) {
-      await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
-    } else {
-      return {
-        ok: true,
-        warning: true,
-        message: translations("emailFailed"),
-      };
-    }
+  } catch (error: unknown) {
+    console.error(
+      "Failed to send assessment invitation:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  if (!result.ok) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  try {
+    await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to record assessment recipients:",
+      error instanceof Error ? error.message : String(error),
+    );
+    throw error;
   }
   return { ok: true };
 }
@@ -287,11 +315,18 @@ export async function sendToCustomEmailAction(
   }
 
   const sent = await getAssessmentForEmail(assessmentId);
-  if (sent && sent.accessToken) {
-    const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-    const templateType = portalPassword ? "invite-password" : "invite";
-    const delivered: string[] = [];
-    for (const email of emails) {
+  if (!sent?.accessToken) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
+  }
+  const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
+  const templateType = portalPassword ? "invite-password" : "invite";
+  const delivered: string[] = [];
+  for (const email of emails) {
+    try {
       const result = await sendEmail(
         email,
         templateType,
@@ -307,17 +342,22 @@ export async function sendToCustomEmailAction(
       if (result.ok) {
         delivered.push(email);
       }
+    } catch (error: unknown) {
+      console.error(
+        "Failed to send custom assessment invitation:",
+        error instanceof Error ? error.message : String(error),
+      );
     }
-    if (delivered.length > 0) {
-      await setAssessmentRecipients(assessmentId, delivered);
-    }
-    if (delivered.length < emails.length) {
-      return {
-        ok: true,
-        warning: true,
-        message: translations("emailFailed"),
-      };
-    }
+  }
+  if (delivered.length > 0) {
+    await setAssessmentRecipients(assessmentId, delivered);
+  }
+  if (delivered.length < emails.length) {
+    return {
+      ok: true,
+      warning: true,
+      message: translations("emailFailed"),
+    };
   }
   return { ok: true };
 }
@@ -540,11 +580,23 @@ async function processBulkVendorSend(params: {
 
   let hasEmailFailed = false;
   if (vendor.contactEmail) {
+    let sent: Awaited<ReturnType<typeof getAssessmentForEmail>> = null;
     try {
-      const sent = await getAssessmentForEmail(assessment.id);
-      if (sent?.accessToken) {
-        const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
-        const emailResult = await sendEmail(
+      sent = await getAssessmentForEmail(assessment.id);
+    } catch (error: unknown) {
+      hasEmailFailed = true;
+      console.error(
+        `[bulk-send] failed to load invitation token for vendor ${params.vendorId} (assessment ${assessment.id}):`,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    if (!sent?.accessToken) {
+      hasEmailFailed = true;
+    } else {
+      const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
+      let emailResult: Awaited<ReturnType<typeof sendEmail>> | null = null;
+      try {
+        emailResult = await sendEmail(
           vendor.contactEmail,
           params.portalPassword ? "invite-password" : "invite",
           {
@@ -556,18 +608,18 @@ async function processBulkVendorSend(params: {
           },
           { assessmentId: assessment.id, sentById: params.user?.id },
         );
-        if (emailResult.ok) {
-          await setAssessmentRecipients(assessment.id, [vendor.contactEmail]);
-        } else {
-          hasEmailFailed = true;
-        }
+      } catch (error: unknown) {
+        hasEmailFailed = true;
+        console.error(
+          `[bulk-send] email failed for vendor ${params.vendorId} (assessment ${assessment.id}):`,
+          error instanceof Error ? error.message : String(error),
+        );
       }
-    } catch (emailError) {
-      hasEmailFailed = true;
-      console.error(
-        `[bulk-send] email failed for vendor ${params.vendorId} (assessment ${assessment.id}):`,
-        emailError instanceof Error ? emailError.message : String(emailError),
-      );
+      if (emailResult?.ok) {
+        await setAssessmentRecipients(assessment.id, [vendor.contactEmail]);
+      } else if (emailResult) {
+        hasEmailFailed = true;
+      }
     }
   }
 

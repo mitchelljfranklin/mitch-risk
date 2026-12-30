@@ -346,6 +346,7 @@ export default async function VendorDetailPage({
       : "",
     expiresDate: certification.expiresDate.toISOString().slice(0, 10),
     notes: certification.notes ?? "",
+    frameworkName: certification.frameworkName ?? "",
   }));
 
   // Fetch attachments for all certifications on this vendor.

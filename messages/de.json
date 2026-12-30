@@ -605,7 +605,8 @@
         "noChanges": "Keine Änderungen vorgesehen.",
         "saved": "Gespeichert.",
         "invalidAssignee": "Der ausgewählte Benutzer ist nicht verfügbar.",
-        "uploadFailed": "Der Anhang konnte nicht hochgeladen werden. Prüfen Sie Typ und Größe."
+        "uploadFailed": "Der Anhang konnte nicht hochgeladen werden. Prüfen Sie Typ und Größe.",
+        "notesTooLong": "Notizen dürfen höchstens {max} Zeichen lang sein."
       },
       "overviewTitle": "Übersicht der Zuständigkeiten",
       "overviewSubtitle": "Fortschritt der kundenverantworteten Kontrollen.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "Das Portal-Passwort darf höchstens 72 Bytes lang sein.",
       "emailFailed": "E-Mail konnte nicht gesendet werden. Prüfen Sie die E-Mail-Protokollierung.",
       "noAnsweredResponses": "Es sind keine beantworteten Antworten zum Abschließen verfügbar. Warten Sie auf die Antworten des Anbieters oder prüfen Sie die Bewertung.",
-      "emailFailedRetry": "Die Bewertung wurde an den Anbieter zurückgesendet, aber einige Klarstellungs-E-Mails konnten nicht gesendet werden. Versuche es erneut, um nur an die fehlgeschlagenen Empfänger zu senden."
+      "emailFailedRetry": "Die Bewertung wurde an den Anbieter zurückgesendet, aber einige Klarstellungs-E-Mails konnten nicht gesendet werden. Versuche es erneut, um nur an die fehlgeschlagenen Empfänger zu senden.",
+      "created": "Bewertung erstellt."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "Vorlage: Beschreibung muss ein Text sein, wenn angegeben.",
         "conditionalLogicType": "{where}: conditionalLogic muss ein gültiges Objekt mit Regeln sein.",
         "conditionalLogicReference": "{where}: conditionalLogic verweist auf eine unbekannte Frage-ID \"{id}\".",
-        "conditionalLogicCycle": "{where}: Die Bedingungslogik kann sich nicht selbst referenzieren oder einen Zyklus bilden."
-      }
+        "conditionalLogicCycle": "{where}: Die Bedingungslogik kann sich nicht selbst referenzieren oder einen Zyklus bilden.",
+        "tooLong": "{where}: {field} überschreitet den zulässigen Höchstwert ({max})."
+      },
+      "importAnother": "Weitere Datei importieren"
     },
     "preview": {
       "notFound": "Vorlage nicht gefunden",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "Fragetext ist erforderlich",
       "optionsRequired": "Auswahlfragen benötigen mindestens eine Option.",
       "conditionalTooLarge": "Die Nutzlast der bedingten Logik ist zu groß.",
-      "conditionalInvalid": "Ungültige bedingte Logik."
+      "conditionalInvalid": "Ungültige bedingte Logik.",
+      "nameTooLong": "Der Vorlagenname darf höchstens 200 Zeichen lang sein"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "Nur fehlgeschlagene E-Mails können erneut versucht werden.",
         "resetSingleUse": "Links zum Zurücksetzen sind nur für den einmaligen Gebrauch bestimmt und können nicht erneut gesendet werden. Bitten Sie den Benutzer, einen erneuten Reset anzufordern.",
         "resendFailed": "E-Mail konnte nicht erneut gesendet werden. Weitere Informationen finden Sie auf der Registerkarte „Tracking“.",
-        "retentionInvalid": "Die Aufbewahrung des E-Mail-Protokolls muss 0 oder eine positive Zahl sein.",
+        "retentionInvalid": "Die Aufbewahrung des E-Mail-Protokolls muss zwischen 0 und 3650 Tagen liegen.",
         "retentionSaved": "Aufbewahrung des E-Mail-Protokolls gespeichert.",
         "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden.",
         "retryInProgress": "Diese E-Mail wird bereits erneut gesendet. Warte, bis der aktuelle Versuch abgeschlossen ist."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "Upload-Einschränkungen gespeichert.",
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
-        "maxUploadInvalid": "Die maximale Upload-Größe muss mindestens 1 MB betragen."
+        "maxUploadInvalid": "Die maximale Upload-Größe muss mindestens 1 MB betragen.",
+        "extensionsRequired": "Wählen Sie mindestens eine Dateierweiterung aus."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "Der Benutzer konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
         "forbidden": "Sie haben keine Berechtigung, diesen Benutzer zu ändern.",
         "lastAdmin": "Mindestens ein aktiver Administrator muss verbleiben.",
-        "userNotFound": "Benutzer nicht gefunden."
+        "userNotFound": "Benutzer nicht gefunden.",
+        "nameTooLong": "Der Name darf höchstens 200 Zeichen lang sein."
       },
       "user": "Benutzer",
       "status": "Status",
@@ -2361,7 +2368,7 @@
       "success": "Audit-Aufbewahrung gespeichert.",
       "clarificationRequested": "um Klarstellung gebeten",
       "errors": {
-        "retentionInvalid": "Die Audit-Aufbewahrung muss 0 oder eine positive Zahl sein.",
+        "retentionInvalid": "Die Audit-Aufbewahrung muss zwischen 0 und 3650 Tagen liegen.",
         "invalidInput": "Ungültige Eingabe."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "Gesund",
       "needsAttention": "Aktion erforderlich",
       "jobFailuresTitle": "Fehlgeschlagene geplante Aufgaben ({count})",
-      "schedulerKpiFailures": "Letzter Lauf mit Aufgabenfehlern"
+      "schedulerKpiFailures": "Letzter Lauf mit Aufgabenfehlern",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Webhooks für überfällige Bewertungen",
+        "reminders": "Erinnerungen",
+        "escalations": "Eskalationen",
+        "expiryNotices": "Ablaufhinweise",
+        "pendingScoringRescore": "Ausstehende Neubewertung",
+        "boardPack": "Vorstandsbericht",
+        "recurringAssessments": "Wiederkehrende Bewertungen",
+        "auditLogPruning": "Bereinigung des Audit-Protokolls",
+        "emailLogPruning": "Bereinigung des E-Mail-Protokolls",
+        "webhookTriggerPruning": "Bereinigung der Webhook-Auslöser",
+        "orphanFileSweep": "Bereinigung verwaister Dateien",
+        "updateCheck": "Update-Prüfung"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} Webhook-Versand(e) für überfällige Bewertungen fehlgeschlagen: {detail}",
+        "certificationWebhookDispatchFailed": "{count} Zertifizierungs-Webhook-Versand(e) fehlgeschlagen: {detail}",
+        "reminderFailed": "{count} Erinnerungs-E-Mail(s) konnten nicht gesendet werden",
+        "escalationFailed": "{count} Eskalations-E-Mail(s) konnten nicht gesendet werden",
+        "expiryNoticeFailed": "{count} Ablaufhinweis-E-Mail(s) konnten nicht gesendet werden",
+        "boardPackFailed": "{count} Vorstandsbericht-E-Mail(s) konnten nicht gesendet werden",
+        "recurringAssessmentFailed": "{count} Fehler bei wiederkehrenden Bewertungen: {detail}",
+        "orphanFileDeleteFailed": "{count} verwaiste Datei(en) konnten nicht gelöscht werden: {detail}",
+        "unexpectedFailure": "Unerwarteter Fehler: {detail}",
+        "webhookTransportFailed": "Webhook-Transport fehlgeschlagen ({reason})",
+        "webhookTargetRejected": "Webhook-Ziel abgelehnt ({code})",
+        "webhookDeliveryHttpStatus": "Webhook-Zustellung lieferte HTTP {status}",
+        "webhookSecretUnreadable": "Webhook-Signaturgeheimnis konnte nicht entschlüsselt werden",
+        "webhookDeliveriesFailed": "{count} Webhook-Zustellung(en) fehlgeschlagen: {detail}",
+        "recurringCreationFailed": "Erstellung für {id} fehlgeschlagen: {detail}",
+        "recurringInviteFailed": "Einladungs-E-Mail für Bewertung {id} fehlgeschlagen"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "Das neue Passwort muss mindestens 12 Zeichen lang sein.",
       "passwordMismatch": "Passwörter stimmen nicht überein.",
       "invalidInput": "Ungültige Eingabe.",
-      "success": "Profil aktualisiert."
-    }
+      "success": "Profil aktualisiert.",
+      "nameTooLong": "Der Name darf höchstens 200 Zeichen lang sein."
+    },
+    "linkedDescription": "Sie können sich per Single Sign-On oder mit Ihrer lokalen E-Mail-Adresse und Ihrem Passwort anmelden. Name, E-Mail-Adresse und Passwort können hier verwaltet werden."
   },
   "TrustCenterManager": {
     "metaTitle": "Vertrauenszentrum",
@@ -2830,7 +2871,9 @@
       "fileType": "Dieser Dateityp wird nicht akzeptiert.",
       "imageFetchFailed": "Die Bild-URL konnte nicht abgerufen werden.",
       "imageContent": "Die Bild-URL muss PNG-, JPG-, GIF- oder WebP-Inhalte zurückgeben.",
-      "invalidDate": "Geben Sie ein gültiges Datum ein."
+      "invalidDate": "Geben Sie ein gültiges Datum ein.",
+      "titleTooLong": "Der Titel ist zu lang.",
+      "nameTooLong": "Der Name ist zu lang."
     },
     "disabled": "Deaktiviert",
     "tabContent": "Inhalt",

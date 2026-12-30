@@ -79,6 +79,7 @@ beforeEach(() => {
   mocks.requirePermission.mockResolvedValue({ id: "user-1" });
   mocks.getCurrentUser.mockResolvedValue({ id: "user-1" });
   mocks.logAudit.mockResolvedValue(undefined);
+  mocks.deleteAttachment.mockResolvedValue(true);
   mocks.redirect.mockImplementation((url: string): never => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   });
@@ -223,7 +224,7 @@ describe("removeVendorAttachmentAction", () => {
       storageKey: "mitch-risk/vendor/file.pdf",
       fileName: "file.pdf",
     });
-    mocks.deleteAttachment.mockResolvedValueOnce(undefined);
+    mocks.deleteAttachment.mockResolvedValueOnce(true);
     mocks.getCurrentUser.mockResolvedValueOnce({ id: "user-1" });
 
     await expect(
@@ -257,18 +258,49 @@ describe("removeVendorAttachmentAction", () => {
       storageKey: "mitch-risk/vendor/missing.pdf",
       fileName: "missing.pdf",
     });
-    mocks.deleteAttachment.mockResolvedValueOnce(undefined);
+    mocks.deleteAttachment.mockResolvedValueOnce(true);
     mocks.storageDelete.mockRejectedValueOnce(new Error("ENOENT"));
     mocks.getCurrentUser.mockResolvedValueOnce(null);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    try {
+      await expect(
+        removeVendorAttachmentAction(
+          formDataWith({ attachmentId: "attachment-2", vendorId: "vendor-1" }),
+        ),
+      ).resolves.toBeUndefined();
+      expect(mocks.deleteAttachment).toHaveBeenCalledWith("attachment-2");
+      expect(mocks.logAudit).not.toHaveBeenCalled();
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/vendors/vendor-1");
+      expect(mocks.revalidatePath).toHaveBeenCalledWith(
+        "/vendors/vendor-1/edit",
+      );
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("treats a concurrent attachment deletion as a no-op", async () => {
+    mocks.getAttachment.mockResolvedValueOnce({
+      entityType: "Vendor",
+      entityId: "vendor-1",
+      storageKey: "mitch-risk/vendor/race.pdf",
+      fileName: "race.pdf",
+    });
+    mocks.deleteAttachment.mockResolvedValueOnce(false);
 
     await expect(
       removeVendorAttachmentAction(
-        formDataWith({ attachmentId: "attachment-2", vendorId: "vendor-1" }),
+        formDataWith({ attachmentId: "attachment-race", vendorId: "vendor-1" }),
       ),
     ).resolves.toBeUndefined();
-    expect(mocks.deleteAttachment).toHaveBeenCalledWith("attachment-2");
+
+    expect(mocks.deleteAttachment).toHaveBeenCalledWith("attachment-race");
+    expect(mocks.storageDelete).not.toHaveBeenCalled();
     expect(mocks.logAudit).not.toHaveBeenCalled();
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/vendors/vendor-1");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/vendors/vendor-1/edit");
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });

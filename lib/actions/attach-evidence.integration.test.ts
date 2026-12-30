@@ -37,6 +37,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
+import { MAX_ATTACHMENT_BYTES } from "@/lib/upload-validation";
 
 const PREFIX = "attach-evidence-action-test";
 let vendorId = "";
@@ -235,6 +236,19 @@ describe("attachEvidenceToCertificationAction", () => {
   it("validates certification fields before copying evidence into storage", async () => {
     const saveSpy = vi.spyOn(storage, "save");
     try {
+      const missingName = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "certification",
+          name: "",
+          expiresDate: "2030-01-01",
+        }),
+      );
+      expect(missingName).toEqual({
+        ok: false,
+        message: "errors.nameRequired",
+      });
       const missingExpiry = await attachEvidenceToCertificationAction(
         undefined,
         formDataWith({
@@ -244,7 +258,10 @@ describe("attachEvidenceToCertificationAction", () => {
           expiresDate: "",
         }),
       );
-      expect(missingExpiry.ok).toBe(false);
+      expect(missingExpiry).toEqual({
+        ok: false,
+        message: "errors.expiryRequired",
+      });
       const badExpiry = await attachEvidenceToCertificationAction(
         undefined,
         formDataWith({
@@ -254,9 +271,121 @@ describe("attachEvidenceToCertificationAction", () => {
           expiresDate: "2026-02-31",
         }),
       );
-      expect(badExpiry.ok).toBe(false);
+      expect(badExpiry).toEqual({
+        ok: false,
+        message: "errors.invalidExpiry",
+      });
       expect(saveSpy).not.toHaveBeenCalled();
     } finally {
+      saveSpy.mockRestore();
+    }
+  });
+
+  it("rejects oversized evidence and overlong attachment metadata before copying", async () => {
+    const saveSpy = vi.spyOn(storage, "save");
+    const oversized = await prisma.evidence.create({
+      data: {
+        assessmentId,
+        fileName: "oversized-evidence.pdf",
+        storageKey: evidenceStorageKey,
+        mimeType: "application/pdf",
+        sizeBytes: MAX_ATTACHMENT_BYTES + 1,
+      },
+    });
+    try {
+      const oversizedResult = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId: oversized.id,
+          attachType: "general",
+          displayName: "Oversized evidence",
+        }),
+      );
+      expect(oversizedResult).toEqual({
+        ok: false,
+        message: "fileTooLarge",
+      });
+
+      const readSpy = vi
+        .spyOn(storage, "read")
+        .mockResolvedValueOnce(Buffer.alloc(MAX_ATTACHMENT_BYTES + 1));
+      try {
+        const bufferResult = await attachEvidenceToCertificationAction(
+          undefined,
+          formDataWith({
+            evidenceId,
+            attachType: "general",
+            displayName: "Oversized buffer",
+          }),
+        );
+        expect(bufferResult).toEqual({
+          ok: false,
+          message: "fileTooLarge",
+        });
+      } finally {
+        readSpy.mockRestore();
+      }
+
+      const tooLongGeneral = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "general",
+          displayName: "x".repeat(256),
+        }),
+      );
+      expect(tooLongGeneral).toEqual({
+        ok: false,
+        message: "invalidInput",
+      });
+
+      const tooLongGeneralNotes = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "general",
+          displayName: "General notes overflow",
+          notes: "x".repeat(5001),
+        }),
+      );
+      expect(tooLongGeneralNotes).toEqual({
+        ok: false,
+        message: "invalidInput",
+      });
+
+      const tooLongCertification = await attachEvidenceToCertificationAction(
+        undefined,
+        formDataWith({
+          evidenceId,
+          attachType: "certification",
+          name: "x".repeat(201),
+          expiresDate: "2030-01-01",
+          displayName: "x".repeat(256),
+        }),
+      );
+      expect(tooLongCertification).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+      });
+
+      const tooLongCertificationNotes =
+        await attachEvidenceToCertificationAction(
+          undefined,
+          formDataWith({
+            evidenceId,
+            attachType: "certification",
+            name: "Valid Certification",
+            expiresDate: "2030-01-01",
+            notes: "x".repeat(5001),
+          }),
+        );
+      expect(tooLongCertificationNotes).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+      });
+      expect(saveSpy).not.toHaveBeenCalled();
+    } finally {
+      await prisma.evidence.delete({ where: { id: oversized.id } });
       saveSpy.mockRestore();
     }
   });

@@ -4,11 +4,12 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import {
-  deleteFrameworkIfUnmapped,
+  deleteFrameworkWithResponsibilityCleanup,
   getFramework,
   getMappedControlCountForFramework,
   listControls,
 } from "@/lib/db/frameworks";
+import { storage } from "@/lib/storage";
 
 export async function GET(
   request: Request,
@@ -71,7 +72,8 @@ export async function DELETE(
       );
     }
 
-    const deleted = await deleteFrameworkIfUnmapped(frameworkId);
+    const { deleted, removedAttachmentKeys } =
+      await deleteFrameworkWithResponsibilityCleanup(frameworkId);
     if (!deleted) {
       const currentMappedCount =
         await getMappedControlCountForFramework(frameworkId);
@@ -82,6 +84,17 @@ export async function DELETE(
         );
       }
       return apiError("Not found", 404);
+    }
+
+    for (const storageKey of removedAttachmentKeys) {
+      try {
+        await storage.delete(storageKey);
+      } catch (error: unknown) {
+        console.error(
+          "[api] failed to delete stale responsibility attachment",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
     }
 
     await logApiAudit(

@@ -5,6 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { parseFilterDate } from "@/lib/filter-values";
 import { endOfUtcDay, utcDayStartOf } from "@/lib/calendar-dates";
 import {
+  NOTIFICATION_RETRY_CLAIM_STALE_MS,
+  canRetryEmailLog,
+} from "@/lib/email/retry-policy";
+import {
   clampPageToTotal,
   normalisePage,
   normalisePageSize,
@@ -26,7 +30,7 @@ export type NotificationCounts = {
   total: number;
 };
 
-export const NOTIFICATION_RETRY_CLAIM_STALE_MS = 5 * 60 * 1000;
+export { NOTIFICATION_RETRY_CLAIM_STALE_MS };
 
 export function failedEmailAttentionWhere(
   now: Date = new Date(),
@@ -101,6 +105,7 @@ const DEFAULT_EMAIL_LOG_PAGE_SIZE = 10;
 export async function listEmailLogs(
   filters?: EmailLogFilters,
 ): Promise<EmailLogResult> {
+  const nowMs = Date.now();
   const where: Prisma.NotificationLogWhereInput = {};
 
   if (filters?.status) {
@@ -158,6 +163,7 @@ export async function listEmailLogs(
         logs.map(({ assessment, ...log }) => ({
           ...log,
           assessmentTitle: assessment?.title ?? null,
+          canRetry: canRetryEmailLog(log, nowMs),
         })),
       );
 
@@ -268,6 +274,40 @@ export async function upsertEscalationNotificationDedupe(params: {
   });
 }
 
+export async function markClarificationNotificationDedupeSent(params: {
+  assessmentId: string;
+  sentTo: string;
+  dedupeKey: string | null;
+}): Promise<void> {
+  let cycleKey = params.dedupeKey;
+  if (!cycleKey) {
+    const latest = await prisma.notificationDedupe.findFirst({
+      where: {
+        assessmentId: params.assessmentId,
+        type: "CLARIFICATION",
+        sentTo: params.sentTo,
+        status: { in: ["FAILED", "PENDING"] },
+      },
+      orderBy: { sentAt: "desc" },
+      select: { dedupeKey: true },
+    });
+    cycleKey = latest?.dedupeKey ?? null;
+  }
+  if (!cycleKey) {
+    return;
+  }
+  await prisma.notificationDedupe.updateMany({
+    where: {
+      assessmentId: params.assessmentId,
+      type: "CLARIFICATION",
+      sentTo: params.sentTo,
+      dedupeKey: cycleKey,
+      status: { in: ["FAILED", "PENDING"] },
+    },
+    data: { status: "SENT", sentAt: new Date() },
+  });
+}
+
 export async function updateNotificationLogDedupeKey(
   id: string,
   dedupeKey: string,
@@ -300,6 +340,7 @@ export function getEmailLogById(id: string) {
         subject: true,
         status: true,
         errorMessage: true,
+        dedupeKey: true,
         sentAt: true,
         assessmentId: true,
         assessment: { select: { title: true } },

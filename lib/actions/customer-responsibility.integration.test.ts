@@ -188,6 +188,73 @@ describe("customer responsibility actions", () => {
     expect(storageMocks.delete).toHaveBeenCalledWith(attachment.storageKey);
   });
 
+  it("cleans up stored evidence and returns missingFields when the action disappears before save", async () => {
+    const action = await createAction({ vendorId });
+    storageMocks.save.mockImplementationOnce(async () => {
+      await prisma.customerResponsibilityAction.delete({
+        where: { id: action.id },
+      });
+    });
+    const formData = formDataWith({
+      actionId: action.id,
+      vendorId,
+      status: "COMPLETED",
+      notes: "Action disappeared",
+    });
+    formData.set(
+      "attachmentFile",
+      new File([new Uint8Array(minimalPdf)], "evidence.pdf", {
+        type: "application/pdf",
+      }),
+    );
+
+    const result = await updateResponsibilityAction(undefined, formData);
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.missingFields",
+    });
+    expect(storageMocks.save).toHaveBeenCalledTimes(1);
+    const savedKey = storageMocks.save.mock.calls[0]?.[0];
+    expect(storageMocks.delete).toHaveBeenCalledWith(savedKey);
+    expect(
+      await prisma.attachment.count({
+        where: {
+          entityType: "CustomerResponsibilityAction",
+          entityId: action.id,
+        },
+      }),
+    ).toBe(0);
+  });
+
+  it("handles concurrent responsibility attachment removals without errors or duplicate storage deletes", async () => {
+    const action = await createAction({ vendorId });
+    const attachment = await prisma.attachment.create({
+      data: {
+        entityType: "CustomerResponsibilityAction",
+        entityId: action.id,
+        fileName: "race.pdf",
+        storageKey: `${PREFIX}/race.pdf`,
+        mimeType: "application/pdf",
+        sizeBytes: 6,
+      },
+    });
+    const form = formDataWith({
+      attachmentId: attachment.id,
+      vendorId,
+    });
+
+    await Promise.all([
+      removeResponsibilityAttachment(form),
+      removeResponsibilityAttachment(form),
+    ]);
+
+    expect(
+      await prisma.attachment.findUnique({ where: { id: attachment.id } }),
+    ).toBeNull();
+    expect(storageMocks.delete).toHaveBeenCalledTimes(1);
+  });
+
   it("preserves completedAt when saving an already completed action", async () => {
     const action = await createAction({
       vendorId,
@@ -247,6 +314,46 @@ describe("customer responsibility actions", () => {
         where: { id: action.id },
       });
     expect(afterReopen.completedAt).toBeNull();
+  });
+
+  it("bounds responsibility notes and rejects oversized notes without mutating", async () => {
+    const action = await createAction({ vendorId });
+
+    const tooLong = await updateResponsibilityAction(
+      undefined,
+      formDataWith({
+        actionId: action.id,
+        vendorId,
+        status: "COMPLETED",
+        notes: "x".repeat(5001),
+      }),
+    );
+    expect(tooLong).toEqual({
+      ok: false,
+      message: "errors.notesTooLong",
+    });
+    const unchanged =
+      await prisma.customerResponsibilityAction.findUniqueOrThrow({
+        where: { id: action.id },
+      });
+    expect(unchanged.status).toBe("PENDING");
+    expect(unchanged.notes).toBeNull();
+
+    const boundaryNotes = "y".repeat(5000);
+    const boundary = await updateResponsibilityAction(
+      undefined,
+      formDataWith({
+        actionId: action.id,
+        vendorId,
+        status: "COMPLETED",
+        notes: boundaryNotes,
+      }),
+    );
+    expect(boundary).toEqual({ ok: true, message: "errors.saved" });
+    const saved = await prisma.customerResponsibilityAction.findUniqueOrThrow({
+      where: { id: action.id },
+    });
+    expect(saved.notes).toBe(boundaryNotes);
   });
 
   it("saves valid attachment uploads with the action update", async () => {

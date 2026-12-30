@@ -605,7 +605,8 @@
         "noChanges": "No changes provided.",
         "saved": "Saved.",
         "invalidAssignee": "Selected user is not available.",
-        "uploadFailed": "The attachment could not be uploaded. Check its type and size."
+        "uploadFailed": "The attachment could not be uploaded. Check its type and size.",
+        "notesTooLong": "Notes must be at most {max} characters."
       },
       "overviewTitle": "Responsibility overview",
       "overviewSubtitle": "Progress across customer-owned controls.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "Portal password must be 72 bytes or fewer.",
       "emailFailed": "Could not send the email. Check email tracking for details.",
       "noAnsweredResponses": "No answered responses are available to finalize. Wait for the vendor to submit answers or review the assessment.",
-      "emailFailedRetry": "The assessment was sent back to the vendor, but some clarification emails could not be sent. Try again to resend only to the failed recipients."
+      "emailFailedRetry": "The assessment was sent back to the vendor, but some clarification emails could not be sent. Try again to resend only to the failed recipients.",
+      "created": "Assessment created."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "Template: description must be a string when provided.",
         "conditionalLogicType": "{where}: conditionalLogic must be a valid object with rules.",
         "conditionalLogicReference": "{where}: conditionalLogic references unknown question id \"{id}\".",
-        "conditionalLogicCycle": "{where}: conditional logic cannot reference itself or form a cycle."
-      }
+        "conditionalLogicCycle": "{where}: conditional logic cannot reference itself or form a cycle.",
+        "tooLong": "{where}: {field} exceeds the maximum allowed ({max})."
+      },
+      "importAnother": "Import another file"
     },
     "preview": {
       "notFound": "Template not found",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "Question text is required",
       "optionsRequired": "Choice questions need at least one option.",
       "conditionalTooLarge": "Conditional logic payload is too large.",
-      "conditionalInvalid": "Invalid conditional logic."
+      "conditionalInvalid": "Invalid conditional logic.",
+      "nameTooLong": "Template name must be 200 characters or fewer"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "Only failed emails can be retried.",
         "resetSingleUse": "Reset links are single-use and cannot be resent. Ask the user to request a new reset.",
         "resendFailed": "Failed to resend email. Check the tracking tab for details.",
-        "retentionInvalid": "Email log retention must be 0 or a positive number.",
+        "retentionInvalid": "Email log retention must be between 0 and 3650 days.",
         "retentionSaved": "Email log retention saved.",
         "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here.",
         "retryInProgress": "This email is already being retried. Wait for the current attempt to finish."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "Upload constraints saved.",
       "errors": {
         "invalidInput": "Invalid input.",
-        "maxUploadInvalid": "Maximum upload size must be at least 1 MB."
+        "maxUploadInvalid": "Maximum upload size must be at least 1 MB.",
+        "extensionsRequired": "Select at least one file extension."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "Could not create the user. Please try again.",
         "forbidden": "You do not have permission to change this user.",
         "lastAdmin": "At least one active administrator must remain.",
-        "userNotFound": "User not found."
+        "userNotFound": "User not found.",
+        "nameTooLong": "Name must be 200 characters or fewer."
       },
       "user": "User",
       "status": "Status",
@@ -2361,7 +2368,7 @@
       "success": "Audit retention saved.",
       "clarificationRequested": "clarification requested",
       "errors": {
-        "retentionInvalid": "Audit retention must be 0 or a positive number.",
+        "retentionInvalid": "Audit retention must be between 0 and 3650 days.",
         "invalidInput": "Invalid input."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "Healthy",
       "needsAttention": "Needs attention",
       "jobFailuresTitle": "Scheduled job failures ({count})",
-      "schedulerKpiFailures": "Last run had job failures"
+      "schedulerKpiFailures": "Last run had job failures",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Assessment overdue webhooks",
+        "reminders": "Reminders",
+        "escalations": "Escalations",
+        "expiryNotices": "Expiry notices",
+        "pendingScoringRescore": "Pending scoring rescore",
+        "boardPack": "Board pack",
+        "recurringAssessments": "Recurring assessments",
+        "auditLogPruning": "Audit log pruning",
+        "emailLogPruning": "Email log pruning",
+        "webhookTriggerPruning": "Webhook trigger pruning",
+        "orphanFileSweep": "Orphan file sweep",
+        "updateCheck": "Update check"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} overdue webhook dispatch(es) failed: {detail}",
+        "certificationWebhookDispatchFailed": "{count} certification webhook dispatch(es) failed: {detail}",
+        "reminderFailed": "{count} reminder email(s) failed to send",
+        "escalationFailed": "{count} escalation email(s) failed to send",
+        "expiryNoticeFailed": "{count} expiry notice email(s) failed to send",
+        "boardPackFailed": "{count} board pack email(s) failed to send",
+        "recurringAssessmentFailed": "{count} recurring assessment failure(s): {detail}",
+        "orphanFileDeleteFailed": "{count} orphaned file(s) could not be deleted: {detail}",
+        "unexpectedFailure": "Unexpected error: {detail}",
+        "webhookTransportFailed": "webhook transport failed ({reason})",
+        "webhookTargetRejected": "webhook target rejected ({code})",
+        "webhookDeliveryHttpStatus": "webhook delivery returned HTTP {status}",
+        "webhookSecretUnreadable": "webhook signing secret could not be decrypted",
+        "webhookDeliveriesFailed": "{count} webhook deliveries failed: {detail}",
+        "recurringCreationFailed": "creation failed for {id}: {detail}",
+        "recurringInviteFailed": "invite email failed for assessment {id}"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "New password must be at least 12 characters.",
       "passwordMismatch": "Passwords do not match.",
       "invalidInput": "Invalid input.",
-      "success": "Profile updated."
-    }
+      "success": "Profile updated.",
+      "nameTooLong": "Name must be 200 characters or fewer."
+    },
+    "linkedDescription": "You can sign in with single sign-on or your local email and password. Your name, email, and password can be managed here."
   },
   "TrustCenterManager": {
     "metaTitle": "Trust Center",
@@ -2830,7 +2871,9 @@
       "fileType": "This file type is not accepted.",
       "imageFetchFailed": "Image URL could not be fetched.",
       "imageContent": "Image URL must return PNG, JPG, GIF or WebP content.",
-      "invalidDate": "Enter a valid date."
+      "invalidDate": "Enter a valid date.",
+      "titleTooLong": "Title is too long.",
+      "nameTooLong": "Name is too long."
     },
     "disabled": "Disabled",
     "tabContent": "Content",

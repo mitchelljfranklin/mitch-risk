@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { NewAssessmentForm } from "@/components/new-assessment-form";
 import { requirePermission } from "@/lib/auth";
-import { PERMISSIONS } from "@/lib/permissions";
+import { resolveLandingPath } from "@/lib/landing";
+import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { defaultDueDateInput } from "@/lib/calendar-dates";
 import { listPublishedTemplates } from "@/lib/db/templates";
 import { listAssignableUsers } from "@/lib/db/users";
@@ -25,6 +26,10 @@ export default async function NewAssessmentPage() {
   await requirePermission(PERMISSIONS.VENDORS_VIEW);
   const translations = await getTranslations("Assessments.new");
   const shellTranslations = await getTranslations("Shell.workspace");
+  const canViewAssessments = hasPermission(
+    user.permissions,
+    PERMISSIONS.ASSESSMENTS_VIEW,
+  );
 
   const [vendors, templates, users, assessmentSettings] = await Promise.all([
     listVendorOptions(),
@@ -43,7 +48,7 @@ export default async function NewAssessmentPage() {
         segments={[
           {
             label: shellTranslations("assessments"),
-            href: "/assessments",
+            ...(canViewAssessments ? { href: "/assessments" } : {}),
           },
           { label: translations("breadcrumb") },
         ]}
@@ -62,7 +67,11 @@ export default async function NewAssessmentPage() {
           reviewers={users.map((user) => ({ id: user.id, label: user.name }))}
           defaultReviewerId={user.id}
           defaultDueDate={defaultDueDate}
-          cancelHref="/assessments"
+          cancelHref={
+            canViewAssessments
+              ? "/assessments"
+              : resolveLandingPath(user.permissions)
+          }
         />
       </SettingsSection>
     </div>

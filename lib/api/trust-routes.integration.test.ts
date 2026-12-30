@@ -279,6 +279,7 @@ describe("trust center public routes (integration)", () => {
       expect(firstDocument.status).toBe(200);
       const secondDocument = await routeParams(downloadDocument, document.id);
       expect(secondDocument.status).toBe(404);
+      expect(secondDocument.headers.get("retry-after")).toBeTruthy();
 
       const firstBadge = await routeParams(badgeImage, badge.id);
       expect(firstBadge.status).toBe(200);
@@ -312,7 +313,9 @@ describe("trust center public routes (integration)", () => {
         TRUST_IMAGE_PREVIEW_RATE_NAMESPACE,
         TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
       );
-      expect((await previewRequest()).status).toBe(404);
+      const limitedPreview = await previewRequest();
+      expect(limitedPreview.status).toBe(404);
+      expect(limitedPreview.headers.get("retry-after")).toBeTruthy();
       expect(
         (await routeParams(subprocessorImage, publishedSubprocessor.id)).status,
       ).toBe(200);
@@ -321,16 +324,21 @@ describe("trust center public routes (integration)", () => {
         TRUST_SUBPROCESSOR_IMAGE_RATE_NAMESPACE,
         TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
       );
-      expect(
-        (await routeParams(subprocessorImage, publishedSubprocessor.id)).status,
-      ).toBe(404);
+      const limitedSubprocessor = await routeParams(
+        subprocessorImage,
+        publishedSubprocessor.id,
+      );
+      expect(limitedSubprocessor.status).toBe(404);
+      expect(limitedSubprocessor.headers.get("retry-after")).toBeTruthy();
       expect((await routeParams(badgeImage, badge.id)).status).toBe(200);
 
       exhaust(
         TRUST_BADGE_IMAGE_RATE_NAMESPACE,
         TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
       );
-      expect((await routeParams(badgeImage, badge.id)).status).toBe(404);
+      const limitedBadge = await routeParams(badgeImage, badge.id);
+      expect(limitedBadge.status).toBe(404);
+      expect(limitedBadge.headers.get("retry-after")).toBeTruthy();
     } finally {
       resetRateLimitStore();
       await updateTrustCenterSettings(current);

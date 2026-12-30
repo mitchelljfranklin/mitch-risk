@@ -605,7 +605,8 @@
         "noChanges": "Nenhuma alteração fornecida.",
         "saved": "Salvo.",
         "invalidAssignee": "O usuário selecionado não está disponível.",
-        "uploadFailed": "Não foi possível enviar o anexo. Verifique o tipo e o tamanho."
+        "uploadFailed": "Não foi possível enviar o anexo. Verifique o tipo e o tamanho.",
+        "notesTooLong": "As notas devem ter no máximo {max} caracteres."
       },
       "overviewTitle": "Visão geral das responsabilidades",
       "overviewSubtitle": "Progresso dos controles de responsabilidade do cliente.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "A senha do portal deve ter no máximo 72 bytes.",
       "emailFailed": "Não foi possível enviar o e-mail. Verifique o registro de e-mails.",
       "noAnsweredResponses": "Não há respostas respondidas disponíveis para finalizar. Aguarde o fornecedor enviar as respostas ou revise a avaliação.",
-      "emailFailedRetry": "A avaliação foi devolvida ao fornecedor, mas alguns e-mails de esclarecimento não puderam ser enviados. Tente novamente para reenviar apenas aos destinatários com falha."
+      "emailFailedRetry": "A avaliação foi devolvida ao fornecedor, mas alguns e-mails de esclarecimento não puderam ser enviados. Tente novamente para reenviar apenas aos destinatários com falha.",
+      "created": "Avaliação criada."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "Modelo: a descrição deve ser texto quando fornecida.",
         "conditionalLogicType": "{where}: conditionalLogic deve ser um objeto válido com regras.",
         "conditionalLogicReference": "{where}: conditionalLogic referencia uma pergunta desconhecida \"{id}\".",
-        "conditionalLogicCycle": "{where}: a lógica condicional não pode referenciar a si mesma nem formar um ciclo."
-      }
+        "conditionalLogicCycle": "{where}: a lógica condicional não pode referenciar a si mesma nem formar um ciclo.",
+        "tooLong": "{where}: {field} excede o máximo permitido ({max})."
+      },
+      "importAnother": "Importar outro arquivo"
     },
     "preview": {
       "notFound": "Modelo não encontrado",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "O texto da pergunta é obrigatório",
       "optionsRequired": "Perguntas de escolha precisam de pelo menos uma opção.",
       "conditionalTooLarge": "A carga útil da lógica condicional é muito grande.",
-      "conditionalInvalid": "Lógica condicional inválida."
+      "conditionalInvalid": "Lógica condicional inválida.",
+      "nameTooLong": "O nome do modelo deve ter no máximo 200 caracteres"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "Somente e-mails com falha podem ser repetidos.",
         "resetSingleUse": "Os links de redefinição são de uso único e não podem ser reenviados. Peça ao usuário para solicitar uma nova redefinição.",
         "resendFailed": "Falha ao reenviar e-mail. Verifique a guia de rastreamento para obter detalhes.",
-        "retentionInvalid": "A retenção do log de e-mail deve ser 0 ou um número positivo.",
+        "retentionInvalid": "A retenção do log de e-mail deve estar entre 0 e 3650 dias.",
         "retentionSaved": "Retenção de log de e-mail salva.",
         "boardPackAutoRetry": "As entregas do pacote de portfólio são tentadas novamente automaticamente pelo agendador e não podem ser reenviadas daqui.",
         "retryInProgress": "Este e-mail já está sendo reenviado. Aguarde a conclusão da tentativa atual."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "Restrições de upload salvas.",
       "errors": {
         "invalidInput": "Entrada inválida.",
-        "maxUploadInvalid": "O tamanho máximo de upload deve ser de pelo menos 1 MB."
+        "maxUploadInvalid": "O tamanho máximo de upload deve ser de pelo menos 1 MB.",
+        "extensionsRequired": "Selecione pelo menos uma extensão de arquivo."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "Não foi possível criar o usuário. Por favor, tente novamente.",
         "forbidden": "Você não tem permissão para alterar este usuário.",
         "lastAdmin": "Pelo menos um administrador ativo deve permanecer.",
-        "userNotFound": "Usuário não encontrado."
+        "userNotFound": "Usuário não encontrado.",
+        "nameTooLong": "O nome deve ter no máximo 200 caracteres."
       },
       "user": "Usuário",
       "status": "Status",
@@ -2361,7 +2368,7 @@
       "success": "Retenção de auditoria salva.",
       "clarificationRequested": "esclarecimento solicitado",
       "errors": {
-        "retentionInvalid": "A retenção de auditoria deve ser 0 ou um número positivo.",
+        "retentionInvalid": "A retenção de auditoria deve estar entre 0 e 3650 dias.",
         "invalidInput": "Entrada inválida."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "Saudável",
       "needsAttention": "Requer atenção",
       "jobFailuresTitle": "Falhas em tarefas agendadas ({count})",
-      "schedulerKpiFailures": "A última execução teve falhas de tarefas"
+      "schedulerKpiFailures": "A última execução teve falhas de tarefas",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Webhooks de avaliações vencidas",
+        "reminders": "Lembretes",
+        "escalations": "Escalonamentos",
+        "expiryNotices": "Avisos de expiração",
+        "pendingScoringRescore": "Reavaliação pendente",
+        "boardPack": "Relatório do conselho",
+        "recurringAssessments": "Avaliações recorrentes",
+        "auditLogPruning": "Limpeza do registro de auditoria",
+        "emailLogPruning": "Limpeza do registro de e-mails",
+        "webhookTriggerPruning": "Limpeza de gatilhos de webhook",
+        "orphanFileSweep": "Varredura de arquivos órfãos",
+        "updateCheck": "Verificação de atualizações"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} envio(s) de webhook de vencimento falharam: {detail}",
+        "certificationWebhookDispatchFailed": "{count} envio(s) de webhook de certificação falharam: {detail}",
+        "reminderFailed": "{count} e-mail(s) de lembrete não puderam ser enviados",
+        "escalationFailed": "{count} e-mail(s) de escalonamento não puderam ser enviados",
+        "expiryNoticeFailed": "{count} aviso(s) de expiração não puderam ser enviados",
+        "boardPackFailed": "{count} e-mail(s) do relatório do conselho não puderam ser enviados",
+        "recurringAssessmentFailed": "{count} falha(s) de avaliação recorrente: {detail}",
+        "orphanFileDeleteFailed": "{count} arquivo(s) órfão(s) não puderam ser excluídos: {detail}",
+        "unexpectedFailure": "Erro inesperado: {detail}",
+        "webhookTransportFailed": "falha no transporte do webhook ({reason})",
+        "webhookTargetRejected": "destino do webhook rejeitado ({code})",
+        "webhookDeliveryHttpStatus": "entrega do webhook retornou HTTP {status}",
+        "webhookSecretUnreadable": "não foi possível descriptografar o segredo de assinatura do webhook",
+        "webhookDeliveriesFailed": "{count} entrega(s) de webhook falharam: {detail}",
+        "recurringCreationFailed": "falha na criação para {id}: {detail}",
+        "recurringInviteFailed": "falha no e-mail de convite para avaliação {id}"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "A nova senha deve ter pelo menos 12 caracteres.",
       "passwordMismatch": "As senhas não coincidem.",
       "invalidInput": "Entrada inválida.",
-      "success": "Perfil atualizado."
-    }
+      "success": "Perfil atualizado.",
+      "nameTooLong": "O nome deve ter no máximo 200 caracteres."
+    },
+    "linkedDescription": "Você pode entrar com logon único ou com seu e-mail e senha locais. Seu nome, e-mail e senha podem ser gerenciados aqui."
   },
   "TrustCenterManager": {
     "metaTitle": "Central de Confiança",
@@ -2830,7 +2871,9 @@
       "fileType": "Este tipo de arquivo não é aceito.",
       "imageFetchFailed": "Não foi possível buscar o URL da imagem.",
       "imageContent": "O URL da imagem deve retornar conteúdo PNG, JPG, GIF ou WebP.",
-      "invalidDate": "Informe uma data válida."
+      "invalidDate": "Informe uma data válida.",
+      "titleTooLong": "O título é muito longo.",
+      "nameTooLong": "O nome é muito longo."
     },
     "disabled": "Desativado",
     "tabContent": "Conteúdo",

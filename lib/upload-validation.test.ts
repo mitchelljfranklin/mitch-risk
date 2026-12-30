@@ -92,6 +92,37 @@ describe("validateMagicBytes", () => {
     );
   });
 
+  it("accepts valid Windows-1252 and UTF-16 text files", () => {
+    const cp1252Csv = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x2c, 0x31]);
+    expect(validateMagicBytes("csv", cp1252Csv)).toBe(true);
+    const cp1252Quotes = Buffer.from([
+      0x93, 0x70, 0x6f, 0x6c, 0x69, 0x63, 0x79, 0x94,
+    ]);
+    expect(validateMagicBytes("txt", cp1252Quotes)).toBe(true);
+
+    const utf16Le = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from("name,score\ncafé,1", "utf16le"),
+    ]);
+    expect(validateMagicBytes("csv", utf16Le)).toBe(true);
+
+    const utf16Be = Buffer.from([
+      0xfe, 0xff, 0x00, 0x68, 0x00, 0x65, 0x00, 0x6c, 0x00, 0x6c, 0x00, 0x6f,
+    ]);
+    expect(validateMagicBytes("txt", utf16Be)).toBe(true);
+  });
+
+  it("rejects text encodings with embedded controls or undefined bytes", () => {
+    const utf16WithNull = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from("a\u0000b", "utf16le"),
+    ]);
+    expect(validateMagicBytes("txt", utf16WithNull)).toBe(false);
+    expect(validateMagicBytes("txt", Buffer.from([0xff, 0xfe]))).toBe(false);
+    expect(validateMagicBytes("txt", Buffer.from([0xc2, 0x80]))).toBe(false);
+    expect(validateMagicBytes("txt", Buffer.from([0x81]))).toBe(false);
+  });
+
   it("rejects unknown extensions instead of passing them through", () => {
     expect(validateMagicBytes("exe", Buffer.from("MZ"))).toBe(false);
     expect(validateMagicBytes("html", Buffer.from("<html></html>"))).toBe(

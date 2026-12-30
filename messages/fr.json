@@ -605,7 +605,8 @@
         "noChanges": "Aucun changement fourni.",
         "saved": "Enregistré.",
         "invalidAssignee": "L'utilisateur sélectionné n'est pas disponible.",
-        "uploadFailed": "La pièce jointe n'a pas pu être téléversée. Vérifiez son type et sa taille."
+        "uploadFailed": "La pièce jointe n'a pas pu être téléversée. Vérifiez son type et sa taille.",
+        "notesTooLong": "Les notes doivent contenir au maximum {max} caractères."
       },
       "overviewTitle": "Vue d'ensemble des responsabilités",
       "overviewSubtitle": "Progression des contrôles du client.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "Le mot de passe du portail ne doit pas dépasser 72 octets.",
       "emailFailed": "Impossible d’envoyer l’e-mail. Consultez le suivi des e-mails.",
       "noAnsweredResponses": "Aucune réponse renseignée n’est disponible pour finaliser. Attendez que le fournisseur soumette ses réponses ou consultez l’évaluation.",
-      "emailFailedRetry": "L’évaluation a été renvoyée au fournisseur, mais certains e-mails de clarification n’ont pas pu être envoyés. Réessayez pour ne renvoyer qu’aux destinataires en échec."
+      "emailFailedRetry": "L’évaluation a été renvoyée au fournisseur, mais certains e-mails de clarification n’ont pas pu être envoyés. Réessayez pour ne renvoyer qu’aux destinataires en échec.",
+      "created": "Évaluation créée."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "Modèle : la description doit être une chaîne lorsqu'elle est fournie.",
         "conditionalLogicType": "{where} : conditionalLogic doit être un objet valide avec des règles.",
         "conditionalLogicReference": "{where} : conditionalLogic référence une question inconnue \"{id}\".",
-        "conditionalLogicCycle": "{where} : la logique conditionnelle ne peut pas se référencer elle-même ni former une boucle."
-      }
+        "conditionalLogicCycle": "{where} : la logique conditionnelle ne peut pas se référencer elle-même ni former une boucle.",
+        "tooLong": "{where} : {field} dépasse le maximum autorisé ({max})."
+      },
+      "importAnother": "Importer un autre fichier"
     },
     "preview": {
       "notFound": "Modèle introuvable",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "Le texte de la question est obligatoire",
       "optionsRequired": "Les questions à choix nécessitent au moins une option.",
       "conditionalTooLarge": "La charge utile de la logique conditionnelle est trop importante.",
-      "conditionalInvalid": "Logique conditionnelle invalide."
+      "conditionalInvalid": "Logique conditionnelle invalide.",
+      "nameTooLong": "Le nom du modèle ne doit pas dépasser 200 caractères"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "Seuls les e-mails ayant échoué peuvent être réessayés.",
         "resetSingleUse": "Les liens de réinitialisation sont à usage unique et ne peuvent pas être renvoyés. Demander à l'utilisateur de demander une nouvelle réinitialisation.",
         "resendFailed": "Échec du renvoi de l'e-mail. Consultez l'onglet de suivi pour plus de détails.",
-        "retentionInvalid": "La rétention du journal des e-mails doit être égale à 0 ou à un nombre positif.",
+        "retentionInvalid": "La rétention du journal des e-mails doit être comprise entre 0 et 3650 jours.",
         "retentionSaved": "Conservation du journal des e-mails enregistrée.",
         "boardPackAutoRetry": "Les envois du dossier de portefeuille sont réessayés automatiquement par le planificateur et ne peuvent pas être renvoyés depuis ici.",
         "retryInProgress": "Cet e-mail est déjà en cours de nouvel envoi. Attendez la fin de la tentative en cours."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "Contraintes de téléchargement enregistrées.",
       "errors": {
         "invalidInput": "Entrée invalide.",
-        "maxUploadInvalid": "La taille maximale de téléchargement doit être d'au moins 1 Mo."
+        "maxUploadInvalid": "La taille maximale de téléchargement doit être d'au moins 1 Mo.",
+        "extensionsRequired": "Sélectionnez au moins une extension de fichier."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "Impossible de créer l'utilisateur. Veuillez réessayer.",
         "forbidden": "Vous n'avez pas la permission de modifier cet utilisateur.",
         "lastAdmin": "Au moins un administrateur actif doit être conservé.",
-        "userNotFound": "Utilisateur introuvable."
+        "userNotFound": "Utilisateur introuvable.",
+        "nameTooLong": "Le nom ne doit pas dépasser 200 caractères."
       },
       "user": "Utilisateur",
       "status": "Statut",
@@ -2361,7 +2368,7 @@
       "success": "Conservation de l'audit enregistrée.",
       "clarificationRequested": "précisions demandées",
       "errors": {
-        "retentionInvalid": "La rétention d’audit doit être 0 ou un nombre positif.",
+        "retentionInvalid": "La rétention d'audit doit être comprise entre 0 et 3650 jours.",
         "invalidInput": "Entrée invalide."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "Sain",
       "needsAttention": "Attention requise",
       "jobFailuresTitle": "Échecs des tâches planifiées ({count})",
-      "schedulerKpiFailures": "La dernière exécution a échoué pour certaines tâches"
+      "schedulerKpiFailures": "La dernière exécution a échoué pour certaines tâches",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Webhooks des évaluations en retard",
+        "reminders": "Rappels",
+        "escalations": "Escalades",
+        "expiryNotices": "Avis d'expiration",
+        "pendingScoringRescore": "Rescore en attente",
+        "boardPack": "Rapport du conseil",
+        "recurringAssessments": "Évaluations récurrentes",
+        "auditLogPruning": "Nettoyage du journal d'audit",
+        "emailLogPruning": "Nettoyage du journal des e-mails",
+        "webhookTriggerPruning": "Nettoyage des déclencheurs webhook",
+        "orphanFileSweep": "Balayage des fichiers orphelins",
+        "updateCheck": "Vérification des mises à jour"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} envoi(s) de webhook d'échéance ont échoué : {detail}",
+        "certificationWebhookDispatchFailed": "{count} envoi(s) de webhook de certification ont échoué : {detail}",
+        "reminderFailed": "{count} e-mail(s) de rappel n'ont pas pu être envoyés",
+        "escalationFailed": "{count} e-mail(s) d'escalade n'ont pas pu être envoyés",
+        "expiryNoticeFailed": "{count} avis d'expiration n'ont pas pu être envoyés",
+        "boardPackFailed": "{count} e-mail(s) de rapport du conseil n'ont pas pu être envoyés",
+        "recurringAssessmentFailed": "{count} échec(s) d'évaluation récurrente : {detail}",
+        "orphanFileDeleteFailed": "{count} fichier(s) orphelin(s) n'ont pas pu être supprimés : {detail}",
+        "unexpectedFailure": "Erreur inattendue : {detail}",
+        "webhookTransportFailed": "échec du transport webhook ({reason})",
+        "webhookTargetRejected": "cible webhook refusée ({code})",
+        "webhookDeliveryHttpStatus": "l'envoi webhook a renvoyé HTTP {status}",
+        "webhookSecretUnreadable": "le secret de signature du webhook n'a pas pu être déchiffré",
+        "webhookDeliveriesFailed": "{count} envoi(s) de webhook ont échoué : {detail}",
+        "recurringCreationFailed": "la création pour {id} a échoué : {detail}",
+        "recurringInviteFailed": "l'e-mail d'invitation pour l'évaluation {id} a échoué"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "Le nouveau mot de passe doit comporter au moins 12 caractères.",
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "invalidInput": "Entrée invalide.",
-      "success": "Profil mis à jour."
-    }
+      "success": "Profil mis à jour.",
+      "nameTooLong": "Le nom ne doit pas dépasser 200 caractères."
+    },
+    "linkedDescription": "Vous pouvez vous connecter avec l'authentification unique ou avec votre e-mail et votre mot de passe locaux. Votre nom, votre e-mail et votre mot de passe peuvent être gérés ici."
   },
   "TrustCenterManager": {
     "metaTitle": "Centre de confiance",
@@ -2830,7 +2871,9 @@
       "fileType": "Ce type de fichier n'est pas accepté.",
       "imageFetchFailed": "L'URL de l'image n'a pas pu être récupérée.",
       "imageContent": "L'URL de l'image doit renvoyer du contenu PNG, JPG, GIF ou WebP.",
-      "invalidDate": "Saisissez une date valide."
+      "invalidDate": "Saisissez une date valide.",
+      "titleTooLong": "Le titre est trop long.",
+      "nameTooLong": "Le nom est trop long."
     },
     "disabled": "Désactivé",
     "tabContent": "Contenu",

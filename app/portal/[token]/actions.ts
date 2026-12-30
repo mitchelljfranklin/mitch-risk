@@ -13,7 +13,6 @@ import { getClientIp } from "@/lib/client-ip";
 import { getAssessmentByToken, isTokenExpired } from "@/lib/db/assessments";
 import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
-import { isPasswordWithinMaxBytes } from "@/lib/schemas/auth";
 import { getAssessmentSettings } from "@/lib/settings";
 
 export async function validatePortalPassword(
@@ -60,10 +59,6 @@ export async function validatePortalPassword(
   ) {
     return { ok: false, message: translations("tooMany") };
   }
-  if (!isPasswordWithinMaxBytes(password)) {
-    return { ok: false, message: translations("incorrect") };
-  }
-
   const valid = await bcrypt.compare(password, assessment.portalPasswordHash);
   if (!valid) {
     return { ok: false, message: translations("incorrect") };

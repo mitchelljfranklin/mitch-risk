@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { MAX_UPLOAD_FILENAME_BYTES } from "@/lib/upload-filename";
 import { isValidIsoDateString } from "@/lib/utils";
 
 export const VENDOR_TIERS = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
@@ -63,6 +64,16 @@ const vendorContactEmailSchema = z
   .max(320);
 const vendorExternalIdSchema = z.string().trim().max(100).optional();
 const vendorLongTextSchema = z.string().max(5000);
+export const ATTACHMENT_DISPLAY_NAME_MAX_LENGTH = MAX_UPLOAD_FILENAME_BYTES;
+export const ATTACHMENT_NOTES_MAX_LENGTH = 5000;
+export const attachmentDisplayNameSchema = z
+  .string()
+  .trim()
+  .max(ATTACHMENT_DISPLAY_NAME_MAX_LENGTH);
+export const attachmentNotesSchema = z
+  .string()
+  .trim()
+  .max(ATTACHMENT_NOTES_MAX_LENGTH);
 
 export function isValidVendorWebsiteUrl(value: string): boolean {
   if (value === "") return true;

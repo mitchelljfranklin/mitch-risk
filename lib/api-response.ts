@@ -1,7 +1,11 @@
 import { RateLimitedError, rateLimitedResponse } from "@/lib/api-errors";
 
-export function apiError(message: string, status: number): Response {
-  return Response.json({ error: message }, { status });
+export function apiError(
+  message: string,
+  status: number,
+  headers?: HeadersInit,
+): Response {
+  return Response.json({ error: message }, { status, headers });
 }
 
 function withPrivateNoStore(response: Response): Response {

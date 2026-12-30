@@ -6,6 +6,7 @@ import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
+import { MAX_RETENTION_DAYS } from "@/lib/settings/schema";
 import { listEmailLogs } from "@/lib/db/notifications";
 import {
   EMAIL_LOG_STATUSES,
@@ -93,6 +94,7 @@ export default async function AdminEmailTrackingPage({
           label={translations("retentionLabel")}
           help={translations("retentionHelp")}
           value={emailLogRetention}
+          max={MAX_RETENTION_DAYS}
         />
       </SettingsSection>
     </div>

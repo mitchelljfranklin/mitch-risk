@@ -12,6 +12,7 @@ import { copyJson } from "@/lib/json";
 import {
   MAX_EVIDENCE_FILES_PER_QUESTION,
   computeQuestionVisibility,
+  computeVisibleQuestionIds,
   findMissingRequiredQuestions,
   hasAnswer,
   toPortalAnswerValue,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/portal";
 import { refreshVendorScore, scoreAssessment } from "@/lib/db/scoring";
 import { remapConditionalLogic } from "@/lib/portal";
+import { isValidPortalSaveRevision } from "@/lib/portal-save-revision";
 import { prisma } from "@/lib/prisma";
 import {
   clampPageToTotal,
@@ -700,6 +702,28 @@ export async function appendPortalEvidence(params: {
       return { ok: false, reason: "notFound" };
     }
 
+    const [visibilityQuestions, visibilityResponses] = await Promise.all([
+      tx.assessmentQuestion.findMany({
+        where: { assessmentId: current.id },
+        select: { id: true, conditionalLogic: true },
+      }),
+      tx.response.findMany({
+        where: { assessmentId: current.id },
+        select: {
+          assessmentQuestionId: true,
+          value: true,
+          isNotApplicable: true,
+        },
+      }),
+    ]);
+    const visibleQuestionIds = computeVisibleQuestionIds(
+      visibilityQuestions,
+      visibilityResponses,
+    );
+    if (!visibleQuestionIds.has(question.id)) {
+      return { ok: false, reason: "notFound" };
+    }
+
     const existing = await tx.evidence.findMany({
       where: {
         assessmentId: current.id,
@@ -1119,10 +1143,7 @@ async function saveResponsesInternal(
   answers: SaveProgressInput["answers"],
   revision: number | undefined,
 ): Promise<{ ok: boolean; stale?: boolean }> {
-  if (
-    revision !== undefined &&
-    (!Number.isSafeInteger(revision) || revision <= 0)
-  ) {
+  if (revision !== undefined && !isValidPortalSaveRevision(revision)) {
     return { ok: false };
   }
   const tokenHash = hashToken(token);
@@ -1167,6 +1188,10 @@ async function saveResponsesInternal(
       }
       if (revision !== undefined && revision <= current.saveRevision) {
         throw new PortalAssessmentStaleSaveError();
+      }
+      const nextRevision = revision ?? current.saveRevision + 1;
+      if (!isValidPortalSaveRevision(nextRevision)) {
+        throw new PortalAssessmentLockedError();
       }
 
       const answersToSave = answers.filter((answer) =>
@@ -1270,7 +1295,6 @@ async function saveResponsesInternal(
         where: { id: assessment.id, status: "SENT" },
         data: { status: "IN_PROGRESS" },
       });
-      const nextRevision = revision ?? current.saveRevision + 1;
       await tx.$executeRaw`UPDATE "assessments" SET "saveRevision" = ${nextRevision} WHERE "id" = ${assessment.id}`;
     });
   } catch (error: unknown) {
@@ -1296,7 +1320,7 @@ export function saveResponses(
   options: { revision: number },
 ): Promise<{ ok: boolean; stale?: boolean }> {
   const revision = options?.revision;
-  if (!Number.isSafeInteger(revision) || revision <= 0) {
+  if (!isValidPortalSaveRevision(revision)) {
     return Promise.resolve({ ok: false });
   }
   return saveResponsesInternal(token, answers, revision);

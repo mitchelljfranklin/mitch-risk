@@ -71,6 +71,12 @@ export const CERTIFICATION_STATUS_STYLES: Record<CertificationStatus, string> =
     expired: "bg-destructive/10 text-destructive-text",
   };
 
+export const CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH = 5000;
+export const customerResponsibilityNotesSchema = z
+  .string()
+  .trim()
+  .max(CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH);
+
 export type CustomerResponsibilityStatus =
   "PENDING" | "IN_PROGRESS" | "COMPLETED" | "NOT_APPLICABLE";
 

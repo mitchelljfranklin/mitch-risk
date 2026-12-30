@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PERMISSIONS } from "@/lib/permissions";
 
+const storageMocks = vi.hoisted(() => ({ delete: vi.fn() }));
+
 vi.mock("@/lib/auth", () => ({ auth: vi.fn() }));
 vi.mock("@/lib/api-auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api-auth")>();
@@ -13,10 +15,13 @@ vi.mock("@/lib/db/frameworks", () => ({
   listFrameworks: vi.fn(),
   getFramework: vi.fn(),
   listControls: vi.fn(),
-  deleteFrameworkIfUnmapped: vi.fn(),
+  deleteFrameworkWithResponsibilityCleanup: vi.fn(),
   getMappedControlCountForFramework: vi.fn(),
 }));
 vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
+vi.mock("@/lib/storage", () => ({
+  storage: { delete: storageMocks.delete },
+}));
 
 vi.mock("@/lib/db/compliance", () => ({
   getDashboardData: vi.fn(),
@@ -37,7 +42,7 @@ import {
   listFrameworks,
   getFramework,
   listControls,
-  deleteFrameworkIfUnmapped,
+  deleteFrameworkWithResponsibilityCleanup,
   getMappedControlCountForFramework,
 } from "@/lib/db/frameworks";
 import { getDashboardData } from "@/lib/db/compliance";
@@ -48,7 +53,7 @@ const mockedAuth = vi.mocked(authenticateRequest);
 const mockedList = vi.mocked(listFrameworks);
 const mockedGet = vi.mocked(getFramework);
 const mockedControls = vi.mocked(listControls);
-const mockedDelete = vi.mocked(deleteFrameworkIfUnmapped);
+const mockedDelete = vi.mocked(deleteFrameworkWithResponsibilityCleanup);
 const mockedMappedCount = vi.mocked(getMappedControlCountForFramework);
 const mockedDashboard = vi.mocked(getDashboardData);
 const mockedLogApiAudit = vi.mocked(logApiAudit);
@@ -155,10 +160,14 @@ describe("DELETE /v1/frameworks/{frameworkId}", () => {
   });
 
   it("deletes and audits when no controls are mapped", async () => {
+    storageMocks.delete.mockReset();
     mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.FRAMEWORKS_DELETE]));
     mockedGet.mockResolvedValueOnce({ id: "f1", name: "ISO 27001" } as any);
     mockedMappedCount.mockResolvedValueOnce(0);
-    mockedDelete.mockResolvedValueOnce(true);
+    mockedDelete.mockResolvedValueOnce({
+      deleted: true,
+      removedAttachmentKeys: [],
+    });
 
     const response = await frameworkDeleteHandler(
       new Request("http://localhost/api/v1/frameworks/f1", {
@@ -177,6 +186,57 @@ describe("DELETE /v1/frameworks/{frameworkId}", () => {
       undefined,
       "ISO 27001",
     );
+  });
+
+  it("deletes stale responsibility evidence after removing the framework", async () => {
+    storageMocks.delete.mockReset();
+    storageMocks.delete.mockResolvedValueOnce(undefined);
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.FRAMEWORKS_DELETE]));
+    mockedGet.mockResolvedValueOnce({ id: "f1", name: "ISO 27001" } as any);
+    mockedMappedCount.mockResolvedValueOnce(0);
+    mockedDelete.mockResolvedValueOnce({
+      deleted: true,
+      removedAttachmentKeys: ["mitch-risk/stale.pdf"],
+    });
+
+    const response = await frameworkDeleteHandler(
+      new Request("http://localhost/api/v1/frameworks/f1", {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ frameworkId: "f1" }) },
+    );
+
+    expect(response.status).toBe(204);
+    expect(storageMocks.delete).toHaveBeenCalledWith("mitch-risk/stale.pdf");
+  });
+
+  it("still returns 204 when stale responsibility evidence deletion fails", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    storageMocks.delete.mockReset();
+    storageMocks.delete.mockRejectedValueOnce(new Error("storage down"));
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.FRAMEWORKS_DELETE]));
+    mockedGet.mockResolvedValueOnce({ id: "f1", name: "ISO 27001" } as any);
+    mockedMappedCount.mockResolvedValueOnce(0);
+    mockedDelete.mockResolvedValueOnce({
+      deleted: true,
+      removedAttachmentKeys: ["mitch-risk/stale.pdf"],
+    });
+
+    try {
+      const response = await frameworkDeleteHandler(
+        new Request("http://localhost/api/v1/frameworks/f1", {
+          method: "DELETE",
+        }),
+        { params: Promise.resolve({ frameworkId: "f1" }) },
+      );
+
+      expect(response.status).toBe(204);
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 });
 

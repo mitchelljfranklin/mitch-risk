@@ -81,7 +81,8 @@ beforeEach(() => {
     loginRateLimitPerMin: 2,
   });
   mocks.getTranslations.mockResolvedValue((key: string) => key);
-  mocks.updateUserProfileDetails.mockResolvedValue(undefined);
+  mocks.updateUserDisplayName.mockResolvedValue(true);
+  mocks.updateUserProfileDetails.mockResolvedValue(true);
   mocks.logAudit.mockResolvedValue(undefined);
   mocks.signOut.mockResolvedValue(undefined);
 });
@@ -154,6 +155,104 @@ describe("updateProfileAction", () => {
     expect(mocks.signOut).toHaveBeenCalledWith({
       redirectTo: "/login?updated=1",
     });
+  });
+
+  it("updates only the display name for an SSO-only account without a local password", async () => {
+    mocks.getUserPasswordHash.mockResolvedValue("");
+    const form = profileForm("");
+    form.set("name", "SSO Updated");
+    form.set("email", "identity-provider@example.test");
+
+    const result = await updateProfileAction(undefined, form);
+
+    expect(result).toEqual({ ok: true, message: "errors.success" });
+    expect(mocks.updateUserDisplayName).toHaveBeenCalledWith(
+      "user-1",
+      "SSO Updated",
+    );
+    expect(mocks.updateUserProfileDetails).not.toHaveBeenCalled();
+    expect(mocks.logAudit).toHaveBeenCalledWith(
+      "user-1",
+      "UPDATE_PROFILE",
+      "User",
+      "user-1",
+      {
+        changes: ["name"],
+        values: { name: { from: "Test User", to: "SSO Updated" } },
+      },
+      "SSO Updated",
+    );
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("reports accountNotFound when the signed-in user no longer exists", async () => {
+    mocks.getUserPasswordHash.mockResolvedValue(undefined);
+
+    const result = await updateProfileAction(undefined, profileForm(""));
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.accountNotFound",
+    });
+    expect(mocks.updateUserDisplayName).not.toHaveBeenCalled();
+    expect(mocks.updateUserProfileDetails).not.toHaveBeenCalled();
+  });
+
+  it("reports accountNotFound when the user disappears during a local profile update", async () => {
+    mocks.updateUserProfileDetails.mockResolvedValueOnce(false);
+
+    const result = await updateProfileAction(
+      undefined,
+      profileForm(CURRENT_PASSWORD, { name: "Updated Name" }),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.accountNotFound",
+    });
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("reports accountNotFound when the user disappears during an SSO display-name update", async () => {
+    mocks.getUserPasswordHash.mockResolvedValue("");
+    mocks.updateUserDisplayName.mockResolvedValueOnce(false);
+    const form = profileForm("");
+    form.set("name", "SSO Updated");
+
+    const result = await updateProfileAction(undefined, form);
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.accountNotFound",
+    });
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("reports overly long profile names as too long rather than required", async () => {
+    const localResult = await updateProfileAction(
+      undefined,
+      profileForm(CURRENT_PASSWORD, { name: "x".repeat(201) }),
+    );
+    expect(localResult).toEqual({
+      ok: false,
+      message: "errors.nameTooLong",
+      field: "name",
+    });
+    expect(mocks.updateUserProfileDetails).not.toHaveBeenCalled();
+
+    mocks.getUserPasswordHash.mockResolvedValue("");
+    const ssoResult = await updateProfileAction(
+      undefined,
+      profileForm("", { name: "x".repeat(201) }),
+    );
+    expect(ssoResult).toEqual({
+      ok: false,
+      message: "errors.nameTooLong",
+      field: "name",
+    });
+    expect(mocks.updateUserDisplayName).not.toHaveBeenCalled();
   });
 
   it("maps a concurrent email unique conflict to emailTaken", async () => {

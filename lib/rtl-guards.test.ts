@@ -47,6 +47,11 @@ describe("RTL and label typography guards", () => {
     expect(sheet).not.toMatch(/\bright-0\b|\bleft-0\b/);
   });
 
+  it("gives the English-only global error fallback an explicit language and direction", () => {
+    const globalError = readSource("app/global-error.tsx");
+    expect(globalError).toMatch(/<html\b[^>]*\blang="en"[^>]*\bdir="ltr"/);
+  });
+
   it("disables label tracking in RTL and uses the subtext font in tables", () => {
     const styles = readSource("app/globals.css");
     expect(styles).toContain("--label-tracking: 0.07em;");

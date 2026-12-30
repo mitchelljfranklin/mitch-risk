@@ -53,6 +53,12 @@ describe("OpenAPI specification consistency", () => {
     ).toBe(true);
     expect(detail.properties.evidence.type).toBe("array");
     expect(spec.paths["/cron/run"].get.security).toEqual([]);
+    expect(spec.paths["/cron/run"].get.description).toContain(
+      "failed escalations can be retried manually",
+    );
+    expect(spec.paths["/attachments/{attachmentId}"].get.description).toContain(
+      "vendors:view or vendors:edit",
+    );
     expect(
       spec.paths["/cron/run"].get.responses["200"].content["application/json"]
         .schema.properties.updateChecked.type,
@@ -67,6 +73,15 @@ describe("OpenAPI specification consistency", () => {
     expect(spec.paths["/v1/dashboard"].get.description).toContain(
       "assessments:view",
     );
+    expect(spec.components.schemas.DashboardSummary.description).toContain(
+      "available with vendors:view",
+    );
+    expect(spec.components.schemas.DashboardSummary.description).toContain(
+      "lacks assessments:view",
+    );
+    expect(
+      spec.components.schemas.DashboardSummary.properties.vendors.description,
+    ).toContain("lastAssessedAt");
     expect(
       spec.components.schemas.ControlSummary.properties.isSharedResponsibility
         .type,
@@ -103,6 +118,8 @@ describe("OpenAPI specification consistency", () => {
     expect(
       spec.paths["/v1/frameworks/{frameworkId}"].get.description,
     ).toContain("200 characters");
+    expect(spec.paths["/v1/audit"].get.description).toContain("per key prefix");
+    expect(spec.paths["/v1/audit"].get.description).toContain("per-IP+prefix");
     expect(
       spec.paths["/trust/subprocessors/{id}/image"].get.responses["429"],
     ).toEqual({

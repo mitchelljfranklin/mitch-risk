@@ -3,14 +3,19 @@ import { preflightPortalUpload, storePortalUpload } from "@/lib/portal-upload";
 import { readFormDataWithinLimit } from "@/lib/request-body";
 import { MULTIPART_OVERHEAD_BYTES } from "@/lib/upload-limits";
 
-function uploadResponse(body: unknown, status: number): Response {
-  return Response.json(body, {
-    status,
-    headers: {
-      "Cache-Control": "private, no-store",
-      Vary: "Authorization, Cookie",
-    },
-  });
+function uploadResponse(
+  body: unknown,
+  status: number,
+  retryAfterSeconds?: number,
+): Response {
+  const headers: Record<string, string> = {
+    "Cache-Control": "private, no-store",
+    Vary: "Authorization, Cookie",
+  };
+  if (retryAfterSeconds !== undefined) {
+    headers["Retry-After"] = String(retryAfterSeconds);
+  }
+  return Response.json(body, { status, headers });
 }
 
 export async function POST(
@@ -21,7 +26,11 @@ export async function POST(
     const { token } = await params;
     const preflight = await preflightPortalUpload(token, request.headers);
     if (!preflight.ok) {
-      return uploadResponse(preflight.result, preflight.status);
+      return uploadResponse(
+        preflight.result,
+        preflight.status,
+        preflight.retryAfterSeconds,
+      );
     }
 
     const maxBytes =
@@ -78,6 +87,9 @@ export async function POST(
       allowedExtensions: preflight.allowedExtensions,
       translations: preflight.translations,
     });
-    return uploadResponse(result, result.ok ? 200 : 400);
+    if (!result.ok) {
+      return uploadResponse({ ok: false, error: result.error }, result.status);
+    }
+    return uploadResponse(result, 200);
   });
 }

@@ -147,7 +147,9 @@ function refreshTrustPaths(): void {
 type TrustCenterErrorKey =
   | "errors.invalidInput"
   | "errors.titleRequired"
+  | "errors.titleTooLong"
   | "errors.nameRequired"
+  | "errors.nameTooLong"
   | "errors.invalidUrl"
   | "errors.invalidDate"
   | "errors.sectionTooLong";
@@ -168,11 +170,20 @@ function parseForm<T>(
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    const path = String(parsed.error.issues[0]?.path[0] ?? "");
+    const issue = parsed.error.issues[0];
+    const path = String(issue?.path[0] ?? "");
     let messageKey: TrustCenterErrorKey = "errors.invalidInput";
-    if (path === "title") messageKey = "errors.titleRequired";
-    else if (path === "name") messageKey = "errors.nameRequired";
-    else if (path === "externalUrl" || path === "websiteUrl") {
+    if (path === "title") {
+      messageKey =
+        issue?.code === "too_big"
+          ? "errors.titleTooLong"
+          : "errors.titleRequired";
+    } else if (path === "name") {
+      messageKey =
+        issue?.code === "too_big"
+          ? "errors.nameTooLong"
+          : "errors.nameRequired";
+    } else if (path === "externalUrl" || path === "websiteUrl") {
       messageKey = "errors.invalidUrl";
     } else if (path === "issuedDate" || path === "expiresDate") {
       messageKey = "errors.invalidDate";

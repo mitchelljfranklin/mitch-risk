@@ -1,3 +1,15 @@
+// Matches PostgreSQL INTEGER (INT4) max used by assessments.saveRevision.
+export const MAX_PORTAL_SAVE_REVISION = 2_147_483_647;
+
+export function isValidPortalSaveRevision(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= MAX_PORTAL_SAVE_REVISION
+  );
+}
+
 export type PortalSaveRevisionTracker = {
   nextRevision: () => number | null;
   markStale: (attemptedRevision: number) => void;

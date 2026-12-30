@@ -5,8 +5,9 @@ const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
   getFramework: vi.fn(),
   getMappedControlCountForFramework: vi.fn(),
-  deleteFrameworkIfUnmapped: vi.fn(),
+  deleteFrameworkWithResponsibilityCleanup: vi.fn(),
   logAudit: vi.fn(),
+  storageDelete: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -26,7 +27,8 @@ vi.mock("@/lib/db/audit", () => ({
 }));
 vi.mock("@/lib/db/frameworks", () => ({
   createFrameworkWithControls: vi.fn(),
-  deleteFrameworkIfUnmapped: mocks.deleteFrameworkIfUnmapped,
+  deleteFrameworkWithResponsibilityCleanup:
+    mocks.deleteFrameworkWithResponsibilityCleanup,
   getFramework: mocks.getFramework,
   getMappedControlCountForFramework: mocks.getMappedControlCountForFramework,
 }));
@@ -34,7 +36,7 @@ vi.mock("@/lib/db/customer-responsibility", () => ({
   setControlSharedResponsibilityAndReconcile: vi.fn(),
 }));
 vi.mock("@/lib/storage", () => ({
-  storage: { delete: vi.fn() },
+  storage: { delete: mocks.storageDelete },
 }));
 
 import { deleteFrameworkAction } from "@/lib/actions/frameworks";
@@ -57,8 +59,12 @@ beforeEach(() => {
     version: "1.0",
   });
   mocks.getMappedControlCountForFramework.mockResolvedValue(0);
-  mocks.deleteFrameworkIfUnmapped.mockResolvedValue(true);
+  mocks.deleteFrameworkWithResponsibilityCleanup.mockResolvedValue({
+    deleted: true,
+    removedAttachmentKeys: [],
+  });
   mocks.logAudit.mockResolvedValue(undefined);
+  mocks.storageDelete.mockResolvedValue(undefined);
   mocks.redirect.mockImplementation((url: string): never => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   });
@@ -83,7 +89,9 @@ describe("deleteFrameworkAction", () => {
     await expect(
       deleteFrameworkAction(frameworkForm("framework-1")),
     ).rejects.toThrow("NEXT_REDIRECT:/frameworks?deleteBlocked=3");
-    expect(mocks.deleteFrameworkIfUnmapped).not.toHaveBeenCalled();
+    expect(
+      mocks.deleteFrameworkWithResponsibilityCleanup,
+    ).not.toHaveBeenCalled();
     expect(mocks.logAudit).not.toHaveBeenCalled();
   });
 
@@ -91,12 +99,17 @@ describe("deleteFrameworkAction", () => {
     mocks.getMappedControlCountForFramework
       .mockResolvedValueOnce(0)
       .mockResolvedValueOnce(2);
-    mocks.deleteFrameworkIfUnmapped.mockResolvedValueOnce(false);
+    mocks.deleteFrameworkWithResponsibilityCleanup.mockResolvedValueOnce({
+      deleted: false,
+      removedAttachmentKeys: [],
+    });
 
     await expect(
       deleteFrameworkAction(frameworkForm("framework-1")),
     ).rejects.toThrow("NEXT_REDIRECT:/frameworks?deleteBlocked=2");
-    expect(mocks.deleteFrameworkIfUnmapped).toHaveBeenCalledWith("framework-1");
+    expect(mocks.deleteFrameworkWithResponsibilityCleanup).toHaveBeenCalledWith(
+      "framework-1",
+    );
     expect(mocks.logAudit).not.toHaveBeenCalled();
   });
 
@@ -104,7 +117,10 @@ describe("deleteFrameworkAction", () => {
     mocks.getMappedControlCountForFramework
       .mockResolvedValueOnce(0)
       .mockResolvedValueOnce(0);
-    mocks.deleteFrameworkIfUnmapped.mockResolvedValueOnce(false);
+    mocks.deleteFrameworkWithResponsibilityCleanup.mockResolvedValueOnce({
+      deleted: false,
+      removedAttachmentKeys: [],
+    });
 
     await expect(
       deleteFrameworkAction(frameworkForm("framework-1")),
@@ -117,7 +133,9 @@ describe("deleteFrameworkAction", () => {
       deleteFrameworkAction(frameworkForm("framework-1")),
     ).rejects.toThrow("NEXT_REDIRECT:/frameworks");
 
-    expect(mocks.deleteFrameworkIfUnmapped).toHaveBeenCalledWith("framework-1");
+    expect(mocks.deleteFrameworkWithResponsibilityCleanup).toHaveBeenCalledWith(
+      "framework-1",
+    );
     const auditCall = mocks.logAudit.mock.calls[0]!;
     expect(auditCall.slice(0, 4)).toEqual([
       "user-1",
@@ -130,6 +148,44 @@ describe("deleteFrameworkAction", () => {
     expect(mocks.redirect).toHaveBeenLastCalledWith("/frameworks");
   });
 
+  it("deletes stale responsibility evidence returned by framework cleanup", async () => {
+    mocks.deleteFrameworkWithResponsibilityCleanup.mockResolvedValueOnce({
+      deleted: true,
+      removedAttachmentKeys: [
+        "mitch-risk/stale-1.pdf",
+        "mitch-risk/stale-2.pdf",
+      ],
+    });
+
+    await expect(
+      deleteFrameworkAction(frameworkForm("framework-1")),
+    ).rejects.toThrow("NEXT_REDIRECT:/frameworks");
+
+    expect(mocks.storageDelete).toHaveBeenCalledWith("mitch-risk/stale-1.pdf");
+    expect(mocks.storageDelete).toHaveBeenCalledWith("mitch-risk/stale-2.pdf");
+  });
+
+  it("still deletes and redirects when stale responsibility storage deletion fails", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    mocks.deleteFrameworkWithResponsibilityCleanup.mockResolvedValueOnce({
+      deleted: true,
+      removedAttachmentKeys: ["mitch-risk/stale.pdf"],
+    });
+    mocks.storageDelete.mockRejectedValueOnce(new Error("storage down"));
+
+    try {
+      await expect(
+        deleteFrameworkAction(frameworkForm("framework-1")),
+      ).rejects.toThrow("NEXT_REDIRECT:/frameworks");
+      expect(mocks.logAudit).toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("still redirects when audit logging fails after deletion", async () => {
     const consoleError = vi
       .spyOn(console, "error")
@@ -140,7 +196,9 @@ describe("deleteFrameworkAction", () => {
       await expect(
         deleteFrameworkAction(frameworkForm("framework-1")),
       ).rejects.toThrow("NEXT_REDIRECT:/frameworks");
-      expect(mocks.deleteFrameworkIfUnmapped).toHaveBeenCalledOnce();
+      expect(
+        mocks.deleteFrameworkWithResponsibilityCleanup,
+      ).toHaveBeenCalledOnce();
       expect(consoleError).toHaveBeenCalled();
     } finally {
       consoleError.mockRestore();

@@ -605,7 +605,8 @@
         "noChanges": "لم يتم تقديم أي تغييرات.",
         "saved": "أنقذ.",
         "invalidAssignee": "المستخدم المحدد غير متاح.",
-        "uploadFailed": "تعذر رفع المرفق. تحقق من نوعه وحجمه."
+        "uploadFailed": "تعذر رفع المرفق. تحقق من نوعه وحجمه.",
+        "notesTooLong": "يجب ألا تتجاوز الملاحظات {max} حرفًا."
       },
       "overviewTitle": "نظرة عامة على المسؤوليات",
       "overviewSubtitle": "التقدم في عناصر التحكم التي يملكها العميل.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "يجب ألا تتجاوز كلمة مرور البوابة 72 بايت.",
       "emailFailed": "تعذر إرسال البريد الإلكتروني. راجع سجل البريد الإلكتروني.",
       "noAnsweredResponses": "لا توجد ردود مجابة متاحة للإتمام. انتظر حتى يرسل البائع إجاباته أو راجع التقييم.",
-      "emailFailedRetry": "تمت إعادة التقييم إلى المورد، لكن تعذّر إرسال بعض رسائل التوضيح. حاول مرة أخرى لإعادة الإرسال إلى المستلمين الذين فشل إرسالها إليهم."
+      "emailFailedRetry": "تمت إعادة التقييم إلى المورد، لكن تعذّر إرسال بعض رسائل التوضيح. حاول مرة أخرى لإعادة الإرسال إلى المستلمين الذين فشل إرسالها إليهم.",
+      "created": "تم إنشاء التقييم."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "القالب: يجب أن يكون الوصف نصًا عند تقديمه.",
         "conditionalLogicType": "{where}: يجب أن تكون conditionalLogic كائنًا صالحًا يتضمن قواعد.",
         "conditionalLogicReference": "{where}: تشير conditionalLogic إلى معرف سؤال غير معروف \"{id}\".",
-        "conditionalLogicCycle": "{where}: لا يمكن لمنطق الشرط الإشارة إلى نفسه أو تكوين حلقة."
-      }
+        "conditionalLogicCycle": "{where}: لا يمكن لمنطق الشرط الإشارة إلى نفسه أو تكوين حلقة.",
+        "tooLong": "{where}: يتجاوز {field} الحد الأقصى المسموح به ({max})."
+      },
+      "importAnother": "استيراد ملف آخر"
     },
     "preview": {
       "notFound": "لم يتم العثور على القالب",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "نص السؤال مطلوب",
       "optionsRequired": "تحتاج أسئلة الاختيار إلى خيار واحد على الأقل.",
       "conditionalTooLarge": "الحمولة المنطقية الشرطية كبيرة جدًا.",
-      "conditionalInvalid": "المنطق الشرطي غير صالح."
+      "conditionalInvalid": "المنطق الشرطي غير صالح.",
+      "nameTooLong": "يجب ألا يتجاوز اسم القالب 200 حرف"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "يمكن إعادة محاولة رسائل البريد الإلكتروني الفاشلة فقط.",
         "resetSingleUse": "روابط إعادة التعيين تستخدم لمرة واحدة ولا يمكن إعادة إرسالها. اطلب من المستخدم أن يطلب إعادة تعيين جديدة.",
         "resendFailed": "فشل في إعادة إرسال البريد الإلكتروني. تحقق من علامة تبويب التتبع للحصول على التفاصيل.",
-        "retentionInvalid": "يجب أن يكون الاحتفاظ بسجل البريد الإلكتروني 0 أو رقمًا موجبًا.",
+        "retentionInvalid": "يجب أن تكون مدة الاحتفاظ بسجل البريد الإلكتروني بين 0 و3650 يومًا.",
         "retentionSaved": "تم حفظ الاحتفاظ بسجل البريد الإلكتروني.",
         "boardPackAutoRetry": "يعيد المجدول محاولة تسليم حزمة المحفظة تلقائيًا ولا يمكن إعادة إرسالها من هنا.",
         "retryInProgress": "تتم إعادة إرسال هذا البريد الإلكتروني بالفعل. انتظر حتى تنتهي المحاولة الحالية."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "تم حفظ قيود التحميل.",
       "errors": {
         "invalidInput": "إدخال غير صالح.",
-        "maxUploadInvalid": "يجب أن يكون الحد الأقصى لحجم التحميل 1 ميغابايت على الأقل."
+        "maxUploadInvalid": "يجب أن يكون الحد الأقصى لحجم التحميل 1 ميغابايت على الأقل.",
+        "extensionsRequired": "اختر امتداد ملف واحدًا على الأقل."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "لا يمكن إنشاء المستخدم. يرجى المحاولة مرة أخرى.",
         "forbidden": "ليس لديك إذن لتغيير هذا المستخدم.",
         "lastAdmin": "يجب أن يبقى مسؤول نشط واحد على الأقل.",
-        "userNotFound": "المستخدم غير موجود."
+        "userNotFound": "المستخدم غير موجود.",
+        "nameTooLong": "يجب ألا يتجاوز الاسم 200 حرف."
       },
       "user": "مستخدم",
       "status": "الحالة",
@@ -2361,7 +2368,7 @@
       "success": "تم حفظ الاحتفاظ بالتدقيق.",
       "clarificationRequested": "طلب التوضيح",
       "errors": {
-        "retentionInvalid": "يجب أن يكون الاحتفاظ بالتدقيق 0 أو رقمًا موجبًا.",
+        "retentionInvalid": "يجب أن تكون مدة الاحتفاظ بسجل التدقيق بين 0 و3650 يومًا.",
         "invalidInput": "إدخال غير صالح."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "سليم",
       "needsAttention": "يحتاج إلى انتباه",
       "jobFailuresTitle": "فشل وظائف مجدولة ({count})",
-      "schedulerKpiFailures": "آخر تشغيل شهد فشل وظائف"
+      "schedulerKpiFailures": "آخر تشغيل شهد فشل وظائف",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "ويب هوك للتقييمات المتأخرة",
+        "reminders": "التذكيرات",
+        "escalations": "التصعيدات",
+        "expiryNotices": "إشعارات الانتهاء",
+        "pendingScoringRescore": "إعادة التقييم المعلقة",
+        "boardPack": "حزمة التقرير",
+        "recurringAssessments": "التقييمات المتكررة",
+        "auditLogPruning": "تنظيف سجل التدقيق",
+        "emailLogPruning": "تنظيف سجل البريد الإلكتروني",
+        "webhookTriggerPruning": "تنظيف مشغلات الويب هوك",
+        "orphanFileSweep": "تنظيف الملفات اليتيمة",
+        "updateCheck": "فحص التحديثات"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "فشل {count} من إرسالات ويب هوك التقييمات المتأخرة: {detail}",
+        "certificationWebhookDispatchFailed": "فشل {count} من إرسالات ويب هوك الشهادات: {detail}",
+        "reminderFailed": "فشل إرسال {count} من رسائل التذكير",
+        "escalationFailed": "فشل إرسال {count} من رسائل التصعيد",
+        "expiryNoticeFailed": "فشل إرسال {count} من إشعارات الانتهاء",
+        "boardPackFailed": "فشل إرسال {count} من رسائل حزمة التقرير",
+        "recurringAssessmentFailed": "فشل {count} من التقييمات المتكررة: {detail}",
+        "orphanFileDeleteFailed": "تعذر حذف {count} من الملفات اليتيمة: {detail}",
+        "unexpectedFailure": "خطأ غير متوقع: {detail}",
+        "webhookTransportFailed": "فشل نقل الويب هوك ({reason})",
+        "webhookTargetRejected": "تم رفض هدف الويب هوك ({code})",
+        "webhookDeliveryHttpStatus": "أرجع تسليم الويب هوك HTTP {status}",
+        "webhookSecretUnreadable": "تعذر فك تشفير سر توقيع الويب هوك",
+        "webhookDeliveriesFailed": "فشل {count} من تسليمات الويب هوك: {detail}",
+        "recurringCreationFailed": "فشل الإنشاء لـ {id}: {detail}",
+        "recurringInviteFailed": "فشل بريد الدعوة للتقييم {id}"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "يجب أن تتكون كلمة المرور الجديدة من 12 حرفًا على الأقل.",
       "passwordMismatch": "كلمات المرور غير متطابقة.",
       "invalidInput": "إدخال غير صالح.",
-      "success": "تم تحديث الملف الشخصي."
-    }
+      "success": "تم تحديث الملف الشخصي.",
+      "nameTooLong": "يجب ألا يتجاوز الاسم 200 حرف."
+    },
+    "linkedDescription": "يمكنك تسجيل الدخول عبر تسجيل الدخول الموحد أو عبر بريدك الإلكتروني وكلمة المرور المحليين. يمكن إدارة الاسم والبريد الإلكتروني وكلمة المرور هنا."
   },
   "TrustCenterManager": {
     "metaTitle": "مركز الثقة",
@@ -2830,7 +2871,9 @@
       "fileType": "هذا النوع من الملفات غير مقبول.",
       "imageFetchFailed": "تعذر جلب عنوان URL للصورة.",
       "imageContent": "يجب أن يعرض عنوان URL للصورة محتوى PNG أو JPG أو GIF أو WebP.",
-      "invalidDate": "أدخل تاريخًا صالحًا."
+      "invalidDate": "أدخل تاريخًا صالحًا.",
+      "titleTooLong": "العنوان طويل جدًا.",
+      "nameTooLong": "الاسم طويل جدًا."
     },
     "disabled": "معطل",
     "tabContent": "المحتوى",

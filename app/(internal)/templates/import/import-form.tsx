@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  startTransition,
-} from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Download } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,7 +35,6 @@ import {
   importTemplateAction,
   type TemplateImportState,
 } from "@/lib/actions/templates";
-import { Download } from "lucide-react";
 
 type ParsedTemplate = {
   name: string;
@@ -101,18 +95,28 @@ export function ImportTemplateForm({
 }: {
   successHref: string | null;
 }) {
+  const [resetKey, setResetKey] = useState(0);
+  return (
+    <ImportTemplateFormContent
+      key={resetKey}
+      successHref={successHref}
+      onReset={() => setResetKey((current) => current + 1)}
+    />
+  );
+}
+
+function ImportTemplateFormContent({
+  successHref,
+  onReset,
+}: {
+  successHref: string | null;
+  onReset: () => void;
+}) {
   const router = useRouter();
   const translations = useTranslations("Templates.import");
   const commonTranslations = useTranslations("Common");
-  const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction, isPending] = useActionState(
-    (previous: TemplateImportState, data: FormData) => {
-      const result = importTemplateAction(previous, data);
-      void result.then((result) => {
-        if (result?.ok) formRef.current?.reset();
-      });
-      return result;
-    },
+    importTemplateAction,
     initialState,
   );
   const [rawText, setRawText] = useState<string | null>(null);
@@ -157,7 +161,7 @@ export function ImportTemplateForm({
   }
 
   function handleImport() {
-    if (!rawText) return;
+    if (!rawText || isPending || state?.ok) return;
     const blob = new Blob([rawText], {
       type: "application/json;charset=utf-8",
     });
@@ -352,19 +356,38 @@ export function ImportTemplateForm({
         ) : null}
 
         <div className="flex items-center gap-3">
-          <StepperPrevious asChild>
+          <StepperPrevious
+            asChild
+            onClick={(event) => {
+              if (state?.ok) {
+                event.preventDefault();
+                onReset();
+              }
+            }}
+          >
             <Button variant="outline" size="sm">
               {translations("back")}
             </Button>
           </StepperPrevious>
-          <Button size="sm" disabled={isPending} onClick={handleImport}>
-            {isPending ? translations("importing") : translations("import")}
-          </Button>
+          {state?.ok ? (
+            <Button size="sm" variant="outline" onClick={onReset}>
+              {translations("importAnother")}
+            </Button>
+          ) : (
+            <Button size="sm" disabled={isPending} onClick={handleImport}>
+              {isPending ? translations("importing") : translations("import")}
+            </Button>
+          )}
         </div>
 
         {state?.error ? (
           <p className="text-destructive text-sm" role="alert">
             {state.error}
+          </p>
+        ) : null}
+        {state?.ok ? (
+          <p className="text-sm" role="status">
+            {state.message}
           </p>
         ) : null}
       </StepperContent>

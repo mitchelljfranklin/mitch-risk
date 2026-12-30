@@ -47,6 +47,7 @@ import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAssessment, getAssessmentTitle } from "@/lib/db/assessments";
+import { hasRetryableClarificationEmails } from "@/lib/db/collaboration";
 import { env } from "@/lib/env";
 import { decryptAccessToken } from "@/lib/tokens";
 import { ragBand } from "@/lib/dashboard-insights";
@@ -142,6 +143,10 @@ export default async function AssessmentDetailPage({
   const isReviewable =
     assessment.status === "SUBMITTED" || assessment.status === "UNDER_REVIEW";
   const isCompleted = assessment.status === "COMPLETED";
+  const canRetryClarification =
+    assessment.status === "IN_PROGRESS" &&
+    canReview &&
+    (await hasRetryableClarificationEmails(assessment.id));
   const hasAccessToken = Boolean(assessment.accessToken);
   const portalToken =
     canEdit && assessment.accessToken
@@ -404,6 +409,8 @@ export default async function AssessmentDetailPage({
                 <SendBackDialog assessmentId={assessment.id} />
                 <FinalizeButton assessmentId={assessment.id} />
               </>
+            ) : canRetryClarification ? (
+              <SendBackDialog assessmentId={assessment.id} />
             ) : null}
             {isCompleted && canReview ? (
               <form action={reopenReviewAction}>

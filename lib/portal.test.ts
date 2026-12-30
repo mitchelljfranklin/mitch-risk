@@ -8,6 +8,7 @@ import {
   isNoteVisibleToVendor,
   isQuestionVisible,
   parseConditionalLogic,
+  portalEvidenceAnswer,
   remapConditionalLogic,
   summarizeConditionalLogic,
   type PortalAnswers,
@@ -416,6 +417,22 @@ describe("hasAnswer", () => {
     expect(hasAnswer({ value: null, isNotApplicable: false })).toBe(false);
     expect(hasAnswer({ value: "YES", isNotApplicable: false })).toBe(true);
     expect(hasAnswer({ value: 0, isNotApplicable: false })).toBe(true);
+  });
+});
+
+describe("portalEvidenceAnswer", () => {
+  it("clears not-applicable when evidence remains", () => {
+    expect(portalEvidenceAnswer(["policy.pdf"])).toEqual({
+      value: ["policy.pdf"],
+      isNotApplicable: false,
+    });
+  });
+
+  it("clears not-applicable and the value when no evidence remains", () => {
+    expect(portalEvidenceAnswer([])).toEqual({
+      value: null,
+      isNotApplicable: false,
+    });
   });
 });
 

@@ -115,7 +115,7 @@ A,5.2,Information security roles and responsibilities,Information security roles
 
 The import runs in a single database transaction - either all controls are created or none are. Opening a framework shows its description and a searchable list of controls grouped by domain with per-domain counts; users with `frameworks:edit` can also toggle shared responsibility from each row.
 
-Frameworks can be deleted from the Frameworks list or via the API (`DELETE /api/v1/frameworks/{id}`). Deletion returns `409 Conflict` while any control is mapped to a template question; unmap those questions first. Once unmapped, deletion permanently removes the framework and all its controls. Existing assessments and findings are not affected - the scoring engine handles missing control references gracefully. Requires `frameworks:delete` permission (Admin and Reviewer roles).
+Frameworks can be deleted from the Frameworks list or via the API (`DELETE /api/v1/frameworks/{id}`). Deletion returns `409 Conflict` while any control is mapped to a template question; unmap those questions first. Once unmapped, deletion permanently removes the framework and all its controls. Responsibility actions for that framework name are reconciled against any remaining shared-control version; actions whose controls are no longer shared (or have no remaining framework version) are deleted with their attachments and stored evidence. Existing assessments and findings are not affected - the scoring engine handles missing control references gracefully. Requires `frameworks:delete` permission (Admin and Reviewer roles).
 
 ## Coverage Limitations
 

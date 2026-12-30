@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -113,8 +114,18 @@ export type ResetPasswordState = { ok: boolean; message: string } | undefined;
 
 export type ResetTokenValidation =
   | { status: "missing" }
+  | { status: "rateLimited" }
   | { status: "expired" }
   | { status: "valid"; email: string };
+
+const RESET_TOKEN_VALIDATION_PER_MINUTE = 30;
+const RESET_TOKEN_VALIDATION_PER_TOKEN_PER_MINUTE = 10;
+const RESET_PASSWORD_SUBMISSION_PER_MINUTE = 10;
+const RESET_PASSWORD_SUBMISSION_PER_TOKEN_PER_MINUTE = 5;
+
+function resetTokenRateLimitKey(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
 
 export async function validateResetPasswordTokenAction(
   rawToken: unknown,
@@ -122,6 +133,22 @@ export async function validateResetPasswordTokenAction(
   const token = typeof rawToken === "string" ? rawToken.trim() : "";
   if (!token) {
     return { status: "missing" };
+  }
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (
+    !rateLimit(
+      "resetTokenValidationIp",
+      clientIp,
+      RESET_TOKEN_VALIDATION_PER_MINUTE,
+    ) ||
+    !rateLimit(
+      "resetTokenValidationToken",
+      resetTokenRateLimitKey(token),
+      RESET_TOKEN_VALIDATION_PER_TOKEN_PER_MINUTE,
+    )
+  ) {
+    return { status: "rateLimited" };
   }
   const user = await findValidResetToken(token);
   if (!user) {
@@ -148,6 +175,27 @@ export async function resetPasswordAction(
     return {
       ok: false,
       message: translations("invalidPassword"),
+    };
+  }
+
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (
+    !rateLimit(
+      "resetPasswordSubmissionIp",
+      clientIp,
+      RESET_PASSWORD_SUBMISSION_PER_MINUTE,
+    ) ||
+    !rateLimit(
+      "resetPasswordSubmissionToken",
+      resetTokenRateLimitKey(token),
+      RESET_PASSWORD_SUBMISSION_PER_TOKEN_PER_MINUTE,
+    )
+  ) {
+    const forgotTranslations = await getTranslations("Auth.forgot");
+    return {
+      ok: false,
+      message: forgotTranslations("rateLimited"),
     };
   }
 

@@ -124,7 +124,11 @@ describe("sendEmail template tokens", () => {
         assessmentTitle: "Annual review",
         portalUrl: "https://risk.test/portal/token",
       },
-      { assessmentId: "assessment-1", dedupeKey: "7d" },
+      {
+        assessmentId: "assessment-1",
+        dedupeKey: "7d",
+        reserveDedupe: true,
+      },
     );
 
     expect(result.ok).toBe(true);
@@ -132,7 +136,7 @@ describe("sendEmail template tokens", () => {
       data: expect.objectContaining({
         type: "REMINDER",
         sentTo: "vendor@test",
-        status: "FAILED",
+        status: "SENT",
         dedupeKey: "7d",
         assessment: { connect: { id: "assessment-1" } },
       }),

@@ -11,6 +11,7 @@ import { SectionCard } from "@/components/section-card";
 import { type ProfileState, updateProfileAction } from "@/lib/actions/profile";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { profileAccountDescriptionKey } from "@/lib/profile-description";
 
 const initialState: ProfileState = undefined;
 
@@ -61,11 +62,9 @@ export function ProfileForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <SectionCard
         title={translations("accountDetails")}
-        description={
-          isSsoUser
-            ? translations("ssoDescription")
-            : translations("localDescription")
-        }
+        description={translations(
+          profileAccountDescriptionKey({ hasLocalPassword, isSsoUser }),
+        )}
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField

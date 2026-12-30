@@ -70,5 +70,8 @@ docs/feature-plans/customer-responsibility-tracking.md
 RELEASE-NOTES-*.md
 review*.md
 
+# Local low-priority review backlog (not committed)
+/LOW_PRIORITY_BACKLOG.md
+
 # generated SBOM artifact
 /sbom.json

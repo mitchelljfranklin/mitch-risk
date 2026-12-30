@@ -605,7 +605,8 @@
         "noChanges": "変更は提供されません。",
         "saved": "保存されました。",
         "invalidAssignee": "選択したユーザーは利用できません。",
-        "uploadFailed": "添付ファイルをアップロードできませんでした。種類とサイズを確認してください。"
+        "uploadFailed": "添付ファイルをアップロードできませんでした。種類とサイズを確認してください。",
+        "notesTooLong": "メモは最大 {max} 文字までです。"
       },
       "overviewTitle": "責任範囲の概要",
       "overviewSubtitle": "顧客所有の管理項目の進捗。",
@@ -970,7 +971,8 @@
       "passwordTooLong": "ポータルパスワードは72バイト以内で入力してください。",
       "emailFailed": "メールを送信できませんでした。メール追跡を確認してください。",
       "noAnsweredResponses": "確定できる回答済みの回答がありません。ベンダーが回答を送信するのを待つか、評価を確認してください。",
-      "emailFailedRetry": "評価はベンダーに差し戻されましたが、一部の確認メールを送信できませんでした。再試行すると、送信に失敗した受信者にのみ再送します。"
+      "emailFailedRetry": "評価はベンダーに差し戻されましたが、一部の確認メールを送信できませんでした。再試行すると、送信に失敗した受信者にのみ再送します。",
+      "created": "評価を作成しました。"
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "テンプレート: description は文字列で指定してください。",
         "conditionalLogicType": "{where}: conditionalLogic はルールを含む有効なオブジェクトである必要があります。",
         "conditionalLogicReference": "{where}: conditionalLogic が不明な質問 ID「{id}」を参照しています。",
-        "conditionalLogicCycle": "{where}: 条件ロジックは自身を参照したり循環したりできません。"
-      }
+        "conditionalLogicCycle": "{where}: 条件ロジックは自身を参照したり循環したりできません。",
+        "tooLong": "{where}: {field} は許容上限（{max}）を超えています。"
+      },
+      "importAnother": "別のファイルをインポート"
     },
     "preview": {
       "notFound": "テンプレートが見つかりません",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "質問テキストは必須です",
       "optionsRequired": "選択式の質問には少なくとも 1 つの選択肢が必要です。",
       "conditionalTooLarge": "条件付きロジックのペイロードが大きすぎます。",
-      "conditionalInvalid": "無効な条件ロジックです。"
+      "conditionalInvalid": "無効な条件ロジックです。",
+      "nameTooLong": "テンプレート名は 200 文字以内で入力してください"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "再試行できるのは失敗したメールのみです。",
         "resetSingleUse": "リセット リンクは 1 回限りの使用であり、再送信することはできません。ユーザーに新しいリセットをリクエストするよう依頼します。",
         "resendFailed": "メールの再送信に失敗しました。詳細については、追跡タブを確認してください。",
-        "retentionInvalid": "電子メール ログの保存期間は 0 または正の数である必要があります。",
+        "retentionInvalid": "メールログの保持期間は0〜3650日である必要があります。",
         "retentionSaved": "メールログの保存が保存されました。",
         "boardPackAutoRetry": "ポートフォリオ パケットの配信はスケジューラが自動的に再試行するため、ここから再送信できません。",
         "retryInProgress": "このメールはすでに再送中です。現在の試行が完了するまでお待ちください。"
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "アップロードの制約が保存されました。",
       "errors": {
         "invalidInput": "無効な入力です。",
-        "maxUploadInvalid": "最大アップロード サイズは 1 MB 以上である必要があります。"
+        "maxUploadInvalid": "最大アップロード サイズは 1 MB 以上である必要があります。",
+        "extensionsRequired": "ファイル拡張子を少なくとも 1 つ選択してください。"
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "ユーザーを作成できませんでした。もう一度試してください。",
         "forbidden": "このユーザーを変更する権限がありません。",
         "lastAdmin": "アクティブな管理者が少なくとも 1 人必要です。",
-        "userNotFound": "ユーザーが見つかりません。"
+        "userNotFound": "ユーザーが見つかりません。",
+        "nameTooLong": "名前は 200 文字以内で入力してください。"
       },
       "user": "ユーザー",
       "status": "ステータス",
@@ -2361,7 +2368,7 @@
       "success": "監査の保持が保存されました。",
       "clarificationRequested": "説明が要求されました",
       "errors": {
-        "retentionInvalid": "監査保持は 0 または正の数である必要があります。",
+        "retentionInvalid": "監査ログの保持期間は0〜3650日である必要があります。",
         "invalidInput": "無効な入力です。"
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "正常",
       "needsAttention": "要確認",
       "jobFailuresTitle": "スケジュール済みジョブの失敗（{count}）",
-      "schedulerKpiFailures": "前回の実行でジョブの失敗が発生"
+      "schedulerKpiFailures": "前回の実行でジョブの失敗が発生",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "期限超過評価のWebhook",
+        "reminders": "リマインダー",
+        "escalations": "エスカレーション",
+        "expiryNotices": "期限通知",
+        "pendingScoringRescore": "保留中の再採点",
+        "boardPack": "ボードパック",
+        "recurringAssessments": "定期評価",
+        "auditLogPruning": "監査ログの削除",
+        "emailLogPruning": "メールログの削除",
+        "webhookTriggerPruning": "Webhookトリガーの削除",
+        "orphanFileSweep": "孤立ファイルの削除",
+        "updateCheck": "更新チェック"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} 件の期限超過Webhook送信に失敗しました: {detail}",
+        "certificationWebhookDispatchFailed": "{count} 件の認証Webhook送信に失敗しました: {detail}",
+        "reminderFailed": "{count} 件のリマインダーメールを送信できませんでした",
+        "escalationFailed": "{count} 件のエスカレーションメールを送信できませんでした",
+        "expiryNoticeFailed": "{count} 件の期限通知メールを送信できませんでした",
+        "boardPackFailed": "{count} 件のボードパックメールを送信できませんでした",
+        "recurringAssessmentFailed": "{count} 件の定期評価エラー: {detail}",
+        "orphanFileDeleteFailed": "{count} 件の孤立ファイルを削除できませんでした: {detail}",
+        "unexpectedFailure": "予期しないエラー: {detail}",
+        "webhookTransportFailed": "Webhook転送に失敗しました ({reason})",
+        "webhookTargetRejected": "Webhook宛先が拒否されました ({code})",
+        "webhookDeliveryHttpStatus": "Webhook配信がHTTP {status}を返しました",
+        "webhookSecretUnreadable": "Webhook署名シークレットを復号できませんでした",
+        "webhookDeliveriesFailed": "{count} 件のWebhook配信に失敗しました: {detail}",
+        "recurringCreationFailed": "{id} の作成に失敗しました: {detail}",
+        "recurringInviteFailed": "評価 {id} の招待メール送信に失敗しました"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "新しいパスワードは 12 文字以上である必要があります。",
       "passwordMismatch": "パスワードが一致しません。",
       "invalidInput": "無効な入力です。",
-      "success": "プロフィールを更新しました。"
-    }
+      "success": "プロフィールを更新しました。",
+      "nameTooLong": "名前は 200 文字以内で入力してください。"
+    },
+    "linkedDescription": "シングルサインオン、またはローカルのメールアドレスとパスワードでサインインできます。名前、メールアドレス、パスワードはここで管理できます。"
   },
   "TrustCenterManager": {
     "metaTitle": "トラストセンター",
@@ -2830,7 +2871,9 @@
       "fileType": "このファイル形式は受け入れられません。",
       "imageFetchFailed": "画像のURLを取得できませんでした。",
       "imageContent": "画像 URL は PNG、JPG、GIF、または WebP コンテンツを返す必要があります。",
-      "invalidDate": "有効な日付を入力してください。"
+      "invalidDate": "有効な日付を入力してください。",
+      "titleTooLong": "タイトルが長すぎます。",
+      "nameTooLong": "名前が長すぎます。"
     },
     "disabled": "無効",
     "tabContent": "コンテンツ",

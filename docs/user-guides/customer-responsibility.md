@@ -54,3 +54,7 @@ Both are shown as score cards with RAG colouring driven by the configured thresh
 ## Deleting a certification
 
 When you delete a certification, its linked responsibility actions and their attached evidence are permanently deleted. Responsibility actions that are not linked to a certification are kept and can be reused if you add a matching certification later.
+
+## Deleting a framework
+
+When you delete a framework, its responsibility actions are reconciled against any remaining framework version with that name. If another version still marks controls as shared responsibility, matching actions are kept and updated to that version's control titles while actions for controls no longer shared are deleted. If no version with shared controls remains, all responsibility actions for that framework name and their attached evidence are permanently deleted.

@@ -173,11 +173,11 @@ async function deliverWebhook(
   body: string,
   platform: WebhookPlatform,
   event: WebhookEvent,
-): Promise<boolean> {
+): Promise<string | null> {
   const target = await resolvePublicHttpsTarget(url);
   if (!target.ok) {
     console.error(`Webhook target rejected: ${target.code}`);
-    return false;
+    return `webhook target rejected (${target.code})`;
   }
 
   const isGeneric = platform === "GENERIC";
@@ -200,9 +200,12 @@ async function deliverWebhook(
   });
   if (!result.ok) {
     console.error(`Webhook dispatch to ${redactWebhookUrl(url)} failed`);
-    return false;
+    return `webhook transport failed (${result.reason})`;
   }
-  return result.status >= 200 && result.status < 300;
+  if (result.status < 200 || result.status >= 300) {
+    return `webhook delivery returned HTTP ${result.status}`;
+  }
+  return null;
 }
 
 const PLATFORM_FORMATTERS: Record<
@@ -214,13 +217,25 @@ const PLATFORM_FORMATTERS: Record<
   DISCORD: formatDiscordMessage,
 };
 
+export type WebhookDispatchResult = {
+  attempted: number;
+  delivered: number;
+  failed: number;
+  firstError: string | null;
+};
+
 export async function dispatchWebhook(
   event: WebhookEvent,
   payload: WebhookPayload,
-): Promise<void> {
+): Promise<WebhookDispatchResult> {
   const endpoints = await listEnabledWebhookEndpointsForEvent(event);
-
-  if (endpoints.length === 0) return;
+  let delivered = 0;
+  let failed = 0;
+  let firstError: string | null = null;
+  const recordFailure = (message: string) => {
+    failed++;
+    firstError ??= message;
+  };
 
   for (const endpoint of endpoints) {
     let signingSecret = "";
@@ -230,6 +245,7 @@ export async function dispatchWebhook(
         console.error(
           `Webhook endpoint ${endpoint.id} has an unreadable signing secret; delivery skipped`,
         );
+        recordFailure("webhook signing secret could not be decrypted");
         continue;
       }
       signingSecret = decryptedSecret;
@@ -244,7 +260,7 @@ export async function dispatchWebhook(
           data: payload,
         });
 
-    const delivered = await deliverWebhook(
+    const deliveryError = await deliverWebhook(
       endpoint.url,
       signingSecret,
       body,
@@ -252,10 +268,20 @@ export async function dispatchWebhook(
       event,
     );
 
-    if (!delivered) {
+    if (deliveryError) {
+      recordFailure(deliveryError);
       console.warn(
         `Webhook delivery failed for ${webhookEndpointDisplayName(endpoint.name)} (${redactWebhookUrl(endpoint.url)}, event: ${event})`,
       );
+      continue;
     }
+    delivered++;
   }
+
+  return {
+    attempted: delivered + failed,
+    delivered,
+    failed,
+    firstError,
+  };
 }

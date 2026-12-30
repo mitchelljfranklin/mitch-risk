@@ -105,6 +105,7 @@ function ProviderSection({
   clientSecretName,
   secretConfigured,
   clientIdError,
+  clientSecretError,
   clientSecretRef,
   children,
 }: {
@@ -116,6 +117,7 @@ function ProviderSection({
   clientSecretName: string;
   secretConfigured: boolean;
   clientIdError?: string;
+  clientSecretError?: string;
   clientSecretRef?: Ref<HTMLInputElement>;
   children?: ReactNode;
 }) {
@@ -165,6 +167,7 @@ function ProviderSection({
             <FormField
               label={translations("clientSecret")}
               htmlFor={clientSecretName}
+              error={clientSecretError}
               helpText={translations("secretHint")}
             >
               <Input
@@ -237,6 +240,11 @@ export function SsoForm({
   return (
     <div className="grid gap-6">
       <form onSubmit={handleSubmit} className="grid gap-4">
+        {state && !state.ok && !state.field ? (
+          <p className="text-destructive text-sm" role="alert">
+            {state.message}
+          </p>
+        ) : null}
         <ProviderSection
           label={translations("entraId")}
           enabledName="entraIdEnabled"
@@ -246,6 +254,7 @@ export function SsoForm({
           clientSecretName="entraIdClientSecret"
           secretConfigured={entraIdSecretConfigured}
           clientIdError={fieldError("entraIdClientId")}
+          clientSecretError={fieldError("entraIdClientSecret")}
           clientSecretRef={entraSecretRef}
         />
 
@@ -258,6 +267,7 @@ export function SsoForm({
           clientSecretName="googleClientSecret"
           secretConfigured={googleSecretConfigured}
           clientIdError={fieldError("googleClientId")}
+          clientSecretError={fieldError("googleClientSecret")}
           clientSecretRef={googleSecretRef}
         />
 
@@ -270,6 +280,7 @@ export function SsoForm({
           clientSecretName="oidcClientSecret"
           secretConfigured={oidcSecretConfigured}
           clientIdError={fieldError("oidcClientId")}
+          clientSecretError={fieldError("oidcClientSecret")}
         >
           <FormField
             label={translations("displayName")}
@@ -310,6 +321,7 @@ export function SsoForm({
             <FormField
               label={translations("clientSecret")}
               htmlFor="oidcClientSecret"
+              error={fieldError("oidcClientSecret")}
               helpText={translations("secretHint")}
             >
               <Input

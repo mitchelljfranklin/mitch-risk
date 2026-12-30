@@ -5,10 +5,11 @@ const mocks = vi.hoisted(() => ({
   getClientIp: vi.fn(),
   getAssessmentSettings: vi.fn(),
   getFileSettings: vi.fn(),
-  rateLimit: vi.fn(),
+  rateLimitWithRetryAfter: vi.fn(),
   authorizePortalAccess: vi.fn(),
   isPortalEditable: vi.fn(),
   getAssessmentQuestion: vi.fn(),
+  getAssessmentVisibilityContext: vi.fn(),
   appendPortalEvidence: vi.fn(),
   storageSave: vi.fn(),
   storageDelete: vi.fn(),
@@ -22,13 +23,16 @@ vi.mock("@/lib/settings", () => ({
   getAssessmentSettings: mocks.getAssessmentSettings,
   getFileSettings: mocks.getFileSettings,
 }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimitWithRetryAfter: mocks.rateLimitWithRetryAfter,
+}));
 vi.mock("@/lib/portal-access", () => ({
   authorizePortalAccess: mocks.authorizePortalAccess,
 }));
 vi.mock("@/lib/db/assessments", () => ({
   appendPortalEvidence: mocks.appendPortalEvidence,
   getAssessmentQuestion: mocks.getAssessmentQuestion,
+  getAssessmentVisibilityContext: mocks.getAssessmentVisibilityContext,
   isPortalEditable: mocks.isPortalEditable,
 }));
 vi.mock("@/lib/storage", () => ({
@@ -39,6 +43,9 @@ vi.mock("@/lib/storage", () => ({
 }));
 
 import { POST } from "@/app/api/portal/[token]/evidence/route";
+import { clearRateLimitConfigCache } from "@/lib/rate-limit-config";
+import en from "../messages/en.json";
+import es from "../messages/es.json";
 
 const CLIENT_IP = "203.0.113.25";
 const PORTAL_URL = "http://localhost/api/portal/portal-token/evidence";
@@ -53,6 +60,7 @@ function uploadRequest(
   options: {
     questionId?: string;
     file?: File | null;
+    headers?: HeadersInit;
   } = {},
 ): Request {
   const formData = new FormData();
@@ -66,7 +74,11 @@ function uploadRequest(
         }),
     );
   }
-  return new Request(PORTAL_URL, { method: "POST", body: formData });
+  return new Request(PORTAL_URL, {
+    method: "POST",
+    body: formData,
+    headers: options.headers,
+  });
 }
 
 async function invokeUpload(
@@ -77,6 +89,7 @@ async function invokeUpload(
 }
 
 beforeEach(() => {
+  clearRateLimitConfigCache();
   for (const mock of Object.values(mocks)) {
     mock.mockReset();
   }
@@ -89,7 +102,10 @@ beforeEach(() => {
     maxUploadMb: 1,
     allowedExtensions: ["pdf"],
   });
-  mocks.rateLimit.mockReturnValue(true);
+  mocks.rateLimitWithRetryAfter.mockReturnValue({
+    allowed: true,
+    retryAfterSeconds: 60,
+  });
   mocks.authorizePortalAccess.mockResolvedValue({
     ok: true,
     assessment: ASSESSMENT,
@@ -99,6 +115,10 @@ beforeEach(() => {
     id: "question-1",
     assessmentId: ASSESSMENT.id,
     type: "FILE_UPLOAD",
+  });
+  mocks.getAssessmentVisibilityContext.mockResolvedValue({
+    questions: [{ id: "question-1", conditionalLogic: null }],
+    responses: [],
   });
   mocks.appendPortalEvidence.mockResolvedValue({
     ok: true,
@@ -114,19 +134,113 @@ beforeEach(() => {
 });
 
 describe("portal evidence upload route", () => {
-  it("rate-limits before reading the body or checking the portal token", async () => {
-    mocks.rateLimit.mockReturnValueOnce(false);
+  it("rate-limits before reading settings, the body, or checking the portal token", async () => {
+    mocks.rateLimitWithRetryAfter.mockReturnValueOnce({
+      allowed: false,
+      retryAfterSeconds: 42,
+    });
     const request = uploadRequest();
+
+    const response = await invokeUpload(request);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("42");
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      error: en.Portal.upload.tooMany,
+    });
+    expect(mocks.getTranslations).not.toHaveBeenCalled();
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenCalledWith(
+      "upload-precheck",
+      CLIENT_IP,
+      10,
+    );
+    expect(mocks.getAssessmentSettings).not.toHaveBeenCalled();
+    expect(mocks.authorizePortalAccess).not.toHaveBeenCalled();
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("localizes pre-auth upload throttling from request headers without server translations", async () => {
+    mocks.rateLimitWithRetryAfter.mockReturnValueOnce({
+      allowed: false,
+      retryAfterSeconds: 42,
+    });
+    const request = uploadRequest({
+      headers: { cookie: "NEXT_LOCALE=es" },
+    });
 
     const response = await invokeUpload(request);
 
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toEqual({
       ok: false,
+      error: es.Portal.upload.tooMany,
+    });
+    expect(mocks.getTranslations).not.toHaveBeenCalled();
+    expect(mocks.getAssessmentSettings).not.toHaveBeenCalled();
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("enforces the configured upload limit and returns Retry-After", async () => {
+    mocks.rateLimitWithRetryAfter
+      .mockReturnValueOnce({ allowed: true, retryAfterSeconds: 60 })
+      .mockReturnValueOnce({ allowed: false, retryAfterSeconds: 17 });
+    const request = uploadRequest();
+
+    const response = await invokeUpload(request);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("17");
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenNthCalledWith(
+      1,
+      "upload-precheck",
+      CLIENT_IP,
+      10,
+    );
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenNthCalledWith(
+      2,
+      "upload",
+      CLIENT_IP,
+      10,
+    );
+    expect(mocks.authorizePortalAccess).not.toHaveBeenCalled();
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it("rate-limits uploads per assessment after authorizing the portal token", async () => {
+    mocks.rateLimitWithRetryAfter
+      .mockReturnValueOnce({ allowed: true, retryAfterSeconds: 60 })
+      .mockReturnValueOnce({ allowed: true, retryAfterSeconds: 60 })
+      .mockReturnValueOnce({ allowed: false, retryAfterSeconds: 23 });
+    const request = uploadRequest();
+
+    const response = await invokeUpload(request);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("23");
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
       error: "tooMany",
     });
-    expect(mocks.rateLimit).toHaveBeenCalledWith("upload", CLIENT_IP, 10);
-    expect(mocks.authorizePortalAccess).not.toHaveBeenCalled();
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenNthCalledWith(
+      1,
+      "upload-precheck",
+      CLIENT_IP,
+      10,
+    );
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenNthCalledWith(
+      2,
+      "upload",
+      CLIENT_IP,
+      10,
+    );
+    expect(mocks.rateLimitWithRetryAfter).toHaveBeenNthCalledWith(
+      3,
+      "upload-assessment",
+      ASSESSMENT.id,
+      10,
+    );
+    expect(mocks.getFileSettings).not.toHaveBeenCalled();
     expect(request.bodyUsed).toBe(false);
   });
 
@@ -313,6 +427,40 @@ describe("portal evidence upload route", () => {
     expect(mocks.storageSave).not.toHaveBeenCalled();
   });
 
+  it("rejects uploads to conditionally hidden file questions before storing", async () => {
+    mocks.getAssessmentVisibilityContext.mockResolvedValueOnce({
+      questions: [
+        { id: "controller", conditionalLogic: null },
+        {
+          id: "question-1",
+          conditionalLogic: {
+            match: "all",
+            rules: [
+              { questionId: "controller", operator: "equals", value: "YES" },
+            ],
+          },
+        },
+      ],
+      responses: [
+        {
+          assessmentQuestionId: "controller",
+          value: "NO",
+          isNotApplicable: false,
+        },
+      ],
+    });
+
+    const response = await invokeUpload(uploadRequest());
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      error: "invalidQuestion",
+    });
+    expect(mocks.storageSave).not.toHaveBeenCalled();
+    expect(mocks.appendPortalEvidence).not.toHaveBeenCalled();
+  });
+
   it("enforces size, extension, dangerous MIME, and magic-byte checks", async () => {
     const largeFile = new File([new Uint8Array(1024 * 1024 + 1)], "large.pdf", {
       type: "application/pdf",
@@ -320,7 +468,7 @@ describe("portal evidence upload route", () => {
     const largeResponse = await invokeUpload(
       uploadRequest({ file: largeFile }),
     );
-    expect(largeResponse.status).toBe(400);
+    expect(largeResponse.status).toBe(413);
     await expect(largeResponse.json()).resolves.toEqual({
       ok: false,
       error: "tooLarge",
@@ -376,7 +524,7 @@ describe("portal evidence upload route", () => {
 
     try {
       const response = await invokeUpload(uploadRequest());
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
       await expect(response.json()).resolves.toEqual({
         ok: false,
         error: "failed",
@@ -396,7 +544,7 @@ describe("portal evidence upload route", () => {
 
     try {
       const response = await invokeUpload(uploadRequest());
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
       await expect(response.json()).resolves.toEqual({
         ok: false,
         error: "failed",
@@ -410,18 +558,18 @@ describe("portal evidence upload route", () => {
   });
 
   it.each([
-    ["tooMany", "tooManyFiles"],
-    ["notFound", "invalidQuestion"],
-    ["locked", "linkInvalid"],
-    ["error", "failed"],
+    ["tooMany", "tooManyFiles", 409],
+    ["notFound", "invalidQuestion", 400],
+    ["locked", "linkInvalid", 404],
+    ["error", "failed", 500],
   ] as const)(
     "removes stored files and maps %s evidence rejection",
-    async (reason, errorKey) => {
+    async (reason, errorKey, expectedStatus) => {
       mocks.appendPortalEvidence.mockResolvedValueOnce({ ok: false, reason });
 
       const response = await invokeUpload(uploadRequest());
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(expectedStatus);
       await expect(response.json()).resolves.toEqual({
         ok: false,
         error: errorKey,

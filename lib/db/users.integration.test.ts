@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Prisma } from "../../prisma/generated/prisma/client";
 import {
   createUser,
+  getUserPasswordHash,
   listStaffAccounts,
+  updateUserDisplayName,
   updateUserProfileDetails,
   verifyUserCredentials,
 } from "@/lib/db/users";
@@ -83,6 +85,26 @@ describe("user credentials (integration)", () => {
     await expect(
       verifyUserCredentials(legacyEmail, "x".repeat(80)),
     ).resolves.toBeNull();
+  });
+});
+
+describe("profile update safety (integration)", () => {
+  it("reports missing users instead of throwing for profile updates", async () => {
+    expect(
+      await updateUserProfileDetails({
+        userId: "missing-profile-user",
+        name: "Updated",
+      }),
+    ).toBe(false);
+    expect(
+      await updateUserProfileDetails({
+        userId: "missing-profile-user",
+        newPassword: "new-valid-password-123",
+      }),
+    ).toBe(false);
+    expect(await updateUserDisplayName("missing-profile-user", "Updated")).toBe(
+      false,
+    );
   });
 });
 
@@ -171,5 +193,8 @@ describe("listStaffAccounts (integration)", () => {
 
     expect(sso?.hasLocalPassword).toBe(false);
     expect(sso?.isSsoUser).toBe(true);
+    expect(await getUserPasswordHash(localUser.id)).not.toBe("");
+    expect(await getUserPasswordHash(ssoUser.id)).toBe("");
+    expect(await getUserPasswordHash("missing-user-id")).toBeUndefined();
   });
 });

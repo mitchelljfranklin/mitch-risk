@@ -23,3 +23,26 @@ export function isEditableKeyboardTarget(target: unknown): boolean {
   }
   return false;
 }
+
+type KeyboardShortcutEventLike = {
+  key: string;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  shiftKey?: boolean;
+  repeat?: boolean;
+  defaultPrevented?: boolean;
+};
+
+export function isCommandPaletteShortcut(
+  event: KeyboardShortcutEventLike,
+): boolean {
+  return (
+    !event.defaultPrevented &&
+    !event.repeat &&
+    (event.metaKey === true || event.ctrlKey === true) &&
+    event.altKey !== true &&
+    event.shiftKey !== true &&
+    event.key.toLowerCase() === "k"
+  );
+}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { certificationSchema } from "@/lib/schemas/certification";
+import {
+  certificationSchema,
+  CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
+  customerResponsibilityNotesSchema,
+} from "@/lib/schemas/certification";
 import { portalAnswerSchema, saveProgressSchema } from "@/lib/schemas/portal";
 import {
   questionSchema,
@@ -166,6 +170,16 @@ describe("input bounds and trimming", () => {
         type: "MULTIPLE_CHOICE",
         options: ["x".repeat(501)],
       }).success,
+    ).toBe(false);
+    expect(
+      customerResponsibilityNotesSchema.safeParse(
+        "x".repeat(CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH),
+      ).success,
+    ).toBe(true);
+    expect(
+      customerResponsibilityNotesSchema.safeParse(
+        "x".repeat(CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH + 1),
+      ).success,
     ).toBe(false);
   });
 });

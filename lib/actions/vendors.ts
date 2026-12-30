@@ -37,7 +37,7 @@ import {
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { findAssignableUsersByEmails, getAssignableUser } from "@/lib/db/users";
-import { getField, isValidIsoDateString } from "@/lib/utils";
+import { getField } from "@/lib/utils";
 import {
   isPrismaForeignKeyConstraintError,
   isPrismaNotFoundOrReferenceError,
@@ -63,9 +63,12 @@ import {
   vendorSchema,
   vendorCsvRowSchema,
   vendorSortAllowed,
+  attachmentDisplayNameSchema,
+  attachmentNotesSchema,
   type VendorCsvRow,
   type VendorInput,
 } from "@/lib/schemas/vendor";
+import { certificationSchema } from "@/lib/schemas/certification";
 import {
   normalizeOptionalSelectValue,
   UNASSIGNED_SELECT_VALUE,
@@ -807,11 +810,14 @@ export async function removeVendorAttachmentAction(formData: FormData) {
     return;
   }
 
-  await deleteAttachment(attachmentId);
+  if (!(await deleteAttachment(attachmentId))) return;
   try {
     await storage.delete(attachment.storageKey);
-  } catch {
-    // file already gone
+  } catch (error: unknown) {
+    console.error(
+      "Failed to delete vendor attachment storage:",
+      error instanceof Error ? error.message : String(error),
+    );
   }
   const user = await getCurrentUser();
   if (user) {
@@ -830,7 +836,7 @@ export async function removeVendorAttachmentAction(formData: FormData) {
   revalidatePath(`/vendors/${vendorId}/edit`);
 }
 async function handleGeneralAttachment(
-  formData: FormData,
+  data: { displayName: string; notes?: string },
   vendorId: string,
   evidenceId: string,
   evidence: {
@@ -843,8 +849,6 @@ async function handleGeneralAttachment(
   user: { id: string } | null,
   message: string,
 ) {
-  const displayName = getField(formData, "displayName").trim();
-  const notes = getField(formData, "notes").trim() || undefined;
   const normalizedFileName = normalizeUploadFileName(evidence.fileName);
 
   await createVendorAttachmentWithLock({
@@ -853,8 +857,8 @@ async function handleGeneralAttachment(
     storageKey: newKey,
     mimeType: mimeTypeForExtension(getUploadExtension(evidence.fileName)),
     sizeBytes: evidence.sizeBytes,
-    displayName: displayName || normalizedFileName,
-    ...(notes !== undefined ? { notes } : {}),
+    displayName: data.displayName || normalizedFileName,
+    ...(data.notes !== undefined ? { notes: data.notes } : {}),
   });
 
   if (user) {
@@ -884,6 +888,7 @@ type CertificationAttachmentMessages = {
   nameRequired: string;
   expiryRequired: string;
   invalidExpiry: string;
+  invalidInput: string;
   added: (name: string) => string;
 };
 
@@ -902,27 +907,49 @@ function parseCertificationAttachmentForm(
 ):
   | { ok: true; data: PreparedCertificationAttachment }
   | { ok: false; message: string } {
-  const name = getField(formData, "name").trim();
-  const issuer = getField(formData, "issuer").trim() || undefined;
   const expiresDate = getField(formData, "expiresDate");
-  const notes = getField(formData, "notes").trim() || undefined;
-  const displayName = getField(formData, "displayName").trim();
-  const frameworkName = getField(formData, "frameworkName").trim() || undefined;
-
-  if (!name) return { ok: false, message: messages.nameRequired };
-  if (!expiresDate) return { ok: false, message: messages.expiryRequired };
-  if (!isValidIsoDateString(expiresDate)) {
-    return { ok: false, message: messages.invalidExpiry };
+  const parsed = certificationSchema.safeParse({
+    name: getField(formData, "name"),
+    issuer: getField(formData, "issuer"),
+    expiresDate,
+    notes: getField(formData, "notes"),
+    frameworkName: getField(formData, "frameworkName"),
+  });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    if (issue?.path[0] === "name") {
+      return {
+        ok: false,
+        message: getField(formData, "name").trim()
+          ? messages.invalidInput
+          : messages.nameRequired,
+      };
+    }
+    if (issue?.path[0] === "expiresDate") {
+      return {
+        ok: false,
+        message: expiresDate.trim()
+          ? messages.invalidExpiry
+          : messages.expiryRequired,
+      };
+    }
+    return { ok: false, message: messages.invalidInput };
+  }
+  const displayName = attachmentDisplayNameSchema.safeParse(
+    getField(formData, "displayName"),
+  );
+  if (!displayName.success) {
+    return { ok: false, message: messages.invalidInput };
   }
   return {
     ok: true,
     data: {
-      name,
-      issuer,
-      expiresDate: new Date(expiresDate),
-      notes,
-      displayName,
-      frameworkName,
+      name: parsed.data.name,
+      issuer: parsed.data.issuer || undefined,
+      expiresDate: new Date(parsed.data.expiresDate),
+      notes: parsed.data.notes || undefined,
+      displayName: displayName.data,
+      frameworkName: parsed.data.frameworkName || undefined,
     },
   };
 }
@@ -1022,14 +1049,37 @@ export async function attachEvidenceToCertificationAction(
   }
 
   const vendorId = evidence.assessment.vendorId;
+  if (evidence.sizeBytes > MAX_ATTACHMENT_BYTES) {
+    return {
+      ok: false,
+      message: translations("fileTooLarge", {
+        max: MAX_ATTACHMENT_BYTES / (1024 * 1024),
+      }),
+    };
+  }
   const certificationMessages: CertificationAttachmentMessages = {
     nameRequired: certificationTranslations("errors.nameRequired"),
     expiryRequired: certificationTranslations("errors.expiryRequired"),
     invalidExpiry: certificationTranslations("errors.invalidExpiry"),
+    invalidInput: certificationTranslations("errors.invalidInput"),
     added: (name) => certificationTranslations("errors.added", { name }),
   };
   let certificationData: PreparedCertificationAttachment | undefined;
-  if (attachType !== "general") {
+  let generalAttachmentData:
+    { displayName: string; notes?: string } | undefined;
+  if (attachType === "general") {
+    const displayName = attachmentDisplayNameSchema.safeParse(
+      getField(formData, "displayName"),
+    );
+    const notes = attachmentNotesSchema.safeParse(getField(formData, "notes"));
+    if (!displayName.success || !notes.success) {
+      return { ok: false, message: translations("invalidInput") };
+    }
+    generalAttachmentData = {
+      displayName: displayName.data,
+      ...(notes.data ? { notes: notes.data } : {}),
+    };
+  } else {
     const prepared = parseCertificationAttachmentForm(
       formData,
       certificationMessages,
@@ -1055,6 +1105,15 @@ export async function attachEvidenceToCertificationAction(
     );
     return { ok: false, message: translations("invalidInput") };
   }
+  if (file.length > MAX_ATTACHMENT_BYTES) {
+    return {
+      ok: false,
+      message: translations("fileTooLarge", {
+        max: MAX_ATTACHMENT_BYTES / (1024 * 1024),
+      }),
+    };
+  }
+  const attachmentEvidence = { ...evidence, sizeBytes: file.length };
   const newKey = toManagedStorageKey(
     `attachment-${randomBytes(12).toString("hex")}.${ext}`,
   );
@@ -1071,10 +1130,10 @@ export async function attachEvidenceToCertificationAction(
   try {
     if (attachType === "general") {
       return await handleGeneralAttachment(
-        formData,
+        generalAttachmentData!,
         vendorId,
         evidenceId,
-        evidence,
+        attachmentEvidence,
         newKey,
         user,
         translations("fileAttached"),
@@ -1082,7 +1141,7 @@ export async function attachEvidenceToCertificationAction(
     }
     return await handleCertificationAttachment(
       vendorId,
-      evidence,
+      attachmentEvidence,
       newKey,
       user,
       certificationData!,

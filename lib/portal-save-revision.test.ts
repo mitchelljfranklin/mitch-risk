@@ -1,6 +1,34 @@
 import { describe, expect, it } from "vitest";
 
-import { createPortalSaveRevisionTracker } from "@/lib/portal-save-revision";
+import {
+  createPortalSaveRevisionTracker,
+  isValidPortalSaveRevision,
+  MAX_PORTAL_SAVE_REVISION,
+} from "@/lib/portal-save-revision";
+
+describe("isValidPortalSaveRevision", () => {
+  it("accepts positive integers up to the PostgreSQL INT4 max", () => {
+    expect(isValidPortalSaveRevision(1)).toBe(true);
+    expect(isValidPortalSaveRevision(MAX_PORTAL_SAVE_REVISION)).toBe(true);
+  });
+
+  it("rejects non-integers, non-positive values, and overflows", () => {
+    for (const value of [
+      undefined,
+      null,
+      "1",
+      0,
+      -1,
+      1.5,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      MAX_PORTAL_SAVE_REVISION + 1,
+      Number.MAX_SAFE_INTEGER,
+    ]) {
+      expect(isValidPortalSaveRevision(value)).toBe(false);
+    }
+  });
+});
 
 describe("createPortalSaveRevisionTracker", () => {
   it("issues increasing revisions and syncs upward from the server", () => {

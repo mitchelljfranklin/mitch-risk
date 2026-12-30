@@ -27,4 +27,5 @@ export type EmailLogEntry = {
   assessmentId: string | null;
   assessmentTitle: string | null;
   sentBy: { name: string } | null;
+  canRetry: boolean;
 };

@@ -1060,7 +1060,7 @@ function StepperIndicator({
           "group-hover:border-foreground/30",
           "group-data-[state=active]:border-primary group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground group-data-[state=active]:shadow-md",
           "group-data-[state=completed]:border-primary group-data-[state=completed]:bg-primary group-data-[state=completed]:text-primary-foreground",
-          "group-data-[state=error]:border-destructive group-data-[state=error]:bg-destructive group-data-[state=error]:text-white",
+          "group-data-[state=error]:border-destructive group-data-[state=error]:bg-destructive dark:group-data-[state=error]:border-destructive/60 dark:group-data-[state=error]:bg-destructive/60 group-data-[state=error]:text-white",
           "group-data-[position=previous]:text-foreground",
           "[transition-delay:var(--stepper-separator-delay)] motion-reduce:[transition-delay:0ms]",
           "[&>svg]:size-3.5 [&>svg]:shrink-0 sm:[&>svg]:size-4",

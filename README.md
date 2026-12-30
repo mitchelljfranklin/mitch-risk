@@ -318,9 +318,9 @@ server {
     ssl_certificate     /etc/ssl/certs/risk.example.com.pem;
     ssl_certificate_key /etc/ssl/private/risk.example.com.key;
 
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Host $http_host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
     location /api/portal/ {
@@ -352,7 +352,7 @@ Triggers: vendor reminders, overdue escalations, certification/contract expiry n
 
 ### Testing
 
-Integration tests hit a real PostgreSQL database and delete/reset data. Run against a dedicated test database, with `AUTH_SECRET` and `APP_ENCRYPTION_KEY` (32+ characters) configured in `.env` or the shell. Playwright also runs against the standalone production build, reads `DATABASE_URL` directly, and refuses to start if port 3000 is already in use:
+Integration tests hit a real PostgreSQL database and delete/reset data. Run against a dedicated test database whose name is `test` or ends with `_test`/`-test` (other names are refused unless `ALLOW_TESTS_ON_THIS_DB=1`), with `AUTH_SECRET` and `APP_ENCRYPTION_KEY` (32+ characters) configured in `.env` or the shell. Playwright also runs against the standalone production build, reads `DATABASE_URL` directly, and refuses to start if port 3000 is already in use:
 
 ```bash
 # One-time prerequisites

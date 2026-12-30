@@ -6,6 +6,7 @@ import { SettingsSection } from "@/components/settings-section";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAuditRetention } from "@/lib/settings";
+import { MAX_RETENTION_DAYS } from "@/lib/settings/schema";
 import { listAuditLogs, listAuditActions } from "@/lib/db/audit";
 import { listStaffAccounts } from "@/lib/db/users";
 import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
@@ -96,6 +97,7 @@ export default async function AdminAuditPage({
             label={translations("retentionLabel")}
             help={translations("retentionHelp")}
             value={auditRetention}
+            max={MAX_RETENTION_DAYS}
           />
         </SettingsSection>
       ) : null}

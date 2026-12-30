@@ -45,23 +45,39 @@ export const RISK_WEIGHT_LABELS: Record<(typeof RISK_WEIGHTS)[number], string> =
     LOW: "Low",
   };
 
+export const TEMPLATE_NAME_MAX_LENGTH = 200;
+export const TEMPLATE_DESCRIPTION_MAX_LENGTH = 10000;
+export const SECTION_TITLE_MAX_LENGTH = 200;
+export const QUESTION_TEXT_MAX_LENGTH = 2000;
+export const QUESTION_HELP_TEXT_MAX_LENGTH = 10000;
+export const QUESTION_OPTIONS_MAX_COUNT = 100;
+export const QUESTION_OPTION_MAX_LENGTH = 500;
+export const QUESTION_EXPECTED_ANSWER_MAX_LENGTH = 2000;
+export const QUESTION_EXPECTED_ANSWER_MAX_ITEMS = 100;
+export const CONDITIONAL_RULES_MAX_COUNT = 50;
+export const CONDITION_VALUE_MAX_LENGTH = 1000;
+
 export const templateSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Template name is required")
-    .max(200, "Template name is too long"),
+    .max(TEMPLATE_NAME_MAX_LENGTH, "Template name is too long"),
   description: z
     .string()
     .trim()
-    .max(10000, "Description is too long")
+    .max(TEMPLATE_DESCRIPTION_MAX_LENGTH, "Description is too long")
     .optional()
     .default(""),
 });
 export type TemplateInput = z.infer<typeof templateSchema>;
 
 export type TemplateValidationErrorKey =
-  "invalidInput" | "nameRequired" | "questionTextRequired" | "optionsRequired";
+  | "invalidInput"
+  | "nameRequired"
+  | "nameTooLong"
+  | "questionTextRequired"
+  | "optionsRequired";
 
 export function templateValidationErrorKey(
   error: z.ZodError,
@@ -71,7 +87,7 @@ export function templateValidationErrorKey(
     return "invalidInput";
   }
   if (firstIssue.path[0] === "name") {
-    return "nameRequired";
+    return firstIssue.code === "too_big" ? "nameTooLong" : "nameRequired";
   }
   if (firstIssue.path[0] === "text") {
     return "questionTextRequired";
@@ -87,7 +103,7 @@ export const sectionSchema = z.object({
     .string()
     .trim()
     .min(1, "Section title is required")
-    .max(200, "Section title is too long"),
+    .max(SECTION_TITLE_MAX_LENGTH, "Section title is too long"),
 });
 export type SectionInput = z.infer<typeof sectionSchema>;
 
@@ -97,14 +113,17 @@ export const conditionRuleSchema = z.object({
   value: z
     .string()
     .trim()
-    .max(1000, "Condition value is too long")
+    .max(CONDITION_VALUE_MAX_LENGTH, "Condition value is too long")
     .optional()
     .default(""),
 });
 
 export const conditionalLogicSchema = z.object({
   match: z.enum(["all", "any"]).default("all"),
-  rules: z.array(conditionRuleSchema).max(50).default([]),
+  rules: z
+    .array(conditionRuleSchema)
+    .max(CONDITIONAL_RULES_MAX_COUNT)
+    .default([]),
 });
 export type ConditionalLogicInput = z.infer<typeof conditionalLogicSchema>;
 
@@ -114,25 +133,39 @@ export const questionSchema = z
       .string()
       .trim()
       .min(1, "Question text is required")
-      .max(2000, "Question text is too long"),
+      .max(QUESTION_TEXT_MAX_LENGTH, "Question text is too long"),
     helpText: z
       .string()
       .trim()
-      .max(10000, "Help text is too long")
+      .max(QUESTION_HELP_TEXT_MAX_LENGTH, "Help text is too long")
       .optional()
       .default(""),
     type: z.enum(QUESTION_TYPES),
     riskWeight: z.enum(RISK_WEIGHTS).default("MEDIUM"),
     required: z.boolean().default(true),
     options: z
-      .array(z.string().trim().min(1).max(500, "Option is too long"))
-      .max(100)
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(QUESTION_OPTION_MAX_LENGTH, "Option is too long"),
+      )
+      .max(QUESTION_OPTIONS_MAX_COUNT)
       .default([]),
     expectedAnswer: z
       .union([
-        z.string().trim().max(2000, "Expected answer is too long"),
+        z
+          .string()
+          .trim()
+          .max(
+            QUESTION_EXPECTED_ANSWER_MAX_LENGTH,
+            "Expected answer is too long",
+          ),
         z.number(),
-        z.array(z.string().trim().max(500)).max(100),
+        z
+          .array(z.string().trim().max(QUESTION_OPTION_MAX_LENGTH))
+          .max(QUESTION_EXPECTED_ANSWER_MAX_ITEMS),
       ])
       .optional()
       .default(""),

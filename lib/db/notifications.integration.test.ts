@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
-import { getNotificationCounts } from "@/lib/db/notifications";
+import { getNotificationCounts, listEmailLogs } from "@/lib/db/notifications";
 import { hashToken } from "@/lib/tokens";
 
 const VENDOR_NAME = "P27 Notif Vendor";
@@ -90,6 +90,59 @@ describe("notification counts (integration)", () => {
     } finally {
       await prisma.notificationLog.deleteMany({
         where: { id: { in: [staleLog.id, freshLog.id] } },
+      });
+    }
+  });
+
+  it("computes retry availability for failed, fresh retrying, stale retrying, and non-retryable logs", async () => {
+    const recipient = `retry-availability-${Date.now()}@example.test`;
+    const logs = await prisma.notificationLog.createManyAndReturn({
+      data: [
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Failed retryable",
+          status: "FAILED",
+          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Fresh retrying",
+          status: "RETRYING",
+          sentAt: new Date(),
+        },
+        {
+          type: "REMINDER",
+          sentTo: recipient,
+          subject: "Stale retrying",
+          status: "RETRYING",
+          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+        },
+        {
+          type: "EXPIRY",
+          sentTo: recipient,
+          subject: "Non-retryable failed",
+          status: "FAILED",
+          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+        },
+      ],
+      select: { id: true },
+    });
+    try {
+      const result = await listEmailLogs({ recipient, pageSize: 10 });
+      const retryBySubject = Object.fromEntries(
+        result.entries.map((entry) => [entry.subject, entry.canRetry]),
+      );
+      expect(retryBySubject).toEqual({
+        "Failed retryable": true,
+        "Fresh retrying": false,
+        "Stale retrying": true,
+        "Non-retryable failed": false,
+      });
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: logs.map((log) => log.id) } },
       });
     }
   });

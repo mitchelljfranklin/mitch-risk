@@ -44,10 +44,13 @@ All three can be enabled at once; each appears as its own button on the login sc
 - **Secrets are encrypted at rest.** Client secrets are stored encrypted (AES-256-GCM via
   `APP_ENCRYPTION_KEY`) and never shown again after saving.
 - **SSO-only mode + break-glass.** You can *Disable email/password sign-in* so only SSO
-  buttons show - provided at least one SSO provider is enabled with a usable client secret
-  (a safety guard prevents lock-out). Providers without a stored/decryptable secret, or with
-  an invalid Custom OIDC issuer, are not registered or shown. Generate a **break-glass URL**
-  first; it re-reveals the local login form for emergency admin access if SSO is unavailable.
+  buttons show - saving requires at least one SSO provider enabled with a usable client
+  secret. Once enabled, SSO-only mode is fail-closed: the credentials callback rejects local
+  password sign-in even if the provider later becomes incomplete or invalid, so local login
+  stays disabled until the configuration is fixed or a **break-glass URL** is used. Generate
+  the break-glass URL first; it re-reveals the local login form for one emergency sign-in.
+  Providers without a stored/decryptable secret, or with an invalid Custom OIDC issuer, are
+  not registered or shown.
 
 ---
 
@@ -100,16 +103,24 @@ In Azure, you create an **App registration** (it also appears under *Enterprise 
 3. **Certificates & secrets → New client secret** → copy the secret **Value** (not the ID).
 4. **API permissions**: the Microsoft Graph delegated `openid`, `profile`, `email`, `User.Read`
    permissions are sufficient (present by default). Grant admin consent if prompted.
-5. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**:
+5. Set `AUTH_MICROSOFT_ENTRA_ID_ISSUER` in the deployment environment to
+   `https://login.microsoftonline.com/<tenant-guid>/v2.0`, where `<tenant-guid>` is the
+   directory/tenant ID in 8-4-4-4-12 hex GUID form (case is normalized to lowercase for OIDC
+   discovery). The Compose templates forward this variable to the app container.
+6. In Mitch‑Risk **Admin → Sign-in → Microsoft Entra ID**:
    - Tick **Enabled**.
    - **Client ID** = Application (client) ID.
    - **Client secret** = the secret Value.
    - Save.
 
-> **Tenant scope:** the built-in Entra integration uses Microsoft's multi-tenant `common`
-> endpoint. **Restrict to domain is required** for Entra sign-in; set it to your tenant's
-> email domain, or use the **Custom OIDC** integration (Section 6) with your tenant issuer
-> `https://login.microsoftonline.com/<tenant-id>/v2.0` for a hard single-tenant lock.
+> **Tenant scope:** the built-in Entra integration is strictly tenant-pinned to the issuer in
+> `AUTH_MICROSOFT_ENTRA_ID_ISSUER`; shared issuers (`common`, `organizations`, `consumers`)
+> and domain-name tenants such as `contoso.onmicrosoft.com` are rejected, and without a valid
+> pinned issuer Entra cannot be enabled. **Restrict to domain is required** for Entra sign-in;
+> set it to your tenant's email domain, or use the **Custom OIDC** integration (Section 6)
+> with the same tenant issuer. If an existing deployment upgrades with local sign-in already
+> disabled and no pinned issuer, local sign-in stays disabled until the issuer is configured
+> or a break-glass URL is used.
 
 ---
 

@@ -52,6 +52,7 @@ import {
   hasAnswer,
   type PortalAnswers,
   type PortalAnswerValue,
+  portalEvidenceAnswer,
   type PortalUploadResult,
 } from "@/lib/portal";
 import { createPortalSaveRevisionTracker } from "@/lib/portal-save-revision";
@@ -298,9 +299,7 @@ export function PortalQuestionnaire({
         (file) => file.id !== evidenceId,
       ),
     }));
-    setAnswer(questionId, {
-      value: result.fileNames.length > 0 ? result.fileNames : null,
-    });
+    setAnswer(questionId, portalEvidenceAnswer(result.fileNames));
     router.refresh();
   }
 
@@ -477,7 +476,7 @@ export function PortalQuestionnaire({
             { id: result.evidence.id, fileName: result.evidence.fileName },
           ],
         }));
-        setAnswer(questionId, { value: result.fileNames });
+        setAnswer(questionId, portalEvidenceAnswer(result.fileNames));
         router.refresh();
       } else {
         setUploadError(result.error);
@@ -939,6 +938,7 @@ export function PortalQuestionnaire({
           <Checkbox
             id={`${question.id}-na`}
             checked={answer?.isNotApplicable ?? false}
+            disabled={uploadingQuestion === question.id}
             onCheckedChange={(checked) =>
               setAnswer(question.id, {
                 isNotApplicable: Boolean(checked),

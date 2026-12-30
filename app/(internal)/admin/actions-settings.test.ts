@@ -150,6 +150,8 @@ import {
   generateBreakGlassUrlAction,
   resetEmailTemplateAction,
   saveApiSettingsAction,
+  saveAuditRetentionSettings,
+  saveEmailLogRetentionSettings,
   saveEmailSettings,
   saveEmailTemplateAction,
   saveOrganizationSettings,
@@ -157,6 +159,7 @@ import {
   sendSmtpTestAction,
   toggleWebhookAction,
 } from "@/app/(internal)/admin/actions";
+import { updateAssessmentSettings, updateAuditRetention } from "@/lib/settings";
 import { getEmailTemplateDefaults } from "@/lib/settings/email-templates";
 import { PERMISSIONS } from "@/lib/permissions";
 
@@ -202,6 +205,21 @@ describe("organization settings action", () => {
       saveOrganizationSettings(
         undefined,
         formDataWith({ name: "", supportEmail: "", defaultLocale: "en" }),
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      message: "errors.nameRequired",
+      field: "name",
+    });
+
+    await expect(
+      saveOrganizationSettings(
+        undefined,
+        formDataWith({
+          name: "   \t ",
+          supportEmail: "",
+          defaultLocale: "en",
+        }),
       ),
     ).resolves.toEqual({
       ok: false,
@@ -259,6 +277,30 @@ describe("organization settings action", () => {
       "organization",
       { changes: ["name", "supportEmail", "defaultLocale"] },
     );
+  });
+
+  it("trims surrounding whitespace from the organization name before saving", async () => {
+    mocks.getOrganizationSettings.mockResolvedValueOnce({
+      name: "Old name",
+      supportEmail: "",
+      defaultLocale: "en",
+    });
+
+    await expect(
+      saveOrganizationSettings(
+        undefined,
+        formDataWith({
+          name: "  Acme Risk  ",
+          supportEmail: "",
+          defaultLocale: "en",
+        }),
+      ),
+    ).resolves.toEqual({ ok: true, message: "success" });
+    expect(mocks.updateOrganizationSettings).toHaveBeenCalledWith({
+      name: "Acme Risk",
+      supportEmail: "",
+      defaultLocale: "en",
+    });
   });
 });
 
@@ -412,6 +454,43 @@ describe("email settings and SMTP test actions", () => {
       ),
     ).resolves.toEqual({ ok: false, message: "SMTP connection refused" });
     expect(mocks.logAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe("retention settings actions", () => {
+  it("rejects invalid or out-of-range retention inputs", async () => {
+    vi.mocked(updateAuditRetention).mockClear();
+    vi.mocked(updateAssessmentSettings).mockClear();
+    for (const value of [
+      " ",
+      "-1",
+      "1.5",
+      "12abc",
+      "1e3",
+      "3651",
+      "999999999999999999999999",
+    ]) {
+      await expect(
+        saveAuditRetentionSettings(
+          undefined,
+          formDataWith({ auditRetention: value }),
+        ),
+      ).resolves.toMatchObject({
+        ok: false,
+        field: "auditRetention",
+      });
+      await expect(
+        saveEmailLogRetentionSettings(
+          undefined,
+          formDataWith({ emailLogRetention: value }),
+        ),
+      ).resolves.toMatchObject({
+        ok: false,
+        field: "emailLogRetention",
+      });
+    }
+    expect(updateAuditRetention).not.toHaveBeenCalled();
+    expect(updateAssessmentSettings).not.toHaveBeenCalled();
   });
 });
 

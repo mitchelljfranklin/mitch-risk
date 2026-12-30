@@ -605,7 +605,8 @@
         "noChanges": "Geen wijzigingen opgegeven.",
         "saved": "Opgeslagen.",
         "invalidAssignee": "De geselecteerde gebruiker is niet beschikbaar.",
-        "uploadFailed": "De bijlage kon niet worden geüpload. Controleer het type en de grootte."
+        "uploadFailed": "De bijlage kon niet worden geüpload. Controleer het type en de grootte.",
+        "notesTooLong": "Notities mogen maximaal {max} tekens bevatten."
       },
       "overviewTitle": "Overzicht verantwoordelijkheden",
       "overviewSubtitle": "Voortgang van klantverantwoordelijke controles.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "Het portaalwachtwoord mag maximaal 72 bytes zijn.",
       "emailFailed": "E-mail kon niet worden verzonden. Controleer de e-mailtracering.",
       "noAnsweredResponses": "Er zijn geen beantwoorde reacties beschikbaar om af te ronden. Wacht tot de leverancier antwoorden indient of bekijk de beoordeling.",
-      "emailFailedRetry": "De beoordeling is teruggestuurd naar de leverancier, maar sommige verduidelijkings-e-mails konden niet worden verzonden. Probeer het opnieuw om alleen naar de mislukte ontvangers te verzenden."
+      "emailFailedRetry": "De beoordeling is teruggestuurd naar de leverancier, maar sommige verduidelijkings-e-mails konden niet worden verzonden. Probeer het opnieuw om alleen naar de mislukte ontvangers te verzenden.",
+      "created": "Beoordeling gemaakt."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "Sjabloon: beschrijving moet een tekst zijn wanneer opgegeven.",
         "conditionalLogicType": "{where}: conditionalLogic moet een geldig object met regels zijn.",
         "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\".",
-        "conditionalLogicCycle": "{where}: voorwaardelijke logica kan niet naar zichzelf verwijzen of een cyclus vormen."
-      }
+        "conditionalLogicCycle": "{where}: voorwaardelijke logica kan niet naar zichzelf verwijzen of een cyclus vormen.",
+        "tooLong": "{where}: {field} overschrijdt het toegestane maximum ({max})."
+      },
+      "importAnother": "Nog een bestand importeren"
     },
     "preview": {
       "notFound": "Sjabloon niet gevonden",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "Vraagtekst is vereist",
       "optionsRequired": "Keuzevragen hebben minstens één optie nodig.",
       "conditionalTooLarge": "Voorwaardelijke logica-payload is te groot.",
-      "conditionalInvalid": "Ongeldige voorwaardelijke logica."
+      "conditionalInvalid": "Ongeldige voorwaardelijke logica.",
+      "nameTooLong": "De sjabloonnaam mag maximaal 200 tekens bevatten"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "Alleen mislukte e-mails kunnen opnieuw worden geprobeerd.",
         "resetSingleUse": "Resetlinks zijn voor eenmalig gebruik en kunnen niet opnieuw worden verzonden. Vraag de gebruiker om een ​​nieuwe reset aan te vragen.",
         "resendFailed": "Het opnieuw verzenden van e-mail is mislukt. Controleer het tabblad tracking voor meer informatie.",
-        "retentionInvalid": "Het bewaren van e-maillogboeken moet 0 of een positief getal zijn.",
+        "retentionInvalid": "Het bewaren van e-maillogboeken moet tussen 0 en 3650 dagen liggen.",
         "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen.",
         "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden.",
         "retryInProgress": "Deze e-mail wordt al opnieuw verzonden. Wacht tot de huidige poging is voltooid."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "Uploadbeperkingen opgeslagen.",
       "errors": {
         "invalidInput": "Ongeldige invoer.",
-        "maxUploadInvalid": "De maximale uploadgrootte moet minimaal 1 MB zijn."
+        "maxUploadInvalid": "De maximale uploadgrootte moet minimaal 1 MB zijn.",
+        "extensionsRequired": "Selecteer minstens één bestandsextensie."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw.",
         "forbidden": "U heeft geen toestemming om deze gebruiker te wijzigen.",
         "lastAdmin": "Er moet minstens één actieve beheerder overblijven.",
-        "userNotFound": "Gebruiker niet gevonden."
+        "userNotFound": "Gebruiker niet gevonden.",
+        "nameTooLong": "De naam mag maximaal 200 tekens bevatten."
       },
       "user": "Gebruiker",
       "status": "Status",
@@ -2361,7 +2368,7 @@
       "success": "Auditretentie opgeslagen.",
       "clarificationRequested": "opheldering gevraagd",
       "errors": {
-        "retentionInvalid": "Auditretentie moet 0 of een positief getal zijn.",
+        "retentionInvalid": "Auditretentie moet tussen 0 en 3650 dagen liggen.",
         "invalidInput": "Ongeldige invoer."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "Gezond",
       "needsAttention": "Aandacht vereist",
       "jobFailuresTitle": "Mislukte geplande taken ({count})",
-      "schedulerKpiFailures": "Laatste run had taakfouten"
+      "schedulerKpiFailures": "Laatste run had taakfouten",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "Webhooks voor achterstallige beoordelingen",
+        "reminders": "Herinneringen",
+        "escalations": "Escalaties",
+        "expiryNotices": "Vervalwaarschuwingen",
+        "pendingScoringRescore": "Openstaande herbeoordeling",
+        "boardPack": "Bestuursrapport",
+        "recurringAssessments": "Terugkerende beoordelingen",
+        "auditLogPruning": "Opschonen auditlogboek",
+        "emailLogPruning": "Opschonen e-maillogboek",
+        "webhookTriggerPruning": "Opschonen webhooktriggers",
+        "orphanFileSweep": "Opschonen verweesde bestanden",
+        "updateCheck": "Updatecontrole"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} webhookverzending(en) voor achterstallige beoordelingen mislukt: {detail}",
+        "certificationWebhookDispatchFailed": "{count} certificerings-webhookverzending(en) mislukt: {detail}",
+        "reminderFailed": "{count} herinnerings-e-mail(s) konden niet worden verzonden",
+        "escalationFailed": "{count} escalatie-e-mail(s) konden niet worden verzonden",
+        "expiryNoticeFailed": "{count} vervalwaarschuwing(en) konden niet worden verzonden",
+        "boardPackFailed": "{count} bestuursrapport-e-mail(s) konden niet worden verzonden",
+        "recurringAssessmentFailed": "{count} fout(en) bij terugkerende beoordelingen: {detail}",
+        "orphanFileDeleteFailed": "{count} verweesde bestand(en) konden niet worden verwijderd: {detail}",
+        "unexpectedFailure": "Onverwachte fout: {detail}",
+        "webhookTransportFailed": "webhooktransport mislukt ({reason})",
+        "webhookTargetRejected": "webhookdoel afgewezen ({code})",
+        "webhookDeliveryHttpStatus": "webhookbezorging gaf HTTP {status}",
+        "webhookSecretUnreadable": "webhook-ondertekeningsgeheim kon niet worden ontsleuteld",
+        "webhookDeliveriesFailed": "{count} webhookbezorging(en) mislukt: {detail}",
+        "recurringCreationFailed": "aanmaken voor {id} mislukt: {detail}",
+        "recurringInviteFailed": "uitnodigings-e-mail voor beoordeling {id} mislukt"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "Nieuw wachtwoord moet minimaal 12 tekens lang zijn.",
       "passwordMismatch": "Wachtwoorden komen niet overeen.",
       "invalidInput": "Ongeldige invoer.",
-      "success": "Profiel bijgewerkt."
-    }
+      "success": "Profiel bijgewerkt.",
+      "nameTooLong": "De naam mag maximaal 200 tekens bevatten."
+    },
+    "linkedDescription": "Je kunt inloggen met single sign-on of met je lokale e-mailadres en wachtwoord. Je naam, e-mailadres en wachtwoord kun je hier beheren."
   },
   "TrustCenterManager": {
     "metaTitle": "Vertrouwenscentrum",
@@ -2830,7 +2871,9 @@
       "fileType": "Dit bestandstype wordt niet geaccepteerd.",
       "imageFetchFailed": "Afbeeldings-URL kan niet worden opgehaald.",
       "imageContent": "Afbeeldings-URL moet PNG-, JPG-, GIF- of WebP-inhoud retourneren.",
-      "invalidDate": "Voer een geldige datum in."
+      "invalidDate": "Voer een geldige datum in.",
+      "titleTooLong": "De titel is te lang.",
+      "nameTooLong": "De naam is te lang."
     },
     "disabled": "Uitgeschakeld",
     "tabContent": "Inhoud",

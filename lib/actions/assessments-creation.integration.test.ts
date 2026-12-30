@@ -184,6 +184,7 @@ beforeEach(async () => {
     permissions: [
       PERMISSIONS.ASSESSMENTS_CREATE,
       PERMISSIONS.ASSESSMENTS_EDIT,
+      PERMISSIONS.ASSESSMENTS_VIEW,
       PERMISSIONS.VENDORS_VIEW,
     ],
   };
@@ -305,6 +306,32 @@ describe("assessment creation validation", () => {
         }),
       ),
     ).rejects.toThrow(/^REDIRECT:\/assessments\//);
+    expect(await prisma.assessment.count({ where: { title } })).toBe(1);
+  });
+
+  it("returns a success message instead of redirecting when the creator cannot view assessments", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} No View Template`,
+    );
+    authState.actor = {
+      id: actorUserId,
+      roleId: actorRoleId,
+      permissions: [PERMISSIONS.ASSESSMENTS_CREATE, PERMISSIONS.VENDORS_VIEW],
+    };
+    const title = `${PREFIX} No View Assessment`;
+
+    const result = await createAssessmentAction(
+      undefined,
+      formDataWith({
+        vendorId,
+        title,
+        templateId: template.id,
+        dueDate: "",
+        reviewerId: "",
+      }),
+    );
+
+    expect(result).toEqual({ ok: true, message: "created" });
     expect(await prisma.assessment.count({ where: { title } })).toBe(1);
   });
 

@@ -20,6 +20,8 @@ import { parseEmailList } from "@/lib/report-schedule";
 import {
   formatSchedulerLastRun,
   isSchedulerHealthy,
+  localizeSchedulerFailureMessage,
+  localizeSchedulerJobName,
   parseSchedulerFailureSummary,
   parseSchedulerTimestamp,
   schedulerFailuresForRun,
@@ -229,8 +231,18 @@ export async function HealthTab({
           <ul className="flex flex-col gap-1">
             {schedulerFailures.map((failure) => (
               <li key={failure.job}>
-                <span className="font-medium">{failure.job}</span>:{" "}
-                <span dir="auto">{failure.message}</span>
+                <span className="font-medium">
+                  {localizeSchedulerJobName(failure.job, (key, values) =>
+                    translations(key, values),
+                  )}
+                </span>
+                :{" "}
+                <span dir="auto">
+                  {localizeSchedulerFailureMessage(
+                    failure.message,
+                    (key, values) => translations(key, values),
+                  )}
+                </span>
               </li>
             ))}
           </ul>

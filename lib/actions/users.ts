@@ -60,8 +60,10 @@ export async function addUserAction(
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     let messageKey = "errors.invalidInput";
-    if (issue?.path[0] === "name") messageKey = "errors.nameRequired";
-    else if (issue?.path[0] === "email") messageKey = "errors.emailInvalid";
+    if (issue?.path[0] === "name") {
+      messageKey =
+        issue.code === "too_big" ? "errors.nameTooLong" : "errors.nameRequired";
+    } else if (issue?.path[0] === "email") messageKey = "errors.emailInvalid";
     else if (issue?.path[0] === "password") {
       messageKey =
         issue.message === "passwordTooLong"

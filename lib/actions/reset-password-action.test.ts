@@ -40,8 +40,10 @@ import {
   resetPasswordAction,
   validateResetPasswordTokenAction,
 } from "@/lib/actions/auth";
+import { resetRateLimitStore } from "@/lib/rate-limit";
 
 beforeEach(() => {
+  resetRateLimitStore();
   mocks.getTranslations.mockReset().mockResolvedValue((key: string) => key);
   mocks.findValidResetToken.mockReset();
   mocks.resetPasswordUsingToken.mockReset();
@@ -58,6 +60,31 @@ describe("validateResetPasswordTokenAction", () => {
       status: "missing",
     });
     expect(mocks.findValidResetToken).not.toHaveBeenCalled();
+  });
+
+  it("rate-limits token validation by client IP and token hash", async () => {
+    mocks.findValidResetToken.mockResolvedValue(null);
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await expect(
+        validateResetPasswordTokenAction(`test-token-${attempt}`),
+      ).resolves.toEqual({ status: "expired" });
+    }
+    mocks.findValidResetToken.mockClear();
+
+    await expect(
+      validateResetPasswordTokenAction("test-token-31"),
+    ).resolves.toEqual({ status: "rateLimited" });
+    expect(mocks.findValidResetToken).not.toHaveBeenCalled();
+
+    resetRateLimitStore();
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await expect(
+        validateResetPasswordTokenAction("same-token"),
+      ).resolves.toEqual({ status: "expired" });
+    }
+    await expect(
+      validateResetPasswordTokenAction("same-token"),
+    ).resolves.toEqual({ status: "rateLimited" });
   });
 
   it("returns valid email for a live token and expired for an invalid one", async () => {
@@ -102,6 +129,38 @@ describe("resetPasswordAction form validation", () => {
       message: "invalidPassword",
     });
     expect(mocks.resetPasswordUsingToken).not.toHaveBeenCalled();
+  });
+
+  it("rate-limits reset submissions per client IP and token", async () => {
+    const validResetForm = (token: string) => {
+      const formData = new FormData();
+      formData.set("token", token);
+      formData.set("password", "valid-password-12345");
+      formData.set("confirmPassword", "valid-password-12345");
+      return formData;
+    };
+    mocks.resetPasswordUsingToken.mockResolvedValue(null);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await expect(
+        resetPasswordAction(undefined, validResetForm(`ip-token-${attempt}`)),
+      ).resolves.toEqual({ ok: false, message: "expiredToken" });
+    }
+    mocks.resetPasswordUsingToken.mockClear();
+
+    await expect(
+      resetPasswordAction(undefined, validResetForm("ip-token-11")),
+    ).resolves.toEqual({ ok: false, message: "rateLimited" });
+    expect(mocks.resetPasswordUsingToken).not.toHaveBeenCalled();
+
+    resetRateLimitStore();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await expect(
+        resetPasswordAction(undefined, validResetForm("same-token")),
+      ).resolves.toEqual({ ok: false, message: "expiredToken" });
+    }
+    await expect(
+      resetPasswordAction(undefined, validResetForm("same-token")),
+    ).resolves.toEqual({ ok: false, message: "rateLimited" });
   });
 
   it("records a RESET_PASSWORD audit entry with reset_link metadata after success", async () => {

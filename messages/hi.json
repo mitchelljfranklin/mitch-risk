@@ -605,7 +605,8 @@
         "noChanges": "कोई परिवर्तन प्रदान नहीं किया गया.",
         "saved": "सहेजा गया.",
         "invalidAssignee": "चयनित उपयोगकर्ता उपलब्ध नहीं है।",
-        "uploadFailed": "अटैचमेंट अपलोड नहीं हो सका। इसका प्रकार और आकार जांचें।"
+        "uploadFailed": "अटैचमेंट अपलोड नहीं हो सका। इसका प्रकार और आकार जांचें।",
+        "notesTooLong": "नोट्स अधिकतम {max} वर्णों के होने चाहिए।"
       },
       "overviewTitle": "जिम्मेदारियों का अवलोकन",
       "overviewSubtitle": "ग्राहक-स्वामित्व वाले नियंत्रणों में प्रगति।",
@@ -970,7 +971,8 @@
       "passwordTooLong": "पोर्टल पासवर्ड 72 बाइट या उससे कम होना चाहिए।",
       "emailFailed": "ईमेल भेजा नहीं जा सका। ईमेल ट्रैकिंग देखें।",
       "noAnsweredResponses": "पूर्ण करने के लिए कोई उत्तरित प्रतिक्रिया उपलब्ध नहीं है। विक्रेता के उत्तर जमा करने की प्रतीक्षा करें या मूल्यांकन की समीक्षा करें।",
-      "emailFailedRetry": "मूल्यांकन विक्रेता को वापस भेज दिया गया, लेकिन कुछ स्पष्टीकरण ईमेल भेजे नहीं जा सके। केवल विफल प्राप्तकर्ताओं को फिर से भेजने के लिए पुनः प्रयास करें।"
+      "emailFailedRetry": "मूल्यांकन विक्रेता को वापस भेज दिया गया, लेकिन कुछ स्पष्टीकरण ईमेल भेजे नहीं जा सके। केवल विफल प्राप्तकर्ताओं को फिर से भेजने के लिए पुनः प्रयास करें।",
+      "created": "मूल्यांकन बनाया गया।"
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "टेम्पलेट: description प्रदान किए जाने पर स्ट्रिंग होना चाहिए।",
         "conditionalLogicType": "{where}: conditionalLogic नियमों वाला एक मान्य ऑब्जेक्ट होना चाहिए।",
         "conditionalLogicReference": "{where}: conditionalLogic अज्ञात प्रश्न आईडी \"{id}\" का संदर्भ देता है।",
-        "conditionalLogicCycle": "{where}: सशर्त तर्क स्वयं का संदर्भ या चक्र नहीं बना सकता।"
-      }
+        "conditionalLogicCycle": "{where}: सशर्त तर्क स्वयं का संदर्भ या चक्र नहीं बना सकता।",
+        "tooLong": "{where}: {field} अनुमत अधिकतम ({max}) से अधिक है।"
+      },
+      "importAnother": "एक और फ़ाइल आयात करें"
     },
     "preview": {
       "notFound": "टेम्पलेट नहीं मिला",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "प्रश्न पाठ आवश्यक है",
       "optionsRequired": "बहुविकल्पीय प्रश्नों में कम से कम एक विकल्प आवश्यक है।",
       "conditionalTooLarge": "सशर्त तर्क पेलोड बहुत बड़ा है.",
-      "conditionalInvalid": "अमान्य सशर्त तर्क."
+      "conditionalInvalid": "अमान्य सशर्त तर्क.",
+      "nameTooLong": "टेम्पलेट नाम अधिकतम 200 वर्णों का होना चाहिए"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "केवल विफल ईमेल का पुनः प्रयास किया जा सकता है।",
         "resetSingleUse": "रीसेट लिंक एकल-उपयोग हैं और दोबारा नहीं भेजे जा सकते। उपयोगकर्ता से नए रीसेट का अनुरोध करने के लिए कहें।",
         "resendFailed": "ईमेल पुनः भेजने में विफल. विवरण के लिए ट्रैकिंग टैब जांचें।",
-        "retentionInvalid": "ईमेल लॉग प्रतिधारण 0 या धनात्मक संख्या होनी चाहिए.",
+        "retentionInvalid": "ईमेल लॉग प्रतिधारण 0 से 3650 दिनों के बीच होना चाहिए।",
         "retentionSaved": "ईमेल लॉग प्रतिधारण सहेजा गया.",
         "boardPackAutoRetry": "पोर्टफोलियो बोर्ड पैक डिलीवरी शेड्यूलर द्वारा स्वतः पुनः प्रयास की जाती है और यहाँ से दोबारा भेजी नहीं जा सकती।",
         "retryInProgress": "यह ईमेल पहले से ही पुनः भेजा जा रहा है। वर्तमान प्रयास के पूरा होने की प्रतीक्षा करें।"
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "अपलोड बाधाएं सहेजी गईं.",
       "errors": {
         "invalidInput": "अमान्य निवेश।",
-        "maxUploadInvalid": "अधिकतम अपलोड आकार कम से कम 1 एमबी होना चाहिए।"
+        "maxUploadInvalid": "अधिकतम अपलोड आकार कम से कम 1 एमबी होना चाहिए।",
+        "extensionsRequired": "कम से कम एक फ़ाइल एक्सटेंशन चुनें।"
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "उपयोगकर्ता नहीं बनाया जा सका. कृपया पुन: प्रयास करें।",
         "forbidden": "आपके पास इस उपयोगकर्ता को बदलने की अनुमति नहीं है।",
         "lastAdmin": "कम से कम एक सक्रिय व्यवस्थापक शेष रहना चाहिए।",
-        "userNotFound": "उपयोगकर्ता नहीं मिला।"
+        "userNotFound": "उपयोगकर्ता नहीं मिला।",
+        "nameTooLong": "नाम अधिकतम 200 वर्णों का होना चाहिए।"
       },
       "user": "उपयोगकर्ता",
       "status": "स्थिति",
@@ -2361,7 +2368,7 @@
       "success": "ऑडिट प्रतिधारण सहेजा गया.",
       "clarificationRequested": "स्पष्टीकरण का अनुरोध किया गया",
       "errors": {
-        "retentionInvalid": "ऑडिट प्रतिधारण 0 या सकारात्मक संख्या होनी चाहिए।",
+        "retentionInvalid": "ऑडिट प्रतिधारण 0 से 3650 दिनों के बीच होना चाहिए।",
         "invalidInput": "अमान्य निवेश।"
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "स्वस्थ",
       "needsAttention": "ध्यान आवश्यक",
       "jobFailuresTitle": "निर्धारित कार्य विफल ({count})",
-      "schedulerKpiFailures": "अंतिम रन में कार्य विफल रहे"
+      "schedulerKpiFailures": "अंतिम रन में कार्य विफल रहे",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "अतिदेय मूल्यांकन वेबहुक",
+        "reminders": "रिमाइंडर",
+        "escalations": "एस्केलेशन",
+        "expiryNotices": "समाप्ति सूचनाएँ",
+        "pendingScoringRescore": "लंबित स्कोरिंग पुनर्गणना",
+        "boardPack": "बोर्ड पैक",
+        "recurringAssessments": "आवर्ती मूल्यांकन",
+        "auditLogPruning": "ऑडिट लॉग सफ़ाई",
+        "emailLogPruning": "ईमेल लॉग सफ़ाई",
+        "webhookTriggerPruning": "वेबहुक ट्रिगर सफ़ाई",
+        "orphanFileSweep": "अनाथ फ़ाइल सफ़ाई",
+        "updateCheck": "अपडेट जाँच"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} अतिदेय वेबहुक प्रेषण विफल: {detail}",
+        "certificationWebhookDispatchFailed": "{count} प्रमाणन वेबहुक प्रेषण विफल: {detail}",
+        "reminderFailed": "{count} रिमाइंडर ईमेल भेजे नहीं जा सके",
+        "escalationFailed": "{count} एस्केलेशन ईमेल भेजे नहीं जा सके",
+        "expiryNoticeFailed": "{count} समाप्ति सूचना ईमेल भेजे नहीं जा सके",
+        "boardPackFailed": "{count} बोर्ड पैक ईमेल भेजे नहीं जा सके",
+        "recurringAssessmentFailed": "{count} आवर्ती मूल्यांकन विफलताएँ: {detail}",
+        "orphanFileDeleteFailed": "{count} अनाथ फ़ाइलें हटाई नहीं जा सकीं: {detail}",
+        "unexpectedFailure": "अप्रत्याशित त्रुटि: {detail}",
+        "webhookTransportFailed": "वेबहुक परिवहन विफल ({reason})",
+        "webhookTargetRejected": "वेबहुक लक्ष्य अस्वीकृत ({code})",
+        "webhookDeliveryHttpStatus": "वेबहुक वितरण ने HTTP {status} लौटाया",
+        "webhookSecretUnreadable": "वेबहुक हस्ताक्षर रहस्य डिक्रिप्ट नहीं हो सका",
+        "webhookDeliveriesFailed": "{count} वेबहुक वितरण विफल: {detail}",
+        "recurringCreationFailed": "{id} के लिए निर्माण विफल: {detail}",
+        "recurringInviteFailed": "मूल्यांकन {id} के लिए आमंत्रण ईमेल विफल"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "नया पासवर्ड कम से कम 12 अक्षर का होना चाहिए.",
       "passwordMismatch": "सांकेतिक शब्द मेल नहीं खाते।",
       "invalidInput": "अमान्य निवेश।",
-      "success": "प्रोफाइल अद्यतन किया गया।"
-    }
+      "success": "प्रोफाइल अद्यतन किया गया।",
+      "nameTooLong": "नाम अधिकतम 200 वर्णों का होना चाहिए।"
+    },
+    "linkedDescription": "आप सिंगल साइन-ऑन या अपने स्थानीय ईमेल और पासवर्ड से साइन इन कर सकते हैं। नाम, ईमेल और पासवर्ड यहां प्रबंधित किए जा सकते हैं।"
   },
   "TrustCenterManager": {
     "metaTitle": "ट्रस्ट केंद्र",
@@ -2830,7 +2871,9 @@
       "fileType": "यह फ़ाइल प्रकार स्वीकृत नहीं है.",
       "imageFetchFailed": "छवि URL प्राप्त नहीं किया जा सका.",
       "imageContent": "छवि URL को PNG, JPG, GIF या WebP सामग्री लौटानी होगी।",
-      "invalidDate": "मान्य तिथि दर्ज करें।"
+      "invalidDate": "मान्य तिथि दर्ज करें।",
+      "titleTooLong": "शीर्षक बहुत लंबा है।",
+      "nameTooLong": "नाम बहुत लंबा है।"
     },
     "disabled": "अक्षम",
     "tabContent": "सामग्री",

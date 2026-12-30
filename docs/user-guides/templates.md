@@ -126,7 +126,7 @@ Import a complete template definition from a JSON file using a step-by-step wiza
 
 1. Navigate to **Templates → Import**.
 2. **Upload** — Select a JSON file, or download the JSON template from the link provided on the page. The app parses the file and shows a preview with section and question counts.
-3. **Review** — Confirm the import. Click **Import template** to create the template.
+3. **Review** — Confirm the import. Click **Import template** to create the template. Users who can view templates are returned to the template list; users without `templates:view` see an in-page confirmation and an **Import another file** action instead of navigating to a forbidden page.
 
 The JSON structure must match the template schema (`name`, optional `description`, `sections` array with `questions`). Each question requires `text`, `type`, and `riskWeight` at minimum. Optional per-question fields are `id`, `helpText`, `required`, `options`, `expectedAnswer`, `conditionalLogic`, and `controlCodes`. Exported templates include each question's `id` (used on import to remap `conditionalLogic` rules to the new question IDs); optional `id` values must be unique and any conditional-logic rule must reference one. Null optional fields in exported files are accepted on import. Control codes in questions must reference existing control codes (from seeded frameworks or custom frameworks). Codes are unique per framework rather than globally, so a code that exists in more than one framework is rejected as ambiguous, as is an unknown code. Max file size: 1 MB.
 

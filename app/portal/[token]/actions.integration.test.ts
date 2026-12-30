@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import bcrypt from "bcryptjs";
+
 import {
   afterAll,
   beforeAll,
@@ -168,10 +170,34 @@ describe("validatePortalPassword", () => {
     }
   });
 
-  it("rejects overlong passwords before bcrypt comparison", async () => {
+  it("rejects overlong passwords that do not match the stored hash", async () => {
     const result = await validatePortalPassword(tokenA, "a".repeat(73));
     expect(result).toEqual({ ok: false, message: "incorrect" });
     expect(portalActionState.cookies).toHaveLength(0);
+  });
+
+  it("lets a legacy over-72-byte portal password authenticate against its truncated hash", async () => {
+    const original = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentBId },
+      select: { portalPasswordHash: true },
+    });
+    const legacyPassword = `${"l".repeat(72)}-legacy-suffix`;
+    await prisma.assessment.update({
+      where: { id: assessmentBId },
+      data: {
+        portalPasswordHash: bcrypt.hashSync(legacyPassword, 4),
+      },
+    });
+    try {
+      const result = await validatePortalPassword(tokenB, legacyPassword);
+      expect(result).toEqual({ ok: true });
+      expect(portalActionState.cookies).toHaveLength(1);
+    } finally {
+      await prisma.assessment.update({
+        where: { id: assessmentBId },
+        data: { portalPasswordHash: original.portalPasswordHash },
+      });
+    }
   });
 
   it("does not let one client IP exhaust the shared assessment ceiling and lock out another IP", async () => {

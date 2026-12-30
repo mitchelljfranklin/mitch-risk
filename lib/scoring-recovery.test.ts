@@ -21,6 +21,14 @@ import { retryPendingScoringRescore } from "@/lib/scoring-recovery";
 
 const RISK_WEIGHTS = { CRITICAL: 10, HIGH: 2, MEDIUM: 3, LOW: 10 };
 
+function rescoreOutcome(scoredCount: number, completed = true) {
+  return {
+    scoredCount,
+    eligibleCount: completed ? scoredCount : scoredCount + 1,
+    completed,
+  };
+}
+
 describe("retryPendingScoringRescore", () => {
   beforeEach(() => {
     mocks.getScoringRescorePending.mockReset();
@@ -49,7 +57,7 @@ describe("retryPendingScoringRescore", () => {
       riskWeights: RISK_WEIGHTS,
       ragThresholds: { amber: 0.6, green: 0.85 },
     });
-    mocks.rescoreScoredAssessments.mockResolvedValue(3);
+    mocks.rescoreScoredAssessments.mockResolvedValue(rescoreOutcome(3));
 
     await expect(retryPendingScoringRescore()).resolves.toEqual({
       status: "retried",
@@ -75,7 +83,7 @@ describe("retryPendingScoringRescore", () => {
         options?: { shouldContinue?: () => boolean },
       ) => {
         expect(options?.shouldContinue?.()).toBe(false);
-        return 0;
+        return rescoreOutcome(0, false);
       },
     );
 
@@ -93,7 +101,7 @@ describe("retryPendingScoringRescore", () => {
       riskWeights: RISK_WEIGHTS,
       ragThresholds: { amber: 0.6, green: 0.85 },
     });
-    mocks.rescoreScoredAssessments.mockResolvedValue(0);
+    mocks.rescoreScoredAssessments.mockResolvedValue(rescoreOutcome(0, false));
 
     await expect(retryPendingScoringRescore()).resolves.toEqual({
       status: "retried",
@@ -102,30 +110,34 @@ describe("retryPendingScoringRescore", () => {
     });
     expect(mocks.completeScoringRescore).toHaveBeenCalledWith(
       RISK_WEIGHTS,
-      true,
+      false,
     );
   });
 
-  it("forwards scoped assessment ids when provided", async () => {
+  it("forwards scoped assessment ids and keeps pending for a partial rescore", async () => {
     mocks.getScoringRescorePending
       .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
+      .mockResolvedValueOnce(true);
     mocks.getScoringSettingsUncached.mockResolvedValue({
       riskWeights: RISK_WEIGHTS,
       ragThresholds: { amber: 0.6, green: 0.85 },
     });
-    mocks.rescoreScoredAssessments.mockResolvedValue(1);
+    mocks.rescoreScoredAssessments.mockResolvedValue(rescoreOutcome(1, false));
 
     await expect(
       retryPendingScoringRescore({ assessmentIds: ["assessment-1"] }),
     ).resolves.toEqual({
       status: "retried",
       rescoredAssessments: 1,
-      pending: false,
+      pending: true,
     });
     expect(mocks.rescoreScoredAssessments).toHaveBeenCalledWith(RISK_WEIGHTS, {
       assessmentIds: ["assessment-1"],
     });
+    expect(mocks.completeScoringRescore).toHaveBeenCalledWith(
+      RISK_WEIGHTS,
+      false,
+    );
   });
 
   it("keeps pending and rethrows when rescoring fails", async () => {

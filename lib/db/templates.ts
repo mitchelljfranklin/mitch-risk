@@ -14,7 +14,18 @@ import {
   remapConditionalLogic,
 } from "@/lib/portal";
 import {
+  CONDITIONAL_RULES_MAX_COUNT,
+  CONDITION_VALUE_MAX_LENGTH,
+  QUESTION_EXPECTED_ANSWER_MAX_ITEMS,
+  QUESTION_EXPECTED_ANSWER_MAX_LENGTH,
+  QUESTION_HELP_TEXT_MAX_LENGTH,
+  QUESTION_OPTIONS_MAX_COUNT,
+  QUESTION_OPTION_MAX_LENGTH,
+  QUESTION_TEXT_MAX_LENGTH,
   QUESTION_TYPES,
+  SECTION_TITLE_MAX_LENGTH,
+  TEMPLATE_DESCRIPTION_MAX_LENGTH,
+  TEMPLATE_NAME_MAX_LENGTH,
   expectedAnswerErrorKey,
   expectedAnswerOptionErrorKey,
   type QuestionInput,
@@ -364,13 +375,13 @@ async function pruneConditionalLogicReferences(
   }
 }
 
-export async function deleteSection(id: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+export async function deleteSection(id: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
     const located = await tx.section.findUnique({
       where: { id },
       select: { templateId: true },
     });
-    if (!located) return;
+    if (!located) return false;
     await lockTemplateForEdit(tx, located.templateId);
     const section = await tx.section.findUnique({
       where: { id },
@@ -379,12 +390,13 @@ export async function deleteSection(id: string): Promise<void> {
         questions: { select: { id: true } },
       },
     });
-    if (!section) return;
+    if (!section) return false;
     const removedIds = new Set(
       section.questions.map((question) => question.id),
     );
     await tx.section.delete({ where: { id } });
     await pruneConditionalLogicReferences(tx, section.templateId, removedIds);
+    return true;
   });
 }
 
@@ -510,25 +522,26 @@ export function countExistingControls(
   return prisma.control.count({ where: { id: { in: uniqueIds } } });
 }
 
-export async function deleteQuestion(id: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+export async function deleteQuestion(id: string): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
     const located = await tx.question.findUnique({
       where: { id },
       select: { section: { select: { templateId: true } } },
     });
-    if (!located) return;
+    if (!located) return false;
     await lockTemplateForEdit(tx, located.section.templateId);
     const question = await tx.question.findUnique({
       where: { id },
       select: { section: { select: { templateId: true } } },
     });
-    if (!question) return;
+    if (!question) return false;
     await tx.question.delete({ where: { id } });
     await pruneConditionalLogicReferences(
       tx,
       question.section.templateId,
       new Set([id]),
     );
+    return true;
   });
 }
 
@@ -561,10 +574,10 @@ export function publishTemplate(id: string) {
 
 export function unpublishTemplate(id: string) {
   return prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE
+    const locked = await tx.$queryRaw<{ id: string; status: string }[]>`
+      SELECT id, status FROM "templates" WHERE id = ${id} FOR UPDATE
     `;
-    if (!locked[0]) {
+    if (!locked[0] || locked[0].status !== TemplateStatus.PUBLISHED) {
       return null;
     }
     return tx.template.update({
@@ -762,19 +775,19 @@ export async function duplicateTemplate(templateId: string): Promise<string> {
 export async function moveSection(
   sectionId: string,
   direction: "up" | "down",
-): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
     const located = await tx.section.findUnique({
       where: { id: sectionId },
       select: { templateId: true },
     });
-    if (!located) return;
+    if (!located) return false;
     await lockTemplateForEdit(tx, located.templateId);
     const section = await tx.section.findUnique({
       where: { id: sectionId },
       select: { id: true, order: true, templateId: true },
     });
-    if (!section) return;
+    if (!section) return false;
     const neighbor = await tx.section.findFirst({
       where: {
         templateId: section.templateId,
@@ -785,7 +798,7 @@ export async function moveSection(
       orderBy: [{ order: direction === "up" ? "desc" : "asc" }, { id: "asc" }],
       select: { id: true, order: true },
     });
-    if (!neighbor) return;
+    if (!neighbor) return false;
     await tx.section.update({
       where: { id: section.id },
       data: { order: neighbor.order },
@@ -794,25 +807,26 @@ export async function moveSection(
       where: { id: neighbor.id },
       data: { order: section.order },
     });
+    return true;
   });
 }
 
 export async function moveQuestion(
   questionId: string,
   direction: "up" | "down",
-): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
     const located = await tx.question.findUnique({
       where: { id: questionId },
       select: { section: { select: { templateId: true } } },
     });
-    if (!located) return;
+    if (!located) return false;
     await lockTemplateForEdit(tx, located.section.templateId);
     const question = await tx.question.findUnique({
       where: { id: questionId },
       select: { id: true, order: true, sectionId: true },
     });
-    if (!question) return;
+    if (!question) return false;
     const neighbor = await tx.question.findFirst({
       where: {
         sectionId: question.sectionId,
@@ -823,7 +837,7 @@ export async function moveQuestion(
       orderBy: [{ order: direction === "up" ? "desc" : "asc" }, { id: "asc" }],
       select: { id: true, order: true },
     });
-    if (!neighbor) return;
+    if (!neighbor) return false;
     await tx.question.update({
       where: { id: question.id },
       data: { order: neighbor.order },
@@ -832,6 +846,7 @@ export async function moveQuestion(
       where: { id: neighbor.id },
       data: { order: question.order },
     });
+    return true;
   });
 }
 
@@ -917,6 +932,17 @@ function isSupportedExpectedAnswerShape(value: unknown): boolean {
     typeof value === "number" ||
     isStringArray(value)
   );
+}
+
+function importTooLongMessage(
+  translate: TemplateImportTranslator | undefined,
+  where: string,
+  field: string,
+  max: number,
+): string {
+  return translate
+    ? translate("tooLong", { where, field, max })
+    : `${where}: ${field} exceeds the maximum allowed (${max}).`;
 }
 
 type NormalizedImportConditionalLogic = {
@@ -1011,6 +1037,14 @@ function validateTemplateQuestions(
   if (typeof data.name !== "string" || data.name.trim() === "") {
     return translate ? translate("nameRequired") : "Template name is required.";
   }
+  if (data.name.trim().length > TEMPLATE_NAME_MAX_LENGTH) {
+    return importTooLongMessage(
+      translate,
+      "Template",
+      "name",
+      TEMPLATE_NAME_MAX_LENGTH,
+    );
+  }
   if (
     data.description !== undefined &&
     data.description !== null &&
@@ -1019,6 +1053,17 @@ function validateTemplateQuestions(
     return translate
       ? translate("descriptionType", { where: "Template" })
       : "Template: description must be a string when provided.";
+  }
+  if (
+    typeof data.description === "string" &&
+    data.description.trim().length > TEMPLATE_DESCRIPTION_MAX_LENGTH
+  ) {
+    return importTooLongMessage(
+      translate,
+      "Template",
+      "description",
+      TEMPLATE_DESCRIPTION_MAX_LENGTH,
+    );
   }
   if (!Array.isArray(data.sections) || data.sections.length === 0) {
     return translate
@@ -1056,6 +1101,14 @@ function validateTemplateQuestions(
         ? translate("sectionTitleRequired", { number: sectionIndex + 1 })
         : `Section ${sectionIndex + 1}: title is required.`;
     }
+    if (section.title.trim().length > SECTION_TITLE_MAX_LENGTH) {
+      return importTooLongMessage(
+        translate,
+        `Section ${sectionIndex + 1}`,
+        "title",
+        SECTION_TITLE_MAX_LENGTH,
+      );
+    }
     if (!Array.isArray(section.questions)) {
       return translate
         ? translate("questionsArray", { title: section.title })
@@ -1072,6 +1125,14 @@ function validateTemplateQuestions(
         return translate
           ? translate("textRequired", { where })
           : `${where}: text is required.`;
+      }
+      if (question.text.trim().length > QUESTION_TEXT_MAX_LENGTH) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "text",
+          QUESTION_TEXT_MAX_LENGTH,
+        );
       }
       if (
         question.id !== undefined &&
@@ -1090,6 +1151,17 @@ function validateTemplateQuestions(
         return translate
           ? translate("helpTextType", { where })
           : `${where}: helpText must be a string when provided.`;
+      }
+      if (
+        typeof question.helpText === "string" &&
+        question.helpText.trim().length > QUESTION_HELP_TEXT_MAX_LENGTH
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "helpText",
+          QUESTION_HELP_TEXT_MAX_LENGTH,
+        );
       }
       if (
         typeof question.type !== "string" ||
@@ -1137,6 +1209,30 @@ function validateTemplateQuestions(
           : `${where}: options must be an array of non-empty strings.`;
       }
       if (
+        isStringArray(question.options) &&
+        question.options.length > QUESTION_OPTIONS_MAX_COUNT
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "options",
+          QUESTION_OPTIONS_MAX_COUNT,
+        );
+      }
+      if (
+        isStringArray(question.options) &&
+        question.options.some(
+          (entry) => entry.trim().length > QUESTION_OPTION_MAX_LENGTH,
+        )
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "options",
+          QUESTION_OPTION_MAX_LENGTH,
+        );
+      }
+      if (
         CHOICE_QUESTION_TYPES.has(question.type) &&
         (!isStringArray(question.options) || question.options.length === 0)
       ) {
@@ -1152,6 +1248,42 @@ function validateTemplateQuestions(
         return translate
           ? translate("expectedAnswerType", { where })
           : `${where}: expectedAnswer must be a string, number, or array of strings.`;
+      }
+      if (
+        typeof question.expectedAnswer === "string" &&
+        question.expectedAnswer.trim().length >
+          QUESTION_EXPECTED_ANSWER_MAX_LENGTH
+      ) {
+        return importTooLongMessage(
+          translate,
+          where,
+          "expectedAnswer",
+          QUESTION_EXPECTED_ANSWER_MAX_LENGTH,
+        );
+      }
+      if (isStringArray(question.expectedAnswer)) {
+        if (
+          question.expectedAnswer.length > QUESTION_EXPECTED_ANSWER_MAX_ITEMS
+        ) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "expectedAnswer",
+            QUESTION_EXPECTED_ANSWER_MAX_ITEMS,
+          );
+        }
+        if (
+          question.expectedAnswer.some(
+            (entry) => entry.trim().length > QUESTION_OPTION_MAX_LENGTH,
+          )
+        ) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "expectedAnswer",
+            QUESTION_OPTION_MAX_LENGTH,
+          );
+        }
       }
       const expectedAnswerKey = expectedAnswerErrorKey(
         question.type as QuestionType,
@@ -1200,6 +1332,26 @@ function validateTemplateQuestions(
           return translate
             ? translate("conditionalLogicType", { where })
             : `${where}: conditionalLogic must be a valid object with rules.`;
+        }
+        if (normalizedLogic.rules.length > CONDITIONAL_RULES_MAX_COUNT) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "conditionalLogic",
+            CONDITIONAL_RULES_MAX_COUNT,
+          );
+        }
+        if (
+          normalizedLogic.rules.some(
+            (rule) => rule.value.length > CONDITION_VALUE_MAX_LENGTH,
+          )
+        ) {
+          return importTooLongMessage(
+            translate,
+            where,
+            "conditionalLogic",
+            CONDITION_VALUE_MAX_LENGTH,
+          );
         }
         for (const rule of normalizedLogic.rules) {
           if (!sourceIds.has(rule.questionId)) {
@@ -1376,9 +1528,11 @@ export async function importTemplateFromJson(
   const template = await prisma.$transaction(async (tx) => {
     const createdTemplate = await tx.template.create({
       data: {
-        name: data.name,
+        name: data.name.trim(),
         description:
-          typeof data.description === "string" ? data.description : null,
+          typeof data.description === "string" && data.description.trim() !== ""
+            ? data.description.trim()
+            : null,
         status: TemplateStatus.DRAFT,
         version: 1,
       },
@@ -1394,7 +1548,7 @@ export async function importTemplateFromJson(
       const createdSection = await tx.section.create({
         data: {
           templateId: createdTemplate.id,
-          title: section.title,
+          title: section.title.trim(),
           order: sectionIndex,
         },
       });
@@ -1414,7 +1568,7 @@ export async function importTemplateFromJson(
             helpText:
               typeof question.helpText === "string" &&
               question.helpText.trim() !== ""
-                ? question.helpText
+                ? question.helpText.trim()
                 : null,
             type: question.type as QuestionType,
             riskWeight: question.riskWeight as RiskWeight,

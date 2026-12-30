@@ -247,6 +247,78 @@ test("supports multiple evidence files and keeps removal in sync", async ({
   }
 });
 
+test("keeps not-applicable in sync with evidence upload and removal", async ({
+  page,
+}) => {
+  const fixture = await createPortalFixture([
+    buildQuestion({
+      text: "Upload your security policy",
+      type: "FILE_UPLOAD",
+    }),
+  ]);
+  const file = {
+    name: "access-policy.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\naccess policy\n"),
+  };
+  const findResponse = () =>
+    prisma.response.findFirst({
+      where: { assessmentId: fixture.assessmentId },
+    });
+
+  try {
+    await page.goto(`/portal/${fixture.token}`);
+    await page.waitForLoadState("networkidle");
+    const fileInput = page.locator('input[type="file"]');
+    const notApplicable = page.getByRole("checkbox", {
+      name: "Not applicable",
+    });
+
+    await fileInput.setInputFiles(file);
+    await expect(page.getByText(`Uploaded: ${file.name}`)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(notApplicable).not.toBeChecked();
+
+    await notApplicable.click();
+    await expect(notApplicable).toBeChecked();
+    await expect
+      .poll(async () => (await findResponse())?.isNotApplicable)
+      .toBe(true);
+
+    await page
+      .locator("span", { hasText: `Uploaded: ${file.name}` })
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(page.getByText(`Uploaded: ${file.name}`)).toHaveCount(0);
+    await expect(notApplicable).not.toBeChecked();
+    await expect
+      .poll(async () => (await findResponse())?.isNotApplicable)
+      .toBe(false);
+
+    let releaseUpload: (() => void) | null = null;
+    await page.route("**/api/portal/**/evidence", async (route) => {
+      if (route.request().method() === "POST") {
+        await new Promise<void>((resolve) => {
+          releaseUpload = resolve;
+        });
+      }
+      await route.continue();
+    });
+
+    await fileInput.setInputFiles({ ...file, name: "second-policy.pdf" });
+    await expect.poll(() => releaseUpload !== null).toBe(true);
+    await expect(notApplicable).toBeDisabled();
+    releaseUpload!();
+    await expect(page.getByText("Uploaded: second-policy.pdf")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(notApplicable).not.toBeChecked();
+  } finally {
+    await deleteVendor(fixture.vendorId);
+  }
+});
+
 test("a failed evidence upload clears the uploading state", async ({
   page,
 }) => {

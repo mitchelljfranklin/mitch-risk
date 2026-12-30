@@ -354,6 +354,38 @@ describe("authenticateRequest", () => {
     }
   });
 
+  it("drops an expired cached default limit before precheck early returns", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    try {
+      mocks.appSettingFindUnique.mockImplementation(async ({ where }) => {
+        if (where.key === "api.defaultRateLimitPerMin") return { value: 1 };
+        return null;
+      });
+      mocks.auth.mockResolvedValue({
+        user: { id: "u1", roleId: "r1", permissions: ["vendors:view"] },
+      });
+      await expect(
+        authenticateRequest(new Request("http://localhost/api/v1/vendors")),
+      ).resolves.toMatchObject({ method: "session" });
+
+      resetRateLimitStore();
+      mocks.auth.mockResolvedValue(null);
+      vi.advanceTimersByTime(API_DEFAULT_RATE_LIMIT_CACHE_TTL_MS + 1);
+      mocks.appSettingFindUnique.mockClear();
+
+      const malformed = () =>
+        new Request("http://localhost/api/v1/vendors", {
+          headers: { authorization: "Bearer short" },
+        });
+      await expect(authenticateRequest(malformed())).resolves.toBeNull();
+      await expect(authenticateRequest(malformed())).resolves.toBeNull();
+      expect(mocks.appSettingFindUnique).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("enforces a per-IP ceiling across rotating well-formed key prefixes", async () => {
     mocks.getClientIp.mockReturnValue("203.0.113.20");
     mocks.apiKeyFindMany.mockResolvedValue([]);

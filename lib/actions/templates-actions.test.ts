@@ -14,6 +14,9 @@ const mocks = vi.hoisted(() => ({
   getSectionForTemplate: vi.fn(),
   getTemplateMetadata: vi.fn(),
   getTemplateStatus: vi.fn(),
+  deleteQuestion: vi.fn(),
+  deleteSection: vi.fn(),
+  deleteTemplate: vi.fn(),
   moveQuestion: vi.fn(),
   publishTemplate: vi.fn(),
   unpublishTemplate: vi.fn(),
@@ -56,9 +59,9 @@ vi.mock("@/lib/db/templates", () => {
     countExistingControls: vi.fn(),
     createNewVersion: mocks.createNewVersion,
     createTemplate: mocks.createTemplate,
-    deleteQuestion: vi.fn(),
-    deleteSection: vi.fn(),
-    deleteTemplate: vi.fn(),
+    deleteQuestion: mocks.deleteQuestion,
+    deleteSection: mocks.deleteSection,
+    deleteTemplate: mocks.deleteTemplate,
     duplicateTemplate: mocks.duplicateTemplate,
     getQuestionForTemplate: mocks.getQuestionForTemplate,
     getSectionForTemplate: mocks.getSectionForTemplate,
@@ -79,9 +82,14 @@ import {
   addSectionAction,
   createNewVersionAction,
   createTemplateAction,
+  deleteQuestionAction,
+  deleteSectionAction,
+  deleteTemplateAction,
   duplicateTemplateAction,
   moveQuestionAction,
+  moveSectionAction,
   publishTemplateAction,
+  saveQuestionAction,
   unpublishTemplateAction,
 } from "@/lib/actions/templates";
 import { PERMISSIONS } from "@/lib/permissions";
@@ -117,6 +125,11 @@ beforeEach(() => {
   });
   mocks.getSectionForTemplate.mockResolvedValue({ id: "section-1" });
   mocks.getQuestionForTemplate.mockResolvedValue({ id: "question-1" });
+  mocks.deleteSection.mockResolvedValue(true);
+  mocks.deleteQuestion.mockResolvedValue(true);
+  mocks.deleteTemplate.mockResolvedValue({ deleted: true });
+  mocks.moveSection.mockResolvedValue(true);
+  mocks.moveQuestion.mockResolvedValue(true);
   mocks.redirect.mockImplementation((url: string): never => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   });
@@ -158,6 +171,14 @@ describe("template create/duplicate/version wrappers", () => {
     ).resolves.toEqual({ error: "nameRequired" });
     expect(mocks.createTemplate).not.toHaveBeenCalled();
     expect(mocks.redirect).not.toHaveBeenCalled();
+
+    await expect(
+      createTemplateAction(
+        undefined,
+        formDataWith({ name: "x".repeat(201), description: "" }),
+      ),
+    ).resolves.toEqual({ error: "nameTooLong" });
+    expect(mocks.createTemplate).not.toHaveBeenCalled();
   });
 
   it("duplicates a template, audits the source link, and redirects", async () => {
@@ -169,6 +190,9 @@ describe("template create/duplicate/version wrappers", () => {
 
     expect(mocks.requirePermission).toHaveBeenCalledWith(
       PERMISSIONS.TEMPLATES_CREATE,
+    );
+    expect(mocks.requirePermission).toHaveBeenCalledWith(
+      PERMISSIONS.TEMPLATES_VIEW,
     );
     expect(mocks.duplicateTemplate).toHaveBeenCalledWith("template-1");
     expect(mocks.logAudit).toHaveBeenCalledWith(
@@ -190,6 +214,9 @@ describe("template create/duplicate/version wrappers", () => {
 
     expect(mocks.requirePermission).toHaveBeenCalledWith(
       PERMISSIONS.TEMPLATES_CREATE,
+    );
+    expect(mocks.requirePermission).toHaveBeenCalledWith(
+      PERMISSIONS.TEMPLATES_VIEW,
     );
     expect(mocks.createNewVersion).toHaveBeenCalledWith("template-1");
     expect(mocks.logAudit).toHaveBeenCalledWith(
@@ -293,6 +320,108 @@ describe("template section/question wrappers", () => {
     expect(mocks.logAudit).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
+
+  it("skips audit and revalidation when a move is a boundary no-op", async () => {
+    mocks.moveQuestion.mockResolvedValueOnce(false);
+    mocks.moveSection.mockResolvedValueOnce(false);
+
+    await moveQuestionAction(
+      formDataWith({
+        templateId: "template-1",
+        questionId: "question-1",
+        direction: "up",
+      }),
+    );
+    await moveSectionAction(
+      formDataWith({
+        templateId: "template-1",
+        sectionId: "section-1",
+        direction: "up",
+      }),
+    );
+
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("skips audit and revalidation when a delete is a no-op", async () => {
+    mocks.deleteQuestion.mockResolvedValueOnce(false);
+    mocks.deleteSection.mockResolvedValueOnce(false);
+
+    await deleteQuestionAction(
+      formDataWith({
+        templateId: "template-1",
+        questionId: "question-1",
+      }),
+    );
+    await deleteSectionAction(
+      formDataWith({
+        templateId: "template-1",
+        sectionId: "section-1",
+      }),
+    );
+
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("requires templates:view when saving a question or deleting a template", async () => {
+    await expect(
+      saveQuestionAction(
+        undefined,
+        formDataWith({
+          templateId: "template-1",
+          sectionId: "section-1",
+          questionId: "question-1",
+          text: "Question",
+          type: "FREE_TEXT",
+          riskWeight: "MEDIUM",
+        }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/templates/template-1");
+    expect(mocks.requirePermission).toHaveBeenCalledWith(
+      PERMISSIONS.TEMPLATES_VIEW,
+    );
+
+    await expect(
+      deleteTemplateAction(formDataWith({ templateId: "template-1" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/templates");
+    expect(mocks.deleteTemplate).toHaveBeenCalledWith("template-1");
+    expect(mocks.requirePermission).toHaveBeenCalledWith(
+      PERMISSIONS.TEMPLATES_VIEW,
+    );
+  });
+
+  it("denies question saves and template deletes without templates:view", async () => {
+    mocks.requirePermission.mockImplementation(async (permission: string) => {
+      if (permission === PERMISSIONS.TEMPLATES_VIEW) {
+        throw new Error("forbidden");
+      }
+      return {
+        id: "user-1",
+        permissions: [PERMISSIONS.TEMPLATES_EDIT, PERMISSIONS.TEMPLATES_DELETE],
+      };
+    });
+
+    await expect(
+      saveQuestionAction(
+        undefined,
+        formDataWith({
+          templateId: "template-1",
+          sectionId: "section-1",
+          questionId: "question-1",
+          text: "Question",
+          type: "FREE_TEXT",
+          riskWeight: "MEDIUM",
+        }),
+      ),
+    ).rejects.toThrow("forbidden");
+    await expect(
+      deleteTemplateAction(formDataWith({ templateId: "template-1" })),
+    ).rejects.toThrow("forbidden");
+    expect(mocks.updateQuestion).not.toHaveBeenCalled();
+    expect(mocks.deleteTemplate).not.toHaveBeenCalled();
+  });
 });
 
 describe("template publish/unpublish wrappers", () => {
@@ -326,7 +455,10 @@ describe("template publish/unpublish wrappers", () => {
   });
 
   it("unpublishes, audits, and revalidates", async () => {
-    mocks.unpublishTemplate.mockResolvedValueOnce(true);
+    mocks.unpublishTemplate.mockResolvedValueOnce({
+      id: "template-1",
+      status: "DRAFT",
+    });
 
     await expect(
       unpublishTemplateAction(formDataWith({ templateId: "template-1" })),
@@ -343,5 +475,16 @@ describe("template publish/unpublish wrappers", () => {
       "template-1",
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/templates/template-1");
+  });
+
+  it("skips unpublish audit and revalidation when the template is not published", async () => {
+    mocks.unpublishTemplate.mockResolvedValueOnce(null);
+
+    await expect(
+      unpublishTemplateAction(formDataWith({ templateId: "template-1" })),
+    ).resolves.toBeUndefined();
+
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });

@@ -145,6 +145,7 @@ describe("collaboration finalize and reopen (integration)", () => {
       expect(await finalizeAssessment(draft.id)).toEqual({
         ok: false,
         missing: 0,
+        reason: "unanswered",
       });
       const stillUnderReview = await prisma.assessment.findUniqueOrThrow({
         where: { id: draft.id },

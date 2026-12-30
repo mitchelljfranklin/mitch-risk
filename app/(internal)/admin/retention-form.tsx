@@ -24,6 +24,7 @@ type RetentionFormProps = {
   label: string;
   help: string;
   value: number;
+  max: number;
 };
 
 export function RetentionForm({
@@ -32,6 +33,7 @@ export function RetentionForm({
   label,
   help,
   value,
+  max,
 }: RetentionFormProps) {
   const translations = useTranslations("Admin.retention");
   const [state, formAction, isPending] = useActionState(action, undefined);
@@ -56,6 +58,7 @@ export function RetentionForm({
           name={fieldName}
           type="number"
           min={0}
+          max={max}
           defaultValue={value}
           className="w-32"
         />

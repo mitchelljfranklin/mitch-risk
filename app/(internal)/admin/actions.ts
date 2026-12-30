@@ -24,6 +24,7 @@ import { logAuditBestEffort } from "@/lib/audit-best-effort";
 import { isEmailRetryable } from "@/lib/email/retry-policy";
 import {
   listEmailLogs,
+  markClarificationNotificationDedupeSent,
   updateNotificationLogDedupeKey,
   upsertEscalationNotificationDedupe,
 } from "@/lib/db/notifications";
@@ -45,6 +46,7 @@ import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import { utcDayStartOf } from "@/lib/calendar-dates";
 import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
 import {
+  MAX_RETENTION_DAYS,
   MAX_SCHEDULING_DAYS,
   type BoardPackSettings,
 } from "@/lib/settings/schema";
@@ -134,10 +136,32 @@ export type SettingsActionState =
       message: string;
       field?: string;
       reminderOffsetDays?: number[];
+      refresh?: boolean;
     }
   | undefined;
 
 const testRecipientSchema = z.email("Enter a valid recipient email address.");
+
+function readFormString(
+  formData: FormData,
+  name: string,
+  fallback = "",
+): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : fallback;
+}
+
+function parseRetentionDaysInput(rawValue: string): number | null {
+  const trimmed = rawValue.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed > MAX_RETENTION_DAYS) {
+    return null;
+  }
+  return parsed;
+}
 
 async function logSettingsChanges(
   userId: string,
@@ -505,8 +529,13 @@ export async function saveScoringSettings(
   if (needsRescore) {
     try {
       const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
-      await rescoreScoredAssessments(parsed.data.riskWeights);
-      await completeScoringRescore(parsed.data.riskWeights, true);
+      const rescoreResult = await rescoreScoredAssessments(
+        parsed.data.riskWeights,
+      );
+      await completeScoringRescore(
+        parsed.data.riskWeights,
+        rescoreResult.completed === true,
+      );
     } catch (error: unknown) {
       await completeScoringRescore(parsed.data.riskWeights, false).catch(
         () => undefined,
@@ -518,6 +547,7 @@ export async function saveScoringSettings(
       return {
         ok: false,
         message: translations("errors.rescoreFailed"),
+        refresh: true,
       };
     }
   }
@@ -575,12 +605,21 @@ export async function saveSsoSettings(
     enabled: boolean,
     fallback: string,
   ) =>
-    enabled && formData.has(name) ? String(formData.get(name) ?? "") : fallback;
+    enabled && formData.has(name)
+      ? readFormString(formData, name, fallback)
+      : fallback;
   const rawAutoProvisionRoleId = formData.get("autoProvisionRoleId");
   let autoProvisionRoleId = before.autoProvisionRoleId;
   let preserveAutoProvisionRole = rawAutoProvisionRoleId === null;
   if (rawAutoProvisionRoleId !== null) {
-    const submittedRoleId = String(rawAutoProvisionRoleId);
+    if (typeof rawAutoProvisionRoleId !== "string") {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "autoProvisionRoleId",
+      };
+    }
+    const submittedRoleId = rawAutoProvisionRoleId;
     if (submittedRoleId === PRESERVE_AUTO_PROVISION_ROLE_VALUE) {
       autoProvisionRoleId = before.autoProvisionRoleId;
       preserveAutoProvisionRole = true;
@@ -657,7 +696,6 @@ export async function saveSsoSettings(
     return {
       ok: false,
       message: translations("errors.entraTenantIssuerRequired"),
-      field: "entraIdClientId",
     };
   }
 
@@ -680,8 +718,19 @@ export async function saveSsoSettings(
     google: Boolean(googleClientSecret) || beforeSecrets.google,
     oidc: Boolean(oidcClientSecret) || beforeSecrets.oidc,
   };
+  const configuredSsoProviderCount = countConfiguredSsoProviders(
+    nextSsoSettings,
+    nextSecretStatus,
+    { entraIdTenantPinned: Boolean(entraIdIssuer) },
+  );
+  const canProvisionUnknownUsers =
+    configuredSsoProviderCount > 0 &&
+    isValidSsoAllowedDomain(nextSsoSettings.allowedDomain);
 
-  if (parsed.data.autoProvisionRoleId && !preserveAutoProvisionRole) {
+  if (
+    parsed.data.autoProvisionRoleId &&
+    (!preserveAutoProvisionRole || canProvisionUnknownUsers)
+  ) {
     const provisionRole = await getRole(parsed.data.autoProvisionRoleId);
     if (
       !provisionRole ||
@@ -695,50 +744,67 @@ export async function saveSsoSettings(
     }
   }
 
-  if (
-    nextSsoSettings.disableLocalAuth &&
-    countConfiguredSsoProviders(nextSsoSettings, nextSecretStatus, {
-      entraIdTenantPinned: Boolean(entraIdIssuer),
-    }) === 0
-  ) {
+  if (nextSsoSettings.disableLocalAuth && configuredSsoProviderCount === 0) {
     return {
       ok: false,
       message: translations("errors.disableLocalAuthRequiresSso"),
       field: "disableLocalAuth",
     };
   }
-  if (
-    nextSsoSettings.entraIdEnabled &&
-    (nextSsoSettings.entraIdClientId.trim().length === 0 ||
-      !nextSecretStatus.entraId ||
-      !isValidSsoAllowedDomain(nextSsoSettings.allowedDomain))
-  ) {
-    return {
-      ok: false,
-      message: translations("errors.invalidInput"),
-      field: "entraIdClientId",
-    };
+  if (nextSsoSettings.entraIdEnabled) {
+    if (nextSsoSettings.entraIdClientId.trim().length === 0) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "entraIdClientId",
+      };
+    }
+    if (!nextSecretStatus.entraId) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "entraIdClientSecret",
+      };
+    }
+    if (!isValidSsoAllowedDomain(nextSsoSettings.allowedDomain)) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "allowedDomain",
+      };
+    }
   }
-  if (
-    nextSsoSettings.googleEnabled &&
-    (nextSsoSettings.googleClientId.trim().length === 0 ||
-      !nextSecretStatus.google)
-  ) {
-    return {
-      ok: false,
-      message: translations("errors.invalidInput"),
-      field: "googleClientId",
-    };
+  if (nextSsoSettings.googleEnabled) {
+    if (nextSsoSettings.googleClientId.trim().length === 0) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "googleClientId",
+      };
+    }
+    if (!nextSecretStatus.google) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "googleClientSecret",
+      };
+    }
   }
-  if (
-    nextSsoSettings.oidcEnabled &&
-    (nextSsoSettings.oidcClientId.trim().length === 0 || !nextSecretStatus.oidc)
-  ) {
-    return {
-      ok: false,
-      message: translations("errors.invalidInput"),
-      field: "oidcClientId",
-    };
+  if (nextSsoSettings.oidcEnabled) {
+    if (nextSsoSettings.oidcClientId.trim().length === 0) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "oidcClientId",
+      };
+    }
+    if (!nextSecretStatus.oidc) {
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+        field: "oidcClientSecret",
+      };
+    }
   }
 
   await updateSsoSettingsWithSecrets(nextSsoSettings, {
@@ -1287,7 +1353,7 @@ export async function saveSchedulingSettings(
     }
     const boardPackEnabled = formData.get("boardPackEnabled") === "on";
     const recipients = parseEmailList(
-      String(formData.get("boardPackRecipients") ?? ""),
+      readFormString(formData, "boardPackRecipients"),
     );
     const invalidRecipients = invalidEmailList(recipients);
     if (boardPackEnabled && recipients.length === 0) {
@@ -1309,11 +1375,11 @@ export async function saveSchedulingSettings(
     const frequency =
       formData.get("boardPackFrequency") === "weekly" ? "weekly" : "monthly";
     const dayOfWeek = parseInt(
-      String(formData.get("boardPackDayOfWeek") ?? "1"),
+      readFormString(formData, "boardPackDayOfWeek", "1"),
       10,
     );
     const dayOfMonth = parseInt(
-      String(formData.get("boardPackDayOfMonth") ?? "1"),
+      readFormString(formData, "boardPackDayOfMonth", "1"),
       10,
     );
     if (Number.isNaN(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6) {
@@ -1561,21 +1627,26 @@ export async function saveUploadSettings(
     }
     allowedExtensions.push(extension);
   }
+  if (allowedExtensions.length === 0) {
+    return {
+      ok: false,
+      message: translations("errors.extensionsRequired"),
+      field: "allowedExtensions",
+    };
+  }
 
   const { updateFileSettings } = await import("@/lib/settings");
   const before = await getFileSettings();
-  const updatedExtensions: UploadExtension[] =
-    allowedExtensions.length > 0 ? allowedExtensions : ["pdf"];
   await updateFileSettings({
     maxUploadMb,
-    allowedExtensions: updatedExtensions,
+    allowedExtensions,
   });
 
   const user = await getCurrentUser();
   if (user) {
     const after = {
       maxUploadMb,
-      allowedExtensions: updatedExtensions,
+      allowedExtensions,
     };
     await logSettingsChanges(
       user.id,
@@ -1596,11 +1667,10 @@ export async function saveAuditRetentionSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.audit");
 
-  const auditRetention = parseInt(
+  const auditRetention = parseRetentionDaysInput(
     getField(formData, "auditRetention") || "0",
-    10,
   );
-  if (isNaN(auditRetention) || auditRetention < 0) {
+  if (auditRetention === null) {
     return {
       ok: false,
       message: translations("errors.retentionInvalid"),
@@ -1633,11 +1703,10 @@ export async function saveEmailLogRetentionSettings(
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.emailTracking");
 
-  const emailLogRetention = parseInt(
+  const emailLogRetention = parseRetentionDaysInput(
     getField(formData, "emailLogRetention") || "14",
-    10,
   );
-  if (isNaN(emailLogRetention) || emailLogRetention < 0) {
+  if (emailLogRetention === null) {
     return {
       ok: false,
       message: translations("errors.retentionInvalid"),
@@ -1752,12 +1821,13 @@ export async function retryEmailSendAction(
 
   const retryTemplateTypes: Record<
     string,
-    "invite" | "reminder" | "escalation" | "submission"
+    "invite" | "reminder" | "escalation" | "submission" | "clarification"
   > = {
     INVITE: "invite",
     REMINDER: "reminder",
     ESCALATION: "escalation",
     SUBMISSION: "submission",
+    CLARIFICATION: "clarification",
   };
   const type = retryTemplateTypes[log.type];
   if (!type || !log.assessmentId) {
@@ -1775,7 +1845,10 @@ export async function retryEmailSendAction(
     assessment.tokenHash &&
     !isTokenExpired(assessment.tokenExpiresAt),
   );
-  if (!hasUsablePortalToken && (type === "invite" || type === "reminder")) {
+  if (
+    !hasUsablePortalToken &&
+    (type === "invite" || type === "reminder" || type === "clarification")
+  ) {
     return { ok: false, message: translations("errors.resendFailed") };
   }
 
@@ -1829,12 +1902,37 @@ export async function retryEmailSendAction(
 
   if (result.ok) {
     if (type === "escalation" && log.assessmentId) {
-      await upsertEscalationNotificationDedupe({
-        assessmentId: log.assessmentId,
-        sentTo: log.sentTo,
-        status: "SENT",
-        sentAt: new Date(),
-      });
+      try {
+        await upsertEscalationNotificationDedupe({
+          assessmentId: log.assessmentId,
+          sentTo: log.sentTo,
+          status: "SENT",
+          sentAt: new Date(),
+        });
+      } catch (updateError: unknown) {
+        console.warn(
+          "Admin: failed to update escalation notification dedupe:",
+          updateError instanceof Error
+            ? updateError.message
+            : String(updateError),
+        );
+      }
+    }
+    if (type === "clarification" && log.assessmentId) {
+      try {
+        await markClarificationNotificationDedupeSent({
+          assessmentId: log.assessmentId,
+          sentTo: log.sentTo,
+          dedupeKey: log.dedupeKey,
+        });
+      } catch (updateError: unknown) {
+        console.warn(
+          "Admin: failed to update clarification notification dedupe:",
+          updateError instanceof Error
+            ? updateError.message
+            : String(updateError),
+        );
+      }
     }
     if (type === "reminder" && assessment.dueDate) {
       const dueDay = utcDayStartOf(assessment.dueDate);
@@ -1880,15 +1978,15 @@ export async function saveStorageSettings(
   const translations = await getTranslations("Admin.storage");
 
   const existing = await getStorageSettings();
-  const provider = String(formData.get("provider") ?? existing.provider);
+  const provider = readFormString(formData, "provider", existing.provider);
   const providedS3Secret =
-    provider === "s3" ? String(formData.get("s3SecretAccessKey") ?? "") : "";
+    provider === "s3" ? readFormString(formData, "s3SecretAccessKey") : "";
   const providedAzureConnectionString =
     provider === "azure"
-      ? String(formData.get("azureConnectionString") ?? "")
+      ? readFormString(formData, "azureConnectionString")
       : "";
   const readStorageValue = (name: string, fallback: string) =>
-    formData.has(name) ? String(formData.get(name) ?? "") : fallback;
+    formData.has(name) ? readFormString(formData, name, fallback) : fallback;
   const raw: Record<string, string> = {
     provider,
     s3Bucket: readStorageValue("s3Bucket", existing.s3Bucket),

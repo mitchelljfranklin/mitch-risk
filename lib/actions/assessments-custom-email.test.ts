@@ -162,6 +162,104 @@ describe("sendToCustomEmailAction", () => {
     ]);
   });
 
+  it("warns instead of silently succeeding when the invitation token is unavailable", async () => {
+    mocks.getAssessmentForEmail.mockResolvedValueOnce({
+      vendorName: "Vendor",
+      vendorContactEmail: "vendor@example.test",
+      title: "Assessment",
+      dueDate: null,
+      accessToken: null,
+    });
+
+    const result = await sendAssessmentAction(
+      formDataWith({ assessmentId: "assessment-1" }),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      warning: true,
+      message: "emailFailed",
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    expect(mocks.setAssessmentRecipients).not.toHaveBeenCalled();
+  });
+
+  it("propagates recipient persistence failures after a successful send", async () => {
+    mocks.setAssessmentRecipients.mockRejectedValueOnce(
+      new Error("recipient store unavailable"),
+    );
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(
+        sendAssessmentAction(formDataWith({ assessmentId: "assessment-1" })),
+      ).rejects.toThrow("recipient store unavailable");
+      expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Failed to record assessment recipients:",
+        "recipient store unavailable",
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("returns a warning when sending the invitation throws", async () => {
+    mocks.sendEmail.mockRejectedValueOnce(new Error("mailer unavailable"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const result = await sendAssessmentAction(
+        formDataWith({ assessmentId: "assessment-1" }),
+      );
+      expect(result).toEqual({
+        ok: true,
+        warning: true,
+        message: "emailFailed",
+      });
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Failed to send assessment invitation:",
+        "mailer unavailable",
+      );
+      expect(mocks.setAssessmentRecipients).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("continues custom delivery after one recipient throws", async () => {
+    mocks.sendEmail
+      .mockRejectedValueOnce(new Error("mailer unavailable"))
+      .mockResolvedValueOnce({
+        ok: true,
+        subject: "Invite",
+        notificationLogId: "log-2",
+      });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const result = await sendToCustomEmailAction(
+        formDataWith({
+          assessmentId: "assessment-1",
+          customEmail: "first@example.test, second@example.test",
+        }),
+      );
+      expect(result).toEqual({
+        ok: true,
+        warning: true,
+        message: "emailFailed",
+      });
+      expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
+      expect(mocks.setAssessmentRecipients).toHaveBeenCalledWith(
+        "assessment-1",
+        ["second@example.test"],
+      );
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Failed to send custom assessment invitation:",
+        "mailer unavailable",
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("records the vendor recipient only when the invite email succeeds", async () => {
     mocks.sendEmail.mockResolvedValueOnce({
       ok: false,

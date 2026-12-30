@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +44,7 @@ function renderComposeConfig(
   composeFile: string,
   overrides: Record<string, string>,
   omittedKeys: string[] = [],
+  environmentFile?: string,
 ) {
   const tempDirectory = mkdtempSync(join(tmpdir(), "mitch-risk-compose-"));
   tempDirectories.push(tempDirectory);
@@ -77,7 +78,7 @@ function renderComposeConfig(
     [
       "compose",
       "--env-file",
-      emptyEnvironmentFile,
+      environmentFile ?? emptyEnvironmentFile,
       "-f",
       composeFile,
       "config",
@@ -181,6 +182,38 @@ describe("Docker Compose app environment passthrough", () => {
     },
   );
 
+  testWithDockerCompose(
+    ".env.example does not override Compose's db DATABASE_URL",
+    () => {
+      const exampleEnvironmentFile = resolve(repoRoot, ".env.example");
+      const exampleContents = readFileSync(exampleEnvironmentFile, "utf8");
+      expect(exampleContents).not.toMatch(/^DATABASE_URL=/m);
+
+      for (const composeFile of composeFiles.filter(
+        (file) => file !== "docker-compose.external-db.yml",
+      )) {
+        const result = renderComposeConfig(
+          composeFile,
+          {},
+          ["DATABASE_URL"],
+          exampleEnvironmentFile,
+        );
+        expect(result.status, `${composeFile}: ${result.stderr}`).toBe(0);
+        const rendered = JSON.parse(result.stdout) as {
+          services?: {
+            app?: { environment?: Record<string, string | null> };
+          };
+        };
+        expect(
+          rendered.services?.app?.environment?.DATABASE_URL,
+          composeFile,
+        ).toBe(
+          "postgresql://mitch:compose-test-password@db:5432/mitch_risk?schema=public",
+        );
+      }
+    },
+  );
+
   testWithDockerCompose("binds the app port to loopback only", () => {
     for (const composeFile of composeFiles) {
       const result = renderComposeConfig(composeFile, { APP_PORT: "4100" });
@@ -202,6 +235,29 @@ describe("Docker Compose app environment passthrough", () => {
         expect(ports[0]?.published, composeFile).toBe("4100");
       }
     }
+  });
+
+  it("documents the shared Compose project network for the standalone database option", () => {
+    const dockerGuide = readFileSync(
+      resolve(repoRoot, "docs/deployment/docker.md"),
+      "utf8",
+    );
+    const optionBStart = dockerGuide.indexOf(
+      "### Option B: Standalone Postgres container",
+    );
+    const optionCStart = dockerGuide.indexOf("### Option C: Manual DB setup");
+    expect(optionBStart).toBeGreaterThan(-1);
+    expect(optionCStart).toBeGreaterThan(optionBStart);
+    const optionBGuide = dockerGuide.slice(optionBStart, optionCStart);
+
+    expect(optionBGuide).toContain(
+      "docker compose -p mitch-risk -f docker-compose.db-only.yml up -d",
+    );
+    expect(optionBGuide).toContain(
+      "docker compose -p mitch-risk -f docker-compose.external-db.yml up -d",
+    );
+    expect(optionBGuide).toContain("@db:5432/mitch_risk");
+    expect(optionBGuide).not.toContain("@localhost:5432/mitch_risk");
   });
 
   testWithDockerCompose(

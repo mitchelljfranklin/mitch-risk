@@ -514,6 +514,16 @@ describe("trust center actions (integration)", () => {
     );
     expect(badSubprocessor?.ok).toBe(false);
 
+    const tooLongSubprocessor = await saveTrustSubprocessorAction(
+      undefined,
+      formDataWith({ name: "x".repeat(121), published: true }),
+    );
+    expect(tooLongSubprocessor).toMatchObject({
+      ok: false,
+      message: "errors.nameTooLong",
+      field: "name",
+    });
+
     const badSection = await saveTrustSectionAction(
       undefined,
       formDataWith({
@@ -524,6 +534,20 @@ describe("trust center actions (integration)", () => {
     );
     expect(badSection?.ok).toBe(false);
     expect(badSection?.message).toMatch(/sectionTooLong/i);
+
+    const tooLongSectionTitle = await saveTrustSectionAction(
+      undefined,
+      formDataWith({
+        title: "x".repeat(201),
+        body: "Body",
+        published: true,
+      }),
+    );
+    expect(tooLongSectionTitle).toMatchObject({
+      ok: false,
+      message: "errors.titleTooLong",
+      field: "title",
+    });
 
     const goodSubprocessor = await saveTrustSubprocessorAction(
       undefined,

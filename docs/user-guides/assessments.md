@@ -53,6 +53,8 @@ The vendor receives an email with the portal link: `https://app.example.com/port
 Tokens can be revoked, extended by 30 days, or regenerated at any time from the assessment detail
 page. Revoking or regenerating invalidates the previous link immediately.
 
+When upgrading from a release that did not enforce portal token expiry, active legacy links that were already past their original 30-day expiry receive a one-time 30-day grace window so in-flight questionnaires are not cut off immediately. Expired links outside that upgrade repair still require a staff extension or regeneration.
+
 ## Bulk Send
 
 Send the same questionnaire to multiple vendors at once from **Vendors → Bulk Send**. The process uses a 3-step wizard:

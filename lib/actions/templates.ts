@@ -149,6 +149,7 @@ export async function updateTemplateAction(
 
 export async function deleteTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_DELETE);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const templateId = getField(formData, "templateId");
   const template = await getTemplateStatus(templateId);
   if (!template) {
@@ -256,12 +257,14 @@ export async function deleteSectionAction(formData: FormData) {
   if (!(await getSectionForTemplate(templateId, sectionId))) {
     return;
   }
+  let deleted = false;
   try {
-    await deleteSection(sectionId);
+    deleted = await deleteSection(sectionId);
   } catch (error: unknown) {
     if (isTemplateWriteUnavailable(error)) return;
     throw error;
   }
+  if (!deleted) return;
   await logAuditBestEffort(
     user.id,
     AUDIT_ACTIONS.UPDATE_TEMPLATE,
@@ -280,6 +283,7 @@ export async function saveQuestionAction(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requirePermission(PERMISSIONS.TEMPLATES_EDIT);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const translations = await getTranslations("Templates.errors");
   const templateId = getField(formData, "templateId");
   if (!(await isEditableTemplate(templateId))) {
@@ -433,12 +437,14 @@ export async function deleteQuestionAction(formData: FormData) {
   if (!(await getQuestionForTemplate(templateId, questionId))) {
     return;
   }
+  let deleted = false;
   try {
-    await deleteQuestion(questionId);
+    deleted = await deleteQuestion(questionId);
   } catch (error: unknown) {
     if (isTemplateWriteUnavailable(error)) return;
     throw error;
   }
+  if (!deleted) return;
   await logAuditBestEffort(
     user.id,
     AUDIT_ACTIONS.UPDATE_TEMPLATE,
@@ -461,12 +467,14 @@ export async function moveSectionAction(formData: FormData) {
     return;
   }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
+  let moved = false;
   try {
-    await moveSection(sectionId, direction);
+    moved = await moveSection(sectionId, direction);
   } catch (error: unknown) {
     if (isTemplateWriteUnavailable(error)) return;
     throw error;
   }
+  if (!moved) return;
   await logAuditBestEffort(
     user.id,
     AUDIT_ACTIONS.UPDATE_TEMPLATE,
@@ -490,12 +498,14 @@ export async function moveQuestionAction(formData: FormData) {
     return;
   }
   const direction = getField(formData, "direction") === "up" ? "up" : "down";
+  let moved = false;
   try {
-    await moveQuestion(questionId, direction);
+    moved = await moveQuestion(questionId, direction);
   } catch (error: unknown) {
     if (isTemplateWriteUnavailable(error)) return;
     throw error;
   }
+  if (!moved) return;
   await logAuditBestEffort(
     user.id,
     AUDIT_ACTIONS.UPDATE_TEMPLATE,
@@ -512,6 +522,7 @@ export async function moveQuestionAction(formData: FormData) {
 
 export async function duplicateTemplateAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_CREATE);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   const templateId = getField(formData, "templateId");
   let newId: string;
   try {
@@ -584,6 +595,7 @@ export async function unpublishTemplateAction(formData: FormData) {
 
 export async function createNewVersionAction(formData: FormData) {
   await requirePermission(PERMISSIONS.TEMPLATES_CREATE);
+  await requirePermission(PERMISSIONS.TEMPLATES_VIEW);
   let newTemplateId: string;
   try {
     newTemplateId = await createNewVersion(getField(formData, "templateId"));

@@ -562,7 +562,7 @@ When SSO is enforced (`disableLocalAuth = true`), a break-glass token allows loc
 - 48-char hex secret bcrypt-hashed (12 rounds), stored as `keyHash`
 - API keys carry a **scoped** permission set (via `permissions[]`). An empty stored permissions array grants no permissions; legacy full-access keys were backfilled by migration, and full-access keys store a snapshot of the creator's permissions at creation
 - IP allowlisting via normalized IPv4/IPv6 and CIDR matching (`lib/ip-allowlist.ts`)
-- Configurable per-key rate limit (`rateLimitPerMin`), with failed authentication attempts isolated in a separate per-IP bucket
+- Configurable per-key rate limit (`rateLimitPerMin`), bucketed by key prefix; failed authentication attempts use separate per-IP, per-IP+prefix, and cached-prefix buckets (cached valid prefixes skip the general per-IP precheck)
 
 ### 5.4 Role-Based Access Control (RBAC)
 
@@ -1258,7 +1258,8 @@ All operational configuration lives in the `AppSetting` database table. No confi
 │         │  isSecret=true fields encrypted at rest                 │
 │         │  via AES-256-GCM (APP_ENCRYPTION_KEY)                  │
 │         │                                                        │
-│         │  Secrets NEVER returned to client                      │
+│         │  Stored secrets not returned after creation            │
+│         │  (one-time webhook secret shown at creation)           │
 │         │  (e.g., smtpPasswordConfigured: boolean)               │
 │         │                                                        │
 │         ├── organization: name, supportEmail                     │
@@ -1381,10 +1382,10 @@ Unexpected errors return a generic `{"error":"Internal error"}` with status 500 
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| GET | `/api/health` | None | Health check |
+| GET | `/api/health` | None | Liveness check returning only `{ status: "ok" }` (no database/version/uptime details) |
 | GET | `/api/cron/run` | CRON_SECRET header | Trigger all cron jobs |
 | GET | `/api/brand/logo` | None | Serve org logo (cache-busted) |
-| GET | `/api/attachments/[attachmentId]` | Session / API key (`vendors:view` for vendor assets; `trustcenter:manage` for Trust Center documents) | Serve attachment file |
+| GET | `/api/attachments/[attachmentId]` | Session / API key (`vendors:view` or `vendors:edit` for vendor/certification/responsibility assets; `trustcenter:manage` for Trust Center documents) | Serve attachment file |
 | GET | `/api/files/[evidenceId]` | Session / API key (`assessments:view`) | Serve assessment evidence file |
 | GET | `/api/portal/[token]/files/[evidenceId]` | Portal token (+ password gate when set) | Serve evidence file to the assessment's vendor |
 | GET | `/api/trust/documents/[id]` | None (published only, IP rate-limited) | Serve published trust center document |
@@ -1545,8 +1546,7 @@ This is enforced via isDocumentRequest() gate in proxy.ts.
 | Portal password attempts | 5 / min | `portalPasswordAttemptsPerMin` |
 | Password resets | 1 / min | `passwordResetPerMin` |
 | Break-glass | 10 / min | `breakGlassPerMin` |
-| API key default | 30 / min | `api.defaultRateLimitPerMin` |
-| API key (per-key) | Configurable | `rateLimitPerMin` on ApiKey |
+| API key requests (per key prefix) | 30 / min default | `api.defaultRateLimitPerMin` (per-key override `rateLimitPerMin` on ApiKey) |
 | Session timeout | 30 min idle | `sessionTimeoutMinutes` |
 
 ### 13.4 Additional Security Headers
@@ -1661,7 +1661,7 @@ Scheduled jobs run **inside the app by default**: `instrumentation.ts` starts a 
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The same run also handles the scheduled portfolio board pack (weekly or monthly UTC) and, at most once per day when automatic checks are enabled, the GitHub release update check.
+The same run also handles pending scoring recalculation retries, webhook trigger pruning, the scheduled portfolio board pack (weekly or monthly UTC), and, at most once per day when automatic checks are enabled, the GitHub release update check.
 
 ---
 
@@ -1815,7 +1815,7 @@ Server Components CANNOT:
 | `TRUSTED_PROXY_COUNT` | Proxy behind | Number of trusted reverse proxy hops (default 0) |
 | `CLIENT_IP_HEADER` | Custom proxy | Override X-Forwarded-For header name |
 | `EVIDENCE_STORAGE_PATH` | Optional | Local file storage root (default: `./.storage/evidence`) |
-| `TEST_DATABASE_URL` | Testing | Separate DB for test suite (name must contain "test") |
+| `TEST_DATABASE_URL` | Testing | Separate DB for test suite (name must be `test`, or end with `_test`/`-test`, case-insensitive; override with `ALLOW_TESTS_ON_THIS_DB=1` only for an explicit non-test database) |
 
 ### 16.3 Boot Sequence
 

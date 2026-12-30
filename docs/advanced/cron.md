@@ -39,11 +39,11 @@ The scheduler first dispatches `ASSESSMENT_OVERDUE` webhooks for assessments at 
 | 10 | **Orphaned file sweep** | Deletes stored files not referenced by any evidence, attachment, brand logo, Trust Center badge image, or Trust Center subprocessor logo record. Grace period: files newer than 1 hour are preserved (safe for in-flight uploads) |
 | 11 | **Update check** | Once per day, fetches the latest stable GitHub release when automatic checks are enabled. The result is cached in `updates.*`; it never downloads or installs anything |
 
-A failure in one job (for example, a storage outage during the orphaned file sweep) is logged without aborting the remaining jobs. The per-job failure summary includes thrown errors and counted per-item failures (failed reminder, escalation, expiry, board-pack, or recurring emails; recurring creation errors; webhook dispatch errors; orphan-file deletion errors; and update-check fetch errors). It is returned in the cron endpoint's `failures` array and persisted with the run, so the scheduled-run timestamp is recorded and Admin Health lists the failed job names/messages and marks the scheduler unhealthy when the run completes normally and the database is reachable (runs aborted for lease loss or expiry skip the timestamp/failure update).
+A failure in one job (for example, a storage outage during the orphaned file sweep) is logged without aborting the remaining jobs. The per-job failure summary includes thrown errors and counted per-item failures (failed reminder, escalation, expiry, board-pack, or recurring emails; recurring creation errors; webhook dispatch and delivery errors; orphan-file deletion errors; and update-check fetch errors). It is returned in the cron endpoint's `failures` array and persisted with the run, so the scheduled-run timestamp is recorded and Admin Health lists the failed job names/messages and marks the scheduler unhealthy when the run completes normally and the database is reachable (runs aborted for lease loss or expiry skip the timestamp/failure update).
 
 ## Idempotency
 
-All notification jobs (reminders, escalations, expiry notices, scheduled board pack) check for existing logs before re-sending. Reminder dedupe is per configured offset; escalations record one attempt per assessment/reviewer (a failed escalation is not retried every tick and can be retried manually from Email tracking). The board pack retries only recipients not yet delivered on the scheduled UTC day. The pending scoring rescore retry uses the current saved weights and skips scoring if weights change mid-run, leaving the pending flag set so the next tick retries with the new values. A job can run multiple times without duplicate emails.
+All notification jobs (reminders, escalations, expiry notices, scheduled board pack) check for existing logs before re-sending. Reminder and expiry logs reserve their dedupe marker before SMTP; board packs likewise reserve delivery before SMTP, so a failed post-send log update does not cause duplicate delivery on the next tick. Reminder dedupe is per configured offset; escalations record one attempt per assessment/reviewer (a failed escalation is not retried every tick and can be retried manually from Email tracking). The board pack retries only recipients not yet delivered on the scheduled UTC day. The pending scoring rescore retry uses the current saved weights and skips scoring if weights change mid-run, leaving the pending flag set so the next tick retries with the new values. A job can run multiple times without duplicate emails.
 
 ## Log retention
 
@@ -65,13 +65,16 @@ Abuse-protection limits are configured across three Admin pages:
 | Login attempts | 10/min | Admin → Sign-in; per IP on the credentials callback |
 | Portal page loads | 30/min | Admin → Rate limits; per visitor, prevents token scraping |
 | Portal evidence files | 240/min | Dedicated per-IP bucket for downloaded/previewed evidence files, separate from page loads; returns 429 with Retry-After |
-| Portal uploads | 10/min | Admin → Rate limits; per visitor file upload limit |
+| Portal uploads | 10/min | Admin → Rate limits; per visitor and per assessment after link authorization |
+| Brand logo | 120/min | Fixed per-IP bucket for public brand logo requests; independent of portal page-load settings |
 | Portal submissions | 5/min | Admin → Rate limits; per link (assessment ID), prevents rapid resubmission |
 | Portal comments | 10/min | Admin → Rate limits; per link (assessment ID), limits vendor comments |
 | Portal password attempts | 5/min | Admin → Rate limits; per client IP and per client IP + link, plus a 10× assessment-wide ceiling for distributed attempts |
 | Password resets | 1/min | Admin → Rate limits; per email + IP and per target email across IPs (plus a fixed 10/min per IP guard) |
+| Reset link validation | 30/min | Fixed per-IP guard plus 10/min per token hash on `validateResetPasswordTokenAction` |
+| Reset submissions | 10/min | Fixed per-IP guard plus 5/min per token hash on `resetPasswordAction` |
 | Break-glass attempts | 10/min | Admin → Rate limits; per IP |
-| API key rate limit | 30/min default | Admin → API; per key ID (key-specific limit set at creation), with failed authentication attempts limited separately per IP |
+| API key rate limit | 30/min default | Admin → API; per key prefix (key-specific limit set at creation), with failed authentication attempts limited separately per IP and per IP+prefix |
 | API session rate limit | 30/min default | Per authenticated browser user for API routes (binary media downloads exempt); PDF report endpoints also enforce 10/min per user or key |
 | Auto-logout (session timeout) | 30 min | Admin → Sign-in; client-side countdown plus server-side `lastActiveAt` enforcement |
 

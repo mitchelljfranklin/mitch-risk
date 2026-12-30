@@ -4,8 +4,14 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import {
+  getCachedRateLimitConfig,
+  rememberRateLimitConfig,
+} from "@/lib/rate-limit-config";
+import {
   getAppearanceSettings,
   getAssessmentSettings,
+  getAuditRetention,
+  getEmailLogRetention,
   getEmailSecret,
   getEmailSettings,
   getOrganizationSettings,
@@ -30,6 +36,7 @@ const MUTATED_CATEGORIES = [
   "appearance",
   "sso",
   "assessments",
+  "audit",
   "trustcenter",
   "updates",
 ];
@@ -91,6 +98,21 @@ describe("settings persistence (integration)", () => {
     });
     const organization = await getOrganizationSettings();
     expect(organization.name).toBe("Acme Risk");
+  });
+
+  it("falls back to the default name when a legacy stored organization name is whitespace only", async () => {
+    await prisma.appSetting.upsert({
+      where: { key: "organization.name" },
+      update: { value: "   " },
+      create: {
+        key: "organization.name",
+        category: "organization",
+        value: "   ",
+      },
+    });
+
+    const organization = await getOrganizationSettings();
+    expect(organization.name).toBe("mitch-risk");
   });
 
   it("persists the default language", async () => {
@@ -286,11 +308,12 @@ describe("configurable rate limits (integration)", () => {
     expect(defaults.breakGlassPerMin).toBe(10);
   });
 
-  it("clamps legacy out-of-range scheduling values on read", async () => {
+  it("clamps legacy out-of-range scheduling and retention values on read", async () => {
     for (const [key, value] of [
       ["assessments.defaultDueInDays", 999_999],
       ["assessments.escalationAfterDays", 999_999],
       ["assessments.reminderOffsetDays", [7, 999_999]],
+      ["assessments.emailLogRetentionDays", 999_999],
     ] as const) {
       await prisma.appSetting.upsert({
         where: { key },
@@ -302,11 +325,58 @@ describe("configurable rate limits (integration)", () => {
         },
       });
     }
+    await prisma.appSetting.upsert({
+      where: { key: "audit.retentionDays" },
+      update: { value: 999_999 },
+      create: {
+        key: "audit.retentionDays",
+        category: "audit",
+        value: 999_999,
+      },
+    });
 
     const settings = await getAssessmentSettings();
     expect(settings.defaultDueInDays).toBe(3650);
     expect(settings.escalationAfterDays).toBe(3650);
     expect(settings.reminderOffsetDays).toEqual([7, 3650]);
+    expect(settings.emailLogRetentionDays).toBe(3650);
+    expect(await getEmailLogRetention()).toBe(3650);
+    expect(await getAuditRetention()).toBe(3650);
+
+    await prisma.appSetting.upsert({
+      where: { key: "audit.retentionDays" },
+      update: { value: -5 },
+      create: {
+        key: "audit.retentionDays",
+        category: "audit",
+        value: -5,
+      },
+    });
+    expect(await getAuditRetention()).toBe(0);
+
+    await prisma.appSetting.upsert({
+      where: { key: "assessments.emailLogRetentionDays" },
+      update: { value: -5 },
+      create: {
+        key: "assessments.emailLogRetentionDays",
+        category: "assessments",
+        value: -5,
+      },
+    });
+    expect((await getAssessmentSettings()).emailLogRetentionDays).toBe(0);
+    expect(await getEmailLogRetention()).toBe(0);
+
+    await prisma.appSetting.upsert({
+      where: { key: "assessments.emailLogRetentionDays" },
+      update: { value: 1.9 },
+      create: {
+        key: "assessments.emailLogRetentionDays",
+        category: "assessments",
+        value: 1.9,
+      },
+    });
+    expect((await getAssessmentSettings()).emailLogRetentionDays).toBe(1);
+    expect(await getEmailLogRetention()).toBe(1);
   });
 
   it("persists only the assessment setting keys supplied", async () => {
@@ -330,6 +400,22 @@ describe("configurable rate limits (integration)", () => {
     const merged = await getAssessmentSettings();
     expect(merged.loginRateLimitPerMin).toBe(8);
     expect(merged.sessionTimeoutMinutes).toBe(25);
+  });
+
+  it("clears cached pre-auth rate limits after settings writes", async () => {
+    rememberRateLimitConfig("portalUploadsPerMin", 77);
+    rememberRateLimitConfig("trustDownloadsPerMin", 55);
+    expect(getCachedRateLimitConfig("portalUploadsPerMin", 10)).toBe(77);
+    expect(getCachedRateLimitConfig("trustDownloadsPerMin", 30)).toBe(55);
+
+    await updateAssessmentSettings({ portalUploadsPerMin: 7 });
+    expect(getCachedRateLimitConfig("portalUploadsPerMin", 10)).toBe(10);
+    expect(getCachedRateLimitConfig("trustDownloadsPerMin", 30)).toBe(30);
+
+    rememberRateLimitConfig("trustDownloadsPerMin", 55);
+    const current = await getTrustCenterSettings();
+    await updateTrustCenterSettings({ ...current, downloadsPerMin: 9 });
+    expect(getCachedRateLimitConfig("trustDownloadsPerMin", 30)).toBe(30);
   });
 });
 

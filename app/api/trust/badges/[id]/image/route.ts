@@ -2,7 +2,7 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { getClientIp } from "@/lib/client-ip";
 import { storage } from "@/lib/storage";
 import { getPublishedTrustCenterBadgeImage } from "@/lib/db/trust-center";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { getTrustCenterSettings } from "@/lib/settings";
 import {
   TRUST_BADGE_IMAGE_RATE_NAMESPACE,
@@ -27,18 +27,20 @@ export async function GET(
   return runApiHandler(async () => {
     const { id } = await params;
 
+    const clientIp = getClientIp(request.headers);
+    const rateLimitResult = rateLimitWithRetryAfter(
+      TRUST_BADGE_IMAGE_RATE_NAMESPACE,
+      clientIp,
+      TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+    );
+    if (!rateLimitResult.allowed) {
+      return apiError("Not found", 404, {
+        "Retry-After": String(rateLimitResult.retryAfterSeconds),
+      });
+    }
+
     const settings = await getTrustCenterSettings();
     if (!settings.enabled) {
-      return apiError("Not found", 404);
-    }
-    const clientIp = getClientIp(request.headers);
-    if (
-      !rateLimit(
-        TRUST_BADGE_IMAGE_RATE_NAMESPACE,
-        clientIp,
-        TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
-      )
-    ) {
       return apiError("Not found", 404);
     }
 

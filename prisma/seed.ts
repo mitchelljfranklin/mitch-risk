@@ -329,12 +329,13 @@ async function seedStarterTemplates(database: SeedDatabase) {
     });
     const existingSections = await database.section.findMany({
       where: { templateId: template.id },
-      orderBy: { order: "asc" },
+      orderBy: [{ order: "asc" }, { id: "asc" }],
       select: {
         id: true,
         title: true,
         order: true,
         questions: {
+          orderBy: [{ order: "asc" }, { id: "asc" }],
           select: {
             id: true,
             text: true,
@@ -373,31 +374,34 @@ async function seedStarterTemplates(database: SeedDatabase) {
         entry.expectedOrder,
       ]),
     );
-    const existingKeys = existingQuestions.map((question) =>
-      question.controls.length === 1
-        ? starterQuestionMatchKey(
-            question.text,
-            question.controls[0]!.controlId,
-          )
-        : null,
-    );
-    const allExistingQuestionsMatchExpected =
-      existingKeys.every(
-        (key) => key !== null && expectedOrderByKey.has(key),
-      ) && new Set(existingKeys).size === existingKeys.length;
-    if (
-      !allExistingQuestionsMatchExpected ||
-      existingQuestions.length >= mappedQuestions.length
-    ) {
-      continue;
+    const existingByKey = new Map<string, (typeof existingQuestions)[number]>();
+    const duplicateQuestionIds: string[] = [];
+    for (const question of existingQuestions) {
+      if (question.controls.length !== 1) continue;
+      const matchKey = starterQuestionMatchKey(
+        question.text,
+        question.controls[0]!.controlId,
+      );
+      const expectedOrder = expectedOrderByKey.get(matchKey);
+      if (expectedOrder === undefined) continue;
+      const current = existingByKey.get(matchKey);
+      if (!current) {
+        existingByKey.set(matchKey, question);
+        continue;
+      }
+      if (current.order !== expectedOrder && question.order === expectedOrder) {
+        existingByKey.set(matchKey, question);
+        duplicateQuestionIds.push(current.id);
+      } else {
+        duplicateQuestionIds.push(question.id);
+      }
     }
-
-    const existingByKey = new Map(
-      existingQuestions.map((question, index) => [
-        existingKeys[index]!,
-        question,
-      ]),
-    );
+    if (duplicateQuestionIds.length > 0) {
+      await database.question.deleteMany({
+        where: { id: { in: duplicateQuestionIds } },
+      });
+    }
+    let repaired = duplicateQuestionIds.length > 0;
     const sectionId = existingSections[0]?.id ?? null;
     const targetSectionId =
       sectionId ??
@@ -419,16 +423,20 @@ async function seedStarterTemplates(database: SeedDatabase) {
             where: { id: existing.id },
             data: { order: entry.expectedOrder },
           });
+          repaired = true;
         }
         continue;
       }
       await database.question.create({
         data: buildStarterQuestionCreateData(targetSectionId, entry),
       });
+      repaired = true;
     }
-    console.log(
-      `Repaired starter template "${setup.name}" (${mappedQuestions.length} questions).`,
-    );
+    if (repaired) {
+      console.log(
+        `Repaired starter template "${setup.name}" (${mappedQuestions.length} questions).`,
+      );
+    }
   }
 }
 

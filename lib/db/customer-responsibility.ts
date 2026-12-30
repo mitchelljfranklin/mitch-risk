@@ -1,13 +1,23 @@
-import {
-  type Control,
-  type Prisma,
-} from "../../prisma/generated/prisma/client";
+import { type Control } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getLatestFrameworkWithSharedControls } from "@/lib/db/frameworks";
+import {
+  getLatestFramework,
+  getLatestFrameworkWithSharedControls,
+} from "@/lib/db/frameworks";
 import { lockVendorRow } from "@/lib/db/vendors";
+import {
+  reconcileSharedResponsibilityActions,
+  listSharedControlsForFrameworkVersion,
+  lockFrameworkName,
+  lockLinkedVendorSnapshots,
+  RESPONSIBILITY_RECONCILIATION_TIMEOUT_MS,
+  upsertActionsForCertification,
+  type ResponsibilityTx,
+  type UpsertActionInput,
+} from "@/lib/db/shared-responsibility";
 import { CUSTOMER_RESPONSIBILITY_STATUSES } from "@/lib/schemas/certification";
 
-type ResponsibilityTx = Prisma.TransactionClient;
+export { upsertActionsForCertification, type UpsertActionInput };
 
 export type CustomerResponsibilityActionView = {
   id: string;
@@ -69,28 +79,7 @@ export async function listSharedControlsForFramework(
 ): Promise<{ code: string; title: string }[]> {
   const framework = await getLatestFrameworkWithSharedControls(frameworkName);
   if (!framework) return [];
-  return prisma.control.findMany({
-    where: {
-      frameworkId: framework.id,
-      isSharedResponsibility: true,
-    },
-    orderBy: [{ order: "asc" }, { id: "asc" }],
-    select: { code: true, title: true },
-  });
-}
-
-function listSharedControlsForFrameworkVersion(
-  frameworkId: string,
-  client: typeof prisma | ResponsibilityTx = prisma,
-): Promise<{ code: string; title: string }[]> {
-  return client.control.findMany({
-    where: {
-      frameworkId,
-      isSharedResponsibility: true,
-    },
-    orderBy: [{ order: "asc" }, { id: "asc" }],
-    select: { code: true, title: true },
-  });
+  return listSharedControlsForFrameworkVersion(framework.id);
 }
 
 export async function listCertificationsForVendor(
@@ -103,12 +92,6 @@ export async function listCertificationsForVendor(
   });
 }
 
-export type UpsertActionInput = {
-  controlCode: string;
-  frameworkName: string;
-  controlTitle: string;
-};
-
 export async function applySharedResponsibilityActions(
   vendorId: string,
   certificationId: string,
@@ -119,6 +102,7 @@ export async function applySharedResponsibilityActions(
     return [];
   }
 
+  await lockFrameworkName(tx, frameworkName);
   const framework = await getLatestFrameworkWithSharedControls(
     frameworkName,
     tx,
@@ -126,57 +110,13 @@ export async function applySharedResponsibilityActions(
   if (!framework) {
     return [];
   }
-  const sharedControls = await listSharedControlsForFrameworkVersion(
+  return reconcileSharedResponsibilityActions(
+    vendorId,
+    certificationId,
+    frameworkName,
     framework.id,
     tx,
   );
-  if (sharedControls.length > 0) {
-    await upsertActionsForCertification(
-      vendorId,
-      certificationId,
-      sharedControls.map((control) => ({
-        controlCode: control.code,
-        frameworkName,
-        controlTitle: control.title,
-      })),
-      tx,
-    );
-  }
-
-  const desiredControlCodes = new Set(
-    sharedControls.map((control) => control.code),
-  );
-  const staleActions = await tx.customerResponsibilityAction.findMany({
-    where: {
-      vendorId,
-      certificationId,
-      ...(desiredControlCodes.size > 0
-        ? { controlCode: { notIn: [...desiredControlCodes] } }
-        : {}),
-    },
-    select: { id: true },
-  });
-  const staleActionIds = staleActions.map((action) => action.id);
-  if (staleActionIds.length === 0) {
-    return [];
-  }
-  const staleAttachments = await tx.attachment.findMany({
-    where: {
-      entityType: "CustomerResponsibilityAction",
-      entityId: { in: staleActionIds },
-    },
-    select: { storageKey: true },
-  });
-  await tx.attachment.deleteMany({
-    where: {
-      entityType: "CustomerResponsibilityAction",
-      entityId: { in: staleActionIds },
-    },
-  });
-  await tx.customerResponsibilityAction.deleteMany({
-    where: { id: { in: staleActionIds } },
-  });
-  return staleAttachments.map((attachment) => attachment.storageKey);
 }
 
 export type ToggleSharedResponsibilityResult = {
@@ -189,151 +129,82 @@ export async function setControlSharedResponsibilityAndReconcile(
   controlId: string,
   isShared: boolean,
 ): Promise<ToggleSharedResponsibilityResult> {
-  return prisma.$transaction(async (tx) => {
-    const control = await tx.control.update({
-      where: { id: controlId },
-      data: { isSharedResponsibility: isShared },
-      include: { framework: { select: { name: true } } },
-    });
-    const frameworkName = control.framework.name;
-    const latestFramework = await getLatestFrameworkWithSharedControls(
-      frameworkName,
-      tx,
-    );
-    if (!latestFramework || latestFramework.id !== control.frameworkId) {
-      return { control, removedAttachmentKeys: [], affectedVendorIds: [] };
-    }
-
-    const findLinkedCertifications = () =>
-      tx.vendorCertification.findMany({
-        where: {
-          OR: [
-            { frameworkName },
-            { responsibilityActions: { some: { frameworkName } } },
-          ],
-        },
-        select: { id: true, vendorId: true, frameworkName: true },
-        orderBy: [{ vendorId: "asc" }, { id: "asc" }],
+  return prisma.$transaction(
+    async (tx) => {
+      const existingControl = await tx.control.findUnique({
+        where: { id: controlId },
+        select: { framework: { select: { name: true } } },
       });
-    const initialLinks = await findLinkedCertifications();
-    for (const vendorId of [
-      ...new Set(initialLinks.map((link) => link.vendorId)),
-    ].sort()) {
-      await lockVendorRow(tx, vendorId);
-    }
-    const linkedCertifications = await findLinkedCertifications();
-    const removedAttachmentKeys: string[] = [];
-    const affectedVendorIds: string[] = [];
-    for (const certification of linkedCertifications) {
-      if (certification.frameworkName === null) {
-        await tx.vendorCertification.update({
-          where: { id: certification.id },
-          data: { frameworkName },
-        });
+      if (existingControl) {
+        await lockFrameworkName(tx, existingControl.framework.name);
       }
-      const removedKeys = await applySharedResponsibilityActions(
-        certification.vendorId,
-        certification.id,
+      const beforeActiveFramework = existingControl
+        ? await getLatestFrameworkWithSharedControls(
+            existingControl.framework.name,
+            tx,
+          )
+        : null;
+      const control = await tx.control.update({
+        where: { id: controlId },
+        data: { isSharedResponsibility: isShared },
+        include: { framework: { select: { name: true } } },
+      });
+      const frameworkName = control.framework.name;
+      const latestFramework = await getLatestFramework(frameworkName, tx);
+      const afterActiveFramework = await getLatestFrameworkWithSharedControls(
         frameworkName,
         tx,
       );
-      removedAttachmentKeys.push(...removedKeys);
-      affectedVendorIds.push(certification.vendorId);
-    }
-    return {
-      control,
-      removedAttachmentKeys,
-      affectedVendorIds: [...new Set(affectedVendorIds)],
-    };
-  });
-}
-
-export async function upsertActionsForCertification(
-  vendorId: string,
-  certificationId: string,
-  actions: UpsertActionInput[],
-  tx: ResponsibilityTx = prisma,
-): Promise<number> {
-  let created = 0;
-
-  for (const action of actions) {
-    const [certScopedAction, orphanedAction] = await Promise.all([
-      tx.customerResponsibilityAction.findUnique({
-        where: {
-          vendorId_certificationId_controlCode: {
-            vendorId,
-            certificationId,
-            controlCode: action.controlCode,
-          },
-        },
-        select: { id: true, notes: true },
-      }),
-      tx.customerResponsibilityAction.findFirst({
-        where: {
-          vendorId,
-          certificationId: null,
-          frameworkName: action.frameworkName,
-          controlCode: action.controlCode,
-        },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        select: { id: true, notes: true },
-      }),
-    ]);
-
-    if (certScopedAction) {
-      await tx.customerResponsibilityAction.update({
-        where: { id: certScopedAction.id },
-        data: {
-          frameworkName: action.frameworkName,
-          controlTitle: action.controlTitle,
-          ...(!certScopedAction.notes && orphanedAction?.notes
-            ? { notes: orphanedAction.notes }
-            : {}),
-        },
-      });
-      if (orphanedAction) {
-        await tx.attachment.updateMany({
-          where: {
-            entityType: "CustomerResponsibilityAction",
-            entityId: orphanedAction.id,
-          },
-          data: { entityId: certScopedAction.id },
-        });
-        await tx.customerResponsibilityAction.delete({
-          where: { id: orphanedAction.id },
-        });
+      const isActiveFramework =
+        control.frameworkId === latestFramework?.id ||
+        control.frameworkId === beforeActiveFramework?.id ||
+        control.frameworkId === afterActiveFramework?.id;
+      if (!isActiveFramework) {
+        return { control, removedAttachmentKeys: [], affectedVendorIds: [] };
       }
-      created++;
-      continue;
-    }
 
-    if (orphanedAction) {
-      await tx.customerResponsibilityAction.update({
-        where: { id: orphanedAction.id },
-        data: {
-          certificationId,
-          frameworkName: action.frameworkName,
-          controlTitle: action.controlTitle,
-        },
-      });
-      created++;
-      continue;
-    }
-
-    await tx.customerResponsibilityAction.create({
-      data: {
-        vendorId,
-        certificationId,
-        controlCode: action.controlCode,
-        frameworkName: action.frameworkName,
-        controlTitle: action.controlTitle,
-        status: "PENDING",
-      },
-    });
-    created++;
-  }
-
-  return created;
+      const findLinkedCertifications = () =>
+        tx.vendorCertification.findMany({
+          where: {
+            OR: [
+              { frameworkName },
+              { responsibilityActions: { some: { frameworkName } } },
+            ],
+          },
+          select: { id: true, vendorId: true, frameworkName: true },
+          orderBy: [{ vendorId: "asc" }, { id: "asc" }],
+        });
+      const linkedCertifications = await lockLinkedVendorSnapshots(
+        tx,
+        findLinkedCertifications,
+      );
+      const removedAttachmentKeys: string[] = [];
+      const affectedVendorIds: string[] = [];
+      for (const certification of linkedCertifications) {
+        if (certification.frameworkName === null) {
+          await tx.vendorCertification.update({
+            where: { id: certification.id },
+            data: { frameworkName },
+          });
+        }
+        const removedKeys = await reconcileSharedResponsibilityActions(
+          certification.vendorId,
+          certification.id,
+          frameworkName,
+          control.frameworkId,
+          tx,
+        );
+        removedAttachmentKeys.push(...removedKeys);
+        affectedVendorIds.push(certification.vendorId);
+      }
+      return {
+        control,
+        removedAttachmentKeys,
+        affectedVendorIds: [...new Set(affectedVendorIds)],
+      };
+    },
+    { timeout: RESPONSIBILITY_RECONCILIATION_TIMEOUT_MS },
+  );
 }
 
 export type UpdateActionInput = {
@@ -366,10 +237,17 @@ export async function updateResponsibilityActionWithAttachment(params: {
     mimeType: string;
     sizeBytes: number;
   };
-}): Promise<void> {
-  await prisma.$transaction(async (tx) => {
-    if (params.attachment && !(await lockVendorRow(tx, params.vendorId))) {
-      throw new Error("Vendor not found");
+}): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, params.vendorId))) {
+      return false;
+    }
+    const action = await tx.customerResponsibilityAction.findUnique({
+      where: { id: params.actionId },
+      select: { vendorId: true },
+    });
+    if (!action || action.vendorId !== params.vendorId) {
+      return false;
     }
     if (Object.keys(params.data).length > 0) {
       await updateAction(params.actionId, params.data, tx);
@@ -391,6 +269,7 @@ export async function updateResponsibilityActionWithAttachment(params: {
         data: { updatedAt: new Date() },
       });
     }
+    return true;
   });
 }
 
@@ -415,7 +294,16 @@ export async function removeResponsibilityActionAttachment(params: {
     if (!action || action.vendorId !== params.vendorId) {
       return null;
     }
-    await tx.attachment.delete({ where: { id: attachment.id } });
+    const deleted = await tx.attachment.deleteMany({
+      where: {
+        id: attachment.id,
+        entityType: "CustomerResponsibilityAction",
+        entityId: attachment.entityId,
+      },
+    });
+    if (deleted.count === 0) {
+      return null;
+    }
     await tx.customerResponsibilityAction.updateMany({
       where: { id: attachment.entityId },
       data: { updatedAt: new Date() },

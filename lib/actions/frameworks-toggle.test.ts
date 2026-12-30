@@ -23,7 +23,7 @@ vi.mock("@/lib/db/audit", () => ({
 }));
 vi.mock("@/lib/db/frameworks", () => ({
   createFrameworkWithControls: vi.fn(),
-  deleteFrameworkIfUnmapped: vi.fn(),
+  deleteFrameworkWithResponsibilityCleanup: vi.fn(),
   getFramework: vi.fn(),
   getMappedControlCountForFramework: vi.fn(),
 }));

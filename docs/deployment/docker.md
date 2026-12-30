@@ -161,16 +161,24 @@ The app auto-applies migrations and runs the idempotent seed on every start unle
 ### Option B: Standalone Postgres container
 
 Use `docker-compose.db-only.yml` to run just the database, then connect the
-app container to it via `DATABASE_URL`:
+app container to it through their shared Compose project network. Use the same
+project name for both commands so the app can resolve the database service by
+its Compose DNS name, `db`:
 
 ```bash
-# Start the database container
-docker compose -f docker-compose.db-only.yml up -d
+# Start the database container in the same Compose project
+docker compose -p mitch-risk -f docker-compose.db-only.yml up -d
 
-# Then start the app with the external-db compose file
-export DATABASE_URL="postgresql://mitch:<your-strong-password>@localhost:5432/mitch_risk?schema=public"
-docker compose -f docker-compose.external-db.yml up -d
+# Then start the app in that same project and connect to the db service
+export DATABASE_URL="postgresql://mitch:<your-strong-password>@db:5432/mitch_risk?schema=public"
+docker compose -p mitch-risk -f docker-compose.external-db.yml up -d
 ```
+
+The database port is published on host loopback only, so `localhost:5432` is
+valid from the host machine but not from inside the app container (where
+`localhost` is the app container itself). If the app runs under a different
+Compose project or on another host, point `DATABASE_URL` at a hostname or
+network address that reaches the PostgreSQL container instead.
 
 ### Option C: Manual DB setup
 
@@ -232,7 +240,7 @@ docker compose build --no-cache
 docker compose up -d
 ```
 
-Migrations run automatically on container start (`prisma migrate deploy`).
+Migrations run automatically on container start (`prisma migrate deploy`). Upgrading from a release before server-enforced portal token expiry backfills active legacy links; links already older than 30 days at upgrade receive a one-time 30-day grace window instead of expiring immediately (see [Assessments](../user-guides/assessments#sending-an-assessment)).
 
 ## Multi-Container Considerations
 

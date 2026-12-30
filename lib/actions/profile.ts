@@ -35,7 +35,7 @@ export async function updateProfileAction(
   }
 
   const passwordHash = await getUserPasswordHash(user.id);
-  if (passwordHash === null) {
+  if (passwordHash === undefined) {
     return { ok: false, message: translations("errors.accountNotFound") };
   }
   const existing = { passwordHash };
@@ -52,14 +52,20 @@ export async function updateProfileAction(
         ok: false,
         message:
           nameIssue?.path[0] === "name"
-            ? translations("errors.nameRequired")
+            ? translations(
+                nameIssue.code === "too_big"
+                  ? "errors.nameTooLong"
+                  : "errors.nameRequired",
+              )
             : translations("errors.invalidInput"),
         field: nameIssue?.path[0] === "name" ? "name" : undefined,
       };
     }
 
     if (parsedName.data.name !== user.name) {
-      await updateUserDisplayName(user.id, parsedName.data.name);
+      if (!(await updateUserDisplayName(user.id, parsedName.data.name))) {
+        return { ok: false, message: translations("errors.accountNotFound") };
+      }
       await logAuditBestEffort(
         user.id,
         AUDIT_ACTIONS.UPDATE_PROFILE,
@@ -92,7 +98,8 @@ export async function updateProfileAction(
     let messageKey = "errors.invalidInput";
     let field: string | undefined;
     if (issue?.path[0] === "name") {
-      messageKey = "errors.nameRequired";
+      messageKey =
+        issue.code === "too_big" ? "errors.nameTooLong" : "errors.nameRequired";
       field = "name";
     } else if (issue?.path[0] === "email") {
       messageKey = "errors.emailInvalid";
@@ -150,8 +157,9 @@ export async function updateProfileAction(
     updates.email = email.toLowerCase();
   }
 
+  let updated = false;
   try {
-    await updateUserProfileDetails({
+    updated = await updateUserProfileDetails({
       userId: user.id,
       ...(updates.name !== undefined ? { name: String(updates.name) } : {}),
       ...(updates.email !== undefined ? { email: String(updates.email) } : {}),
@@ -166,6 +174,9 @@ export async function updateProfileAction(
       };
     }
     throw error;
+  }
+  if (!updated) {
+    return { ok: false, message: translations("errors.accountNotFound") };
   }
 
   const changes: string[] = [];

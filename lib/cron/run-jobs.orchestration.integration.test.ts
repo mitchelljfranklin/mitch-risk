@@ -135,7 +135,12 @@ beforeEach(() => {
     notificationLogId: "log-bp",
   });
   mocks.dispatchWebhook.mockReset();
-  mocks.dispatchWebhook.mockResolvedValue(undefined);
+  mocks.dispatchWebhook.mockResolvedValue({
+    attempted: 0,
+    delivered: 0,
+    failed: 0,
+    firstError: null,
+  });
   mocks.storageList.mockReset();
   mocks.storageList.mockResolvedValue([]);
   mocks.storageDelete.mockReset();
@@ -342,6 +347,7 @@ describe("runScheduledJobs orchestration", () => {
         }),
         {
           dedupeKey: `cert:${fixtures.certification.id}:2030-07-15:30d`,
+          reserveDedupe: true,
         },
       );
       const createdLog = await prisma.notificationLog.findFirstOrThrow({
@@ -564,7 +570,11 @@ describe("runScheduledJobs orchestration", () => {
         expect.objectContaining({
           assessmentTitle: `${PREFIX} Assessment ReminderFailureTag`,
         }),
-        { assessmentId: fixtures.assessment.id, dedupeKey: "7d" },
+        {
+          assessmentId: fixtures.assessment.id,
+          dedupeKey: "7d",
+          reserveDedupe: true,
+        },
       );
       const logs = await prisma.notificationLog.findMany({
         where: {
@@ -622,6 +632,38 @@ describe("runScheduledJobs orchestration", () => {
       );
     } finally {
       consoleError.mockRestore();
+      await cleanupFixtures(
+        [fixtures.assessment.id, fixtures.certification.id],
+        fixtures.vendor.id,
+      );
+    }
+  });
+
+  it("records non-throwing webhook delivery failures in the result and persisted health summary", async () => {
+    mocks.dispatchWebhook.mockResolvedValue({
+      attempted: 1,
+      delivered: 0,
+      failed: 1,
+      firstError: "webhook transport failed (network)",
+    });
+    const fixtures = await createFixtures("DispatchResult");
+    try {
+      const result = await runScheduledJobs(NOW);
+
+      expect(result.failures).toEqual([
+        {
+          job: "assessment overdue webhooks",
+          message:
+            "1 overdue webhook dispatch(es) failed: webhook transport failed (network)",
+        },
+        {
+          job: "expiry notices",
+          message:
+            "1 certification webhook dispatch(es) failed: webhook transport failed (network)",
+        },
+      ]);
+      await expectDegradedPersistedFailures(result.failures!);
+    } finally {
       await cleanupFixtures(
         [fixtures.assessment.id, fixtures.certification.id],
         fixtures.vendor.id,

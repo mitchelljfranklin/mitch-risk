@@ -141,7 +141,7 @@ describe("attachment delete authorization", () => {
     });
     const { storage } = await import("@/lib/storage");
     const deleteSpy = vi
-      .spyOn(prisma.attachment, "delete")
+      .spyOn(prisma.attachment, "deleteMany")
       .mockRejectedValueOnce(new Error("delete failed"));
     try {
       await expect(
@@ -159,5 +159,34 @@ describe("attachment delete authorization", () => {
       deleteSpy.mockRestore();
       await prisma.attachment.deleteMany({ where: { id: attachment.id } });
     }
+  });
+
+  it("handles concurrent attachment deletions without throwing or double-deleting storage", async () => {
+    const attachment = await prisma.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        fileName: "race.txt",
+        storageKey: `${PREFIX}/race.txt`,
+        mimeType: "text/plain",
+        sizeBytes: 4,
+      },
+    });
+    const { storage } = await import("@/lib/storage");
+    vi.mocked(storage.delete).mockClear();
+
+    await Promise.all([
+      removeAttachmentAction(
+        formDataWith({ attachmentId: attachment.id, vendorId }),
+      ),
+      removeAttachmentAction(
+        formDataWith({ attachmentId: attachment.id, vendorId }),
+      ),
+    ]);
+
+    expect(
+      await prisma.attachment.findUnique({ where: { id: attachment.id } }),
+    ).toBeNull();
+    expect(vi.mocked(storage.delete)).toHaveBeenCalledTimes(1);
   });
 });

@@ -234,8 +234,25 @@ test("assessment widgets are hidden on dashboard and vendors without assessments
 test("command palette lists admin sections", async ({ page }) => {
   await signInAsAdmin(page);
   await waitForAppHydrated(page);
-  await page.keyboard.press("Control+k");
   const search = page.getByPlaceholder("Search pages...");
+  await page.keyboard.press("Control+Shift+k");
+  await expect(search).toHaveCount(0);
+  await page.keyboard.press("Control+Alt+k");
+  await expect(search).toHaveCount(0);
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "k",
+        ctrlKey: true,
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(search).toHaveCount(0);
+
+  await page.keyboard.press("Control+k");
   await expect(search).toBeVisible();
   await expect(
     page.getByRole("combobox", { name: "Search pages..." }),

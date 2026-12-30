@@ -12,11 +12,13 @@ import { ResetPasswordForm } from "./reset-password-form";
 type ResetGateState =
   | { status: "loading" }
   | { status: "missing" }
+  | { status: "rateLimited" }
   | { status: "expired" }
   | { status: "valid"; email: string; token: string };
 
 export function ResetPasswordGate() {
   const translations = useTranslations("Auth.reset");
+  const forgotTranslations = useTranslations("Auth.forgot");
   const [state, setState] = useState<ResetGateState>({ status: "loading" });
   const fragmentTokenRef = useRef<string | null>(null);
   const validationStartedRef = useRef(false);
@@ -67,6 +69,14 @@ export function ResetPasswordGate() {
           {translations("forgotLink")}
         </Link>
         .
+      </p>
+    );
+  }
+
+  if (state.status === "rateLimited") {
+    return (
+      <p className="text-muted-foreground text-sm" role="alert">
+        {forgotTranslations("rateLimited")}
       </p>
     );
   }

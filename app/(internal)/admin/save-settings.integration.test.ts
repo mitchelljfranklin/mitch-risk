@@ -43,7 +43,7 @@ vi.mock("@/lib/db/scoring", async () => {
     );
   return {
     ...actual,
-    rescoreScoredAssessments: vi.fn().mockResolvedValue(0),
+    rescoreScoredAssessments: vi.fn().mockResolvedValue(rescoreOutcome(0)),
   };
 });
 
@@ -108,6 +108,14 @@ type AppSettingSnapshot = {
 
 const SETTINGS_TEST_USER_EMAIL = "settings-integration@example.test";
 
+function rescoreOutcome(scoredCount: number, completed = true) {
+  return {
+    scoredCount,
+    eligibleCount: completed ? scoredCount : scoredCount + 1,
+    completed,
+  };
+}
+
 let settingsSnapshot: AppSettingSnapshot[] = [];
 let settingsTestUserId = "";
 
@@ -161,7 +169,9 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await restoreSettingsFromSnapshot();
-  vi.mocked(rescoreScoredAssessments).mockReset().mockResolvedValue(0);
+  vi.mocked(rescoreScoredAssessments)
+    .mockReset()
+    .mockResolvedValue(rescoreOutcome(0));
   adminActionMocks.redirect.mockReset();
   adminActionMocks.revalidatePath.mockReset();
 });
@@ -741,6 +751,23 @@ describe("settings save isolation (integration)", () => {
     expect(files.allowedExtensions).toEqual(["png", "docx"]);
   });
 
+  it("rejects an empty upload extension selection and leaves settings unchanged", async () => {
+    await seedDistinctiveBaselines();
+
+    const formData = new FormData();
+    formData.set("maxUploadMb", "12");
+    const result = await saveUploadSettings(undefined, formData);
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.extensionsRequired",
+      field: "allowedExtensions",
+    });
+    const files = await getFileSettings();
+    expect(files.maxUploadMb).toBe(33);
+    expect(files.allowedExtensions).toEqual(["png", "docx"]);
+  });
+
   it("normalizes duplicate upload extensions", async () => {
     await seedDistinctiveBaselines();
 
@@ -805,6 +832,44 @@ describe("settings save isolation (integration)", () => {
     expect(await getAuditRetention()).toBe(45);
   });
 
+  it("rejects out-of-range retention values and accepts the maximum", async () => {
+    await seedDistinctiveBaselines();
+
+    for (const [field, value] of [
+      ["auditRetention", "3651"],
+      ["auditRetention", "12abc"],
+      ["emailLogRetention", "3651"],
+      ["emailLogRetention", "-1"],
+    ] as const) {
+      const formData =
+        field === "auditRetention"
+          ? auditRetentionFormData()
+          : emailLogRetentionFormData();
+      formData.set(field, value);
+      const result =
+        field === "auditRetention"
+          ? await saveAuditRetentionSettings(undefined, formData)
+          : await saveEmailLogRetentionSettings(undefined, formData);
+      expect(result).toMatchObject({ ok: false, field });
+    }
+    expect(await getAuditRetention()).toBe(45);
+    expect(await getEmailLogRetention()).toBe(18);
+
+    const maxAudit = auditRetentionFormData();
+    maxAudit.set("auditRetention", "3650");
+    expect((await saveAuditRetentionSettings(undefined, maxAudit))?.ok).toBe(
+      true,
+    );
+    expect(await getAuditRetention()).toBe(3650);
+
+    const maxEmail = emailLogRetentionFormData();
+    maxEmail.set("emailLogRetention", "3650");
+    expect((await saveEmailLogRetentionSettings(undefined, maxEmail))?.ok).toBe(
+      true,
+    );
+    expect(await getEmailLogRetention()).toBe(3650);
+  });
+
   it("rescores existing assessments only when risk weights change or a rescore is pending", async () => {
     await updateScoringSettings({
       riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
@@ -857,7 +922,7 @@ describe("settings save isolation (integration)", () => {
       async (weights) => {
         const persisted = await getScoringSettings();
         expect(persisted.riskWeights).toEqual(weights);
-        return 0;
+        return rescoreOutcome(0);
       },
     );
     const formData = new FormData();
@@ -887,6 +952,7 @@ describe("settings save isolation (integration)", () => {
     expect(failedResult).toEqual({
       ok: false,
       message: "errors.rescoreFailed",
+      refresh: true,
     });
     expect((await getScoringSettings()).riskWeights).toEqual({
       CRITICAL: 10,
@@ -897,7 +963,9 @@ describe("settings save isolation (integration)", () => {
     expect(await getScoringRescorePending()).toBe(true);
 
     vi.mocked(rescoreScoredAssessments).mockClear();
-    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(0);
+    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(
+      rescoreOutcome(0),
+    );
     const retryResult = await saveScoringSettings(undefined, failedFormData);
     expect(retryResult?.ok).toBe(true);
     expect(rescoreScoredAssessments).toHaveBeenCalledWith({
@@ -907,6 +975,28 @@ describe("settings save isolation (integration)", () => {
       LOW: 10,
     });
     expect(await getScoringRescorePending()).toBe(false);
+  });
+
+  it("keeps rescore pending when a rescore reports partial completion", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(
+      rescoreOutcome(1, false),
+    );
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "2");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "10");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    const result = await saveScoringSettings(undefined, formData);
+
+    expect(result?.ok).toBe(true);
+    expect(await getScoringRescorePending()).toBe(true);
   });
 
   it("writes scoring weights and rescore pending state in one settings transaction", async () => {
@@ -1015,7 +1105,7 @@ describe("settings save isolation (integration)", () => {
         ragThresholds: { amber: 0.6, green: 0.85 },
       });
       await completeScoringRescore(newerWeights, true);
-      return 0;
+      return rescoreOutcome(0);
     });
     const formData = new FormData();
     formData.set("criticalWeight", "10");
@@ -1038,7 +1128,9 @@ describe("settings save isolation (integration)", () => {
       ragThresholds: { amber: 0.6, green: 0.85 },
     });
     await setScoringRescorePending(true);
-    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(2);
+    vi.mocked(rescoreScoredAssessments).mockResolvedValueOnce(
+      rescoreOutcome(2),
+    );
 
     await retryScoringRescoreAction();
 
@@ -1099,7 +1191,7 @@ describe("settings save isolation (integration)", () => {
         ragThresholds: { amber: 0.6, green: 0.85 },
       });
       await completeScoringRescore(newerWeights, true);
-      return 0;
+      return rescoreOutcome(0);
     });
 
     await retryScoringRescoreAction();
@@ -1295,6 +1387,105 @@ describe("settings save isolation (integration)", () => {
     expect(storage.azureContainerName).toBe("existing-container");
   });
 
+  it("does not persist File values as '[object File]' in SSO or storage settings", async () => {
+    await updateStorageSettings({
+      provider: "s3",
+      s3Bucket: "existing-bucket",
+      s3Region: "eu-west-1",
+      s3AccessKeyId: "existing-key",
+      s3SecretAccessKey: "existing-secret",
+      azureConnectionString: "existing-connection",
+      azureContainerName: "existing-container",
+    });
+    await updateSsoSettings({
+      entraIdEnabled: false,
+      entraIdClientId: "existing-entra-client",
+      googleEnabled: false,
+      googleClientId: "existing-google-client",
+      oidcEnabled: false,
+      oidcName: "Existing OIDC",
+      oidcIssuer: "https://issuer.example.test",
+      oidcClientId: "existing-oidc-client",
+      autoProvisionRoleId: "",
+      allowedDomain: "example.com",
+      disableLocalAuth: false,
+    });
+
+    const storageForm = new FormData();
+    storageForm.set("provider", new File(["x"], "provider.txt"));
+    storageForm.set("s3Bucket", new File(["x"], "bucket.txt"));
+    storageForm.set("s3Region", new File(["x"], "region.txt"));
+    storageForm.set("s3AccessKeyId", new File(["x"], "key.txt"));
+    storageForm.set("s3SecretAccessKey", new File(["x"], "secret.txt"));
+    storageForm.set("azureConnectionString", new File(["x"], "connection.txt"));
+    storageForm.set("azureContainerName", new File(["x"], "container.txt"));
+
+    const storageResult = await saveStorageSettings(undefined, storageForm);
+    expect(storageResult?.ok).toBe(true);
+    const storage = await getStorageSettings();
+    expect(storage.provider).toBe("s3");
+    expect(storage.s3Bucket).toBe("existing-bucket");
+    expect(storage.s3Region).toBe("eu-west-1");
+    expect(storage.s3AccessKeyId).toBe("existing-key");
+    expect(storage.s3SecretAccessKey).toBe("existing-secret");
+    expect(storage.azureConnectionString).toBe("existing-connection");
+    expect(storage.azureContainerName).toBe("existing-container");
+    expect(JSON.stringify(storage)).not.toContain("[object File]");
+
+    const ssoForm = new FormData();
+    ssoForm.set("entraIdClientId", new File(["x"], "entra.txt"));
+    ssoForm.set("googleClientId", new File(["x"], "google.txt"));
+    ssoForm.set("oidcName", new File(["x"], "oidc.txt"));
+    ssoForm.set("oidcIssuer", new File(["x"], "issuer.txt"));
+    ssoForm.set("oidcClientId", new File(["x"], "oidc-client.txt"));
+    ssoForm.set("allowedDomain", "example.com");
+    ssoForm.set("autoProvisionRoleId", new File(["x"], "role.txt"));
+
+    const ssoResult = await saveSsoSettings(undefined, ssoForm);
+    expect(ssoResult).toEqual({
+      ok: false,
+      message: "errors.invalidInput",
+      field: "autoProvisionRoleId",
+    });
+    expect(JSON.stringify(await getSsoSettings())).not.toContain(
+      "[object File]",
+    );
+
+    const ssoDisabledForm = new FormData();
+    ssoDisabledForm.set("entraIdClientId", new File(["x"], "entra.txt"));
+    ssoDisabledForm.set("googleClientId", new File(["x"], "google.txt"));
+    ssoDisabledForm.set("oidcName", new File(["x"], "oidc.txt"));
+    ssoDisabledForm.set("oidcIssuer", new File(["x"], "issuer.txt"));
+    ssoDisabledForm.set("oidcClientId", new File(["x"], "oidc-client.txt"));
+    ssoDisabledForm.set("allowedDomain", "example.com");
+
+    const ssoDisabledResult = await saveSsoSettings(undefined, ssoDisabledForm);
+    expect(ssoDisabledResult?.ok).toBe(true);
+    const sso = await getSsoSettings();
+    expect(sso.entraIdClientId).toBe("existing-entra-client");
+    expect(sso.googleClientId).toBe("existing-google-client");
+    expect(sso.oidcName).toBe("Existing OIDC");
+    expect(sso.oidcIssuer).toBe("https://issuer.example.test");
+    expect(sso.oidcClientId).toBe("existing-oidc-client");
+    expect(JSON.stringify(sso)).not.toContain("[object File]");
+
+    const ssoEnabledForm = new FormData();
+    ssoEnabledForm.set("googleEnabled", "on");
+    ssoEnabledForm.set("googleClientId", new File(["x"], "google.txt"));
+    ssoEnabledForm.set("googleClientSecret", "google-secret");
+    ssoEnabledForm.set("oidcName", new File(["x"], "oidc.txt"));
+    ssoEnabledForm.set("allowedDomain", "example.com");
+
+    const ssoEnabledResult = await saveSsoSettings(undefined, ssoEnabledForm);
+    expect(ssoEnabledResult?.ok).toBe(true);
+    const enabledSso = await getSsoSettings();
+    expect(enabledSso.googleEnabled).toBe(true);
+    expect(enabledSso.googleClientId).toBe("existing-google-client");
+    expect(enabledSso.oidcName).toBe("Existing OIDC");
+    expect(JSON.stringify(enabledSso)).not.toContain("[object File]");
+    expect((await getSsoSecretConfigured()).google).toBe(true);
+  });
+
   it("preserves disabled SSO provider settings when saving", async () => {
     await updateSsoSettings({
       entraIdEnabled: true,
@@ -1439,7 +1630,6 @@ describe("settings save isolation (integration)", () => {
       expect(result).toEqual({
         ok: false,
         message: "errors.entraTenantIssuerRequired",
-        field: "entraIdClientId",
       });
       expect((await getSsoSettings()).entraIdEnabled).toBe(false);
     } finally {
@@ -1532,6 +1722,52 @@ describe("settings save isolation (integration)", () => {
       const sso = await getSsoSettings();
       expect(sso.autoProvisionRoleId).toBe(broadRole.id);
       expect(sso.allowedDomain).toBe("example.com");
+    } finally {
+      await prisma.role.deleteMany({ where: { id: broadRole.id } });
+    }
+  });
+
+  it("rejects preserving an out-of-scope auto-provision role when saving enables provisioning", async () => {
+    const broadRole = await prisma.role.create({
+      data: {
+        name: `Enabled Locked SSO role ${Date.now()}`,
+        permissions: ["users:manage"],
+      },
+    });
+    try {
+      await updateSsoSettings({
+        entraIdEnabled: false,
+        entraIdClientId: "",
+        googleEnabled: false,
+        googleClientId: "",
+        oidcEnabled: false,
+        oidcName: "",
+        oidcIssuer: "",
+        oidcClientId: "",
+        autoProvisionRoleId: broadRole.id,
+        allowedDomain: "example.com",
+        disableLocalAuth: false,
+      });
+      const formData = new FormData();
+      formData.set("googleEnabled", "on");
+      formData.set("googleClientId", "google-client");
+      formData.set("googleClientSecret", "google-secret");
+      formData.set("autoProvisionRoleId", "__preserve__");
+      formData.set("allowedDomain", "example.com");
+      vi.mocked(requirePermission).mockResolvedValueOnce({
+        id: settingsTestUserId,
+        permissions: ["settings:manage"],
+      } as never);
+
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+        field: "autoProvisionRoleId",
+      });
+      const sso = await getSsoSettings();
+      expect(sso.googleEnabled).toBe(false);
+      expect(sso.autoProvisionRoleId).toBe(broadRole.id);
     } finally {
       await prisma.role.deleteMany({ where: { id: broadRole.id } });
     }
@@ -1875,7 +2111,12 @@ describe("settings save isolation (integration)", () => {
         disableLocalAuth: false,
       });
     };
-    const cases: { label: string; fields: Record<string, string> }[] = [
+    const cases: {
+      label: string;
+      fields: Record<string, string>;
+      expectedField:
+        "entraIdClientId" | "entraIdClientSecret" | "allowedDomain";
+    }[] = [
       {
         label: "missing Entra client id",
         fields: {
@@ -1884,6 +2125,7 @@ describe("settings save isolation (integration)", () => {
           entraIdClientSecret: "entra-secret",
           allowedDomain: "example.test",
         },
+        expectedField: "entraIdClientId",
       },
       {
         label: "missing Entra client secret",
@@ -1892,6 +2134,7 @@ describe("settings save isolation (integration)", () => {
           entraIdClientId: "entra-client",
           allowedDomain: "example.test",
         },
+        expectedField: "entraIdClientSecret",
       },
       {
         label: "missing Entra allowed domain",
@@ -1901,6 +2144,7 @@ describe("settings save isolation (integration)", () => {
           entraIdClientSecret: "entra-secret",
           allowedDomain: "",
         },
+        expectedField: "allowedDomain",
       },
     ];
     for (const testCase of cases) {
@@ -1914,7 +2158,7 @@ describe("settings save isolation (integration)", () => {
       expect(result, testCase.label).toEqual({
         ok: false,
         message: "errors.invalidInput",
-        field: "entraIdClientId",
+        field: testCase.expectedField,
       });
       expect((await getSsoSettings()).entraIdEnabled, testCase.label).toBe(
         false,
@@ -1959,7 +2203,11 @@ describe("settings save isolation (integration)", () => {
     const cases: {
       label: string;
       fields: Record<string, string>;
-      expectedField: "googleClientId" | "oidcClientId";
+      expectedField:
+        | "googleClientId"
+        | "googleClientSecret"
+        | "oidcClientId"
+        | "oidcClientSecret";
     }[] = [
       {
         label: "missing Google client id",
@@ -1976,7 +2224,7 @@ describe("settings save isolation (integration)", () => {
           googleEnabled: "on",
           googleClientId: "google-client",
         },
-        expectedField: "googleClientId",
+        expectedField: "googleClientSecret",
       },
       {
         label: "missing OIDC client id",
@@ -1997,7 +2245,7 @@ describe("settings save isolation (integration)", () => {
           oidcIssuer: "https://issuer.example.test/realms/main",
           oidcClientId: "oidc-client",
         },
-        expectedField: "oidcClientId",
+        expectedField: "oidcClientSecret",
       },
     ];
     for (const testCase of cases) {

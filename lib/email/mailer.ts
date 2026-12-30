@@ -71,6 +71,7 @@ export type SendEmailOptions = {
   updateLogId?: string;
   updateLogClaimedAt?: Date;
   dedupeKey?: string;
+  reserveDedupe?: boolean;
 };
 
 async function createNotificationLog(
@@ -206,7 +207,9 @@ export async function sendEmail(
         type: templateType.toUpperCase(),
         sentTo: to,
         subject: resolvedSubject,
-        status: "FAILED",
+        // Reserve scheduler dedupe sends before SMTP so a failed post-send
+        // status write cannot cause the same window to send again.
+        status: options?.reserveDedupe ? "SENT" : "FAILED",
         ...(options?.dedupeKey ? { dedupeKey: options.dedupeKey } : {}),
         sentBy: options?.sentById
           ? { connect: { id: options.sentById } }
@@ -310,7 +313,9 @@ export async function sendBoardPackEmail(
     type: "BOARD_PACK",
     sentTo: to,
     subject,
-    status: "FAILED",
+    // Reserve delivery before SMTP so board-pack dedupe does not depend on a
+    // post-send status update; failures below still flip the row to FAILED.
+    status: "SENT",
   });
   if (!notificationLogId) {
     return { ok: false, subject, notificationLogId: "" };
@@ -385,12 +390,30 @@ export async function sendTestEmail(
     namespace: "Email",
   }) as unknown as Translate;
   if (!settings.smtpHost) {
-    return { ok: false, message: translations("smtpNotConfigured") };
+    const message = translations("smtpNotConfigured");
+    if (updateLogId) {
+      await updateNotificationLogStatus(
+        updateLogId,
+        "FAILED",
+        message,
+        updateLogClaimedAt,
+      );
+    }
+    return { ok: false, message };
   }
 
   const transport = await getTransporter();
   if (!transport) {
-    return { ok: false, message: translations("transporterFailed") };
+    const message = translations("transporterFailed");
+    if (updateLogId) {
+      await updateNotificationLogStatus(
+        updateLogId,
+        "FAILED",
+        message,
+        updateLogClaimedAt,
+      );
+    }
+    return { ok: false, message };
   }
 
   const subject = translations("testSubject", { appName: organization.name });

@@ -76,7 +76,8 @@ naturally expires.
   “full access” means the creator’s current permission set. Keys can be
   restricted by IP allowlist (single IP or CIDR notation, IPv4 + IPv6).
 - Each key has an optional expiry date.
-- An in‑app toggle disables the entire API surface.
+- An in‑app toggle disables API-key authentication; authenticated
+  browser-session API calls remain available.
 - Request count per key is tracked and surfaced in Admin for
   operational monitoring.
 
@@ -110,7 +111,9 @@ secrets, and the portal token re-display copy) are encrypted with
 - Each encryption uses a random 12‑byte IV.
 - The auth tag is verified on decryption — tampered ciphertext is
   rejected.
-- Encrypted values are never returned to the client.
+- Stored secrets are never returned to the client after creation; a
+  Generic webhook signing secret is shown once at creation (or chosen
+  there), and API keys are shown once at creation.
 
 ### Rate limiting
 
@@ -119,8 +122,9 @@ An in‑memory fixed‑window rate limiter (`lib/rate-limit.ts`) protects:
 - Password reset requests
 - Vendor portal: page loads, autosave, file uploads, and submission
 - Trust center: public page loads and document downloads (per IP)
-- API key authentication (per IP and per key)
-- Cron endpoint (requires `CRON_SECRET` header)
+- API key authentication (per IP and per key prefix, with failed attempts
+  isolated in per-IP and per-IP+prefix buckets)
+- Cron endpoint (requires matching `X-Cron-Secret` header)
 
 The limiter is per‑process and correct for the single‑container Docker
 Compose deployment. If scaled horizontally, a shared store (Redis) is
@@ -159,7 +163,7 @@ keyed HMAC value bound to the token and password hash.
 
 ### Cron endpoint
 
-`GET /api/cron/run` requires the `CRON_SECRET` header. The secret is
+`GET /api/cron/run` requires the `X-Cron-Secret` header matching `CRON_SECRET`. The secret is
 compared in constant time. The application **refuses to boot in
 production without `CRON_SECRET`** (except during `next build`). The
 endpoint is intended for operators only — scheduled jobs run inside the

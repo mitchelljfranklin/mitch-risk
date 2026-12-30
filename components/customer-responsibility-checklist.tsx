@@ -11,6 +11,7 @@ import { FormField } from "@/components/ui/form-field";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionCard } from "@/components/section-card";
 import {
+  CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
   CUSTOMER_RESPONSIBILITY_STATUS_STYLES,
   type CustomerResponsibilityStatus,
 } from "@/lib/schemas/certification";
@@ -448,6 +449,7 @@ function ActionRow({
                   id={`responsibility-notes-${action.id}`}
                   name="notes"
                   defaultValue={action.notes ?? ""}
+                  maxLength={CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH}
                   dir="auto"
                   rows={3}
                   placeholder={translations("notesPlaceholder")}

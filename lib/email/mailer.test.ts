@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   sendMail: vi.fn().mockResolvedValue({}),
   fromAddress: "",
+  smtpHost: "smtp.test",
   smtpUser: "",
 }));
 
@@ -32,7 +33,7 @@ vi.mock("@/lib/env", () => ({
 
 vi.mock("@/lib/settings", () => ({
   getEmailSettings: vi.fn(async () => ({
-    smtpHost: "smtp.test",
+    smtpHost: mocks.smtpHost,
     smtpPort: 587,
     smtpUser: mocks.smtpUser,
     fromAddress: mocks.fromAddress,
@@ -56,6 +57,7 @@ describe("sendTestEmail", () => {
   beforeEach(() => {
     mocks.sendMail.mockClear();
     mocks.fromAddress = "";
+    mocks.smtpHost = "smtp.test";
     mocks.smtpUser = "";
     vi.mocked(prisma.notificationLog.create).mockReset();
     vi.mocked(prisma.notificationLog.create).mockResolvedValue({
@@ -148,6 +150,30 @@ describe("sendTestEmail", () => {
       }),
     });
     expect(prisma.notificationLog.update).not.toHaveBeenCalled();
+  });
+
+  it("updates the reused retry log when SMTP is not configured", async () => {
+    const claimedAt = new Date("2026-01-01T00:00:00.000Z");
+    mocks.smtpHost = "";
+    const result = await sendTestEmail(
+      "admin@example.test",
+      undefined,
+      "log-retry-precheck",
+      claimedAt,
+    );
+
+    expect(result.ok).toBe(false);
+    expect(prisma.notificationLog.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "log-retry-precheck",
+        status: "RETRYING",
+        sentAt: claimedAt,
+      },
+      data: expect.objectContaining({
+        status: "FAILED",
+        errorMessage: expect.any(String),
+      }),
+    });
   });
 
   it("does not send a board pack when its log cannot be created", async () => {

@@ -19,6 +19,10 @@ import {
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getAssignableUser } from "@/lib/db/users";
+import {
+  CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
+  customerResponsibilityNotesSchema,
+} from "@/lib/schemas/certification";
 import { getField } from "@/lib/utils";
 import { storage } from "@/lib/storage";
 import { toManagedStorageKey } from "@/lib/storage/keys";
@@ -85,7 +89,16 @@ export async function updateResponsibilityAction(
   }
 
   if (formData.has("notes")) {
-    data.notes = notes || null;
+    const parsedNotes = customerResponsibilityNotesSchema.safeParse(notes);
+    if (!parsedNotes.success) {
+      return {
+        ok: false,
+        message: translations("errors.notesTooLong", {
+          max: CUSTOMER_RESPONSIBILITY_NOTES_MAX_LENGTH,
+        }),
+      };
+    }
+    data.notes = parsedNotes.data || null;
   }
 
   const preparedAttachment = await prepareAttachmentUpload(formData);
@@ -121,8 +134,9 @@ export async function updateResponsibilityAction(
     }
   }
 
+  let updated = false;
   try {
-    await updateResponsibilityActionWithAttachment({
+    updated = await updateResponsibilityActionWithAttachment({
       actionId,
       vendorId: existing.vendorId,
       data: data as Parameters<
@@ -153,6 +167,16 @@ export async function updateResponsibilityAction(
       return { ok: false, message: translations("errors.uploadFailed") };
     }
     throw error;
+  }
+  if (!updated) {
+    if (attachment) {
+      try {
+        await storage.delete(attachment.storageKey);
+      } catch {
+        // storage cleanup failed - orphaned file will be swept by cron
+      }
+    }
+    return { ok: false, message: translations("errors.missingFields") };
   }
 
   const user = await getCurrentUser();

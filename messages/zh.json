@@ -605,7 +605,8 @@
         "noChanges": "没有提供任何更改。",
         "saved": "已保存。",
         "invalidAssignee": "所选用户不可用。",
-        "uploadFailed": "无法上传附件。请检查文件类型和大小。"
+        "uploadFailed": "无法上传附件。请检查文件类型和大小。",
+        "notesTooLong": "备注最多允许 {max} 个字符。"
       },
       "overviewTitle": "责任概览",
       "overviewSubtitle": "客户负责控制项的进度。",
@@ -970,7 +971,8 @@
       "passwordTooLong": "门户密码不得超过 72 字节。",
       "emailFailed": "无法发送电子邮件。请查看邮件跟踪。",
       "noAnsweredResponses": "没有可供定稿的已回答响应。请等待供应商提交回答或审核评估。",
-      "emailFailedRetry": "评估已退回给供应商，但部分澄清邮件未能发送。重试时只会重新发送给发送失败的收件人。"
+      "emailFailedRetry": "评估已退回给供应商，但部分澄清邮件未能发送。重试时只会重新发送给发送失败的收件人。",
+      "created": "评估已创建。"
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "模板：description 必须是字符串。",
         "conditionalLogicType": "{where}：conditionalLogic 必须是包含规则的有效对象。",
         "conditionalLogicReference": "{where}：conditionalLogic 引用了未知的问题 ID“{id}”。",
-        "conditionalLogicCycle": "{where}：条件逻辑不能引用自身或形成循环。"
-      }
+        "conditionalLogicCycle": "{where}：条件逻辑不能引用自身或形成循环。",
+        "tooLong": "{where}：{field} 超过允许的最大值（{max}）。"
+      },
+      "importAnother": "导入另一个文件"
     },
     "preview": {
       "notFound": "找不到模板",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "问题文字为必填项",
       "optionsRequired": "选择题至少需要一个选项。",
       "conditionalTooLarge": "条件逻辑负载太大。",
-      "conditionalInvalid": "无效的条件逻辑。"
+      "conditionalInvalid": "无效的条件逻辑。",
+      "nameTooLong": "模板名称最多 200 个字符"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "只能重试失败的电子邮件。",
         "resetSingleUse": "重置链接是一次性的，不能重新发送。要求用户请求新的重置。",
         "resendFailed": "重新发送电子邮件失败。检查跟踪选项卡了解详细信息。",
-        "retentionInvalid": "电子邮件日志保留必须为 0 或正数。",
+        "retentionInvalid": "电子邮件日志保留期限必须在 0 到 3650 天之间。",
         "retentionSaved": "已保存电子邮件日志保留。",
         "boardPackAutoRetry": "投资组合董事会报告的发送由调度程序自动重试，无法在此重新发送。",
         "retryInProgress": "此邮件已在重试发送中。请等待当前尝试完成。"
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "已保存上传限制。",
       "errors": {
         "invalidInput": "输入无效。",
-        "maxUploadInvalid": "最大上传大小必须至少为 1 MB。"
+        "maxUploadInvalid": "最大上传大小必须至少为 1 MB。",
+        "extensionsRequired": "请至少选择一个文件扩展名。"
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "无法创建用户。请再试一次。",
         "forbidden": "您无权更改此用户。",
         "lastAdmin": "必须至少保留一位活动管理员。",
-        "userNotFound": "未找到用户。"
+        "userNotFound": "未找到用户。",
+        "nameTooLong": "姓名最多 200 个字符。"
       },
       "user": "用户",
       "status": "状态",
@@ -2361,7 +2368,7 @@
       "success": "审计保留已保存。",
       "clarificationRequested": "要求澄清",
       "errors": {
-        "retentionInvalid": "审核保留必须为 0 或正数。",
+        "retentionInvalid": "审计日志保留期限必须在 0 到 3650 天之间。",
         "invalidInput": "输入无效。"
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "正常",
       "needsAttention": "需要关注",
       "jobFailuresTitle": "计划任务失败（{count}）",
-      "schedulerKpiFailures": "上次运行有任务失败"
+      "schedulerKpiFailures": "上次运行有任务失败",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "逾期评估 Webhook",
+        "reminders": "提醒",
+        "escalations": "升级",
+        "expiryNotices": "到期通知",
+        "pendingScoringRescore": "待处理的重新评分",
+        "boardPack": "董事会报告包",
+        "recurringAssessments": "定期评估",
+        "auditLogPruning": "审计日志清理",
+        "emailLogPruning": "邮件日志清理",
+        "webhookTriggerPruning": "Webhook 触发器清理",
+        "orphanFileSweep": "孤立文件清理",
+        "updateCheck": "更新检查"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "{count} 个逾期 Webhook 发送失败: {detail}",
+        "certificationWebhookDispatchFailed": "{count} 个认证 Webhook 发送失败: {detail}",
+        "reminderFailed": "{count} 封提醒邮件发送失败",
+        "escalationFailed": "{count} 封升级邮件发送失败",
+        "expiryNoticeFailed": "{count} 封到期通知邮件发送失败",
+        "boardPackFailed": "{count} 封董事会报告包邮件发送失败",
+        "recurringAssessmentFailed": "{count} 个定期评估失败: {detail}",
+        "orphanFileDeleteFailed": "{count} 个孤立文件无法删除: {detail}",
+        "unexpectedFailure": "意外错误: {detail}",
+        "webhookTransportFailed": "Webhook 传输失败 ({reason})",
+        "webhookTargetRejected": "Webhook 目标被拒绝 ({code})",
+        "webhookDeliveryHttpStatus": "Webhook 投递返回 HTTP {status}",
+        "webhookSecretUnreadable": "无法解密 Webhook 签名密钥",
+        "webhookDeliveriesFailed": "{count} 次 Webhook 投递失败: {detail}",
+        "recurringCreationFailed": "为 {id} 创建失败: {detail}",
+        "recurringInviteFailed": "评估 {id} 的邀请邮件发送失败"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "新密码必须至少有 12 个字符。",
       "passwordMismatch": "密码不匹配。",
       "invalidInput": "输入无效。",
-      "success": "个人资料已更新。"
-    }
+      "success": "个人资料已更新。",
+      "nameTooLong": "姓名最多 200 个字符。"
+    },
+    "linkedDescription": "您可以使用单点登录或本地邮箱和密码登录。姓名、邮箱和密码可在此管理。"
   },
   "TrustCenterManager": {
     "metaTitle": "信托中心",
@@ -2830,7 +2871,9 @@
       "fileType": "不接受此文件类型。",
       "imageFetchFailed": "无法获取图像 URL。",
       "imageContent": "图像 URL 必须返回 PNG、JPG、GIF 或 WebP 内容。",
-      "invalidDate": "请输入有效的日期。"
+      "invalidDate": "请输入有效的日期。",
+      "titleTooLong": "标题过长。",
+      "nameTooLong": "名称过长。"
     },
     "disabled": "已禁用",
     "tabContent": "内容",

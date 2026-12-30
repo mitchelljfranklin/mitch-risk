@@ -88,6 +88,16 @@ describe("pending scoring rescore recovery (integration)", () => {
           completedAt: new Date("2026-01-02T00:00:00.000Z"),
         },
       });
+      await prisma.assessment.create({
+        data: {
+          vendorId: vendor.id,
+          title: `${PREFIX} Untouched Assessment`,
+          status: "COMPLETED",
+          score: 0.75,
+          submittedAt: new Date("2026-01-03T00:00:00.000Z"),
+          completedAt: new Date("2026-01-03T00:00:00.000Z"),
+        },
+      });
       const visibleQuestion = await prisma.assessmentQuestion.create({
         data: {
           assessmentId: assessment.id,
@@ -182,9 +192,9 @@ describe("pending scoring rescore recovery (integration)", () => {
       expect(result).toEqual({
         status: "retried",
         rescoredAssessments: 1,
-        pending: false,
+        pending: true,
       });
-      expect(await getScoringRescorePending()).toBe(false);
+      expect(await getScoringRescorePending()).toBe(true);
       const rescoredAssessment = await prisma.assessment.findUniqueOrThrow({
         where: { id: assessment.id },
         select: { score: true },

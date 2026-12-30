@@ -214,7 +214,7 @@ describe("scoring and findings (integration)", () => {
         assessmentIds: [assessment.id],
         requireCurrentWeights: false,
       });
-      expect(rescored).toBe(1);
+      expect(rescored.scoredCount).toBe(1);
       const after = await prisma.assessment.findUniqueOrThrow({
         where: { id: assessment.id },
         select: { score: true, updatedAt: true },
@@ -236,7 +236,8 @@ describe("scoring and findings (integration)", () => {
       const staleRescore = await rescoreScoredAssessments(rescoreWeights, {
         assessmentIds: [assessment.id],
       });
-      expect(staleRescore).toBe(0);
+      expect(staleRescore.scoredCount).toBe(0);
+      expect(staleRescore.completed).toBe(false);
       const afterStale = await prisma.assessment.findUniqueOrThrow({
         where: { id: assessment.id },
         select: { score: true },

@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Save } from "lucide-react";
+import { Save, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,6 @@ import {
 } from "@/lib/schemas/certification";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
-import { Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -50,6 +48,7 @@ export type CertificationView = {
   issuedDate: string;
   expiresDate: string;
   notes: string;
+  frameworkName: string;
 };
 
 type EditorTarget = CertificationView | "new";
@@ -78,9 +77,17 @@ function CertificationEditor({
     initialState,
   );
   const handleSubmit = usePreservedFormSubmit(formAction);
-  const [complianceActionsEnabled, setComplianceActionsEnabled] =
-    useState(false);
-  const [selectedFramework, setSelectedFramework] = useState("");
+  const initialFrameworkName = certification?.frameworkName ?? "";
+  const [complianceActionsEnabled, setComplianceActionsEnabled] = useState(
+    Boolean(initialFrameworkName),
+  );
+  const [selectedFramework, setSelectedFramework] =
+    useState(initialFrameworkName);
+  const frameworkChoices =
+    initialFrameworkName &&
+    !frameworkOptions.some((option) => option.name === initialFrameworkName)
+      ? [{ name: initialFrameworkName }, ...frameworkOptions]
+      : frameworkOptions;
   useActionFeedback(state);
 
   useEffect(() => {
@@ -196,7 +203,7 @@ function CertificationEditor({
                   <SelectValue placeholder={translations("selectFramework")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {frameworkOptions.map((option) => (
+                  {frameworkChoices.map((option) => (
                     <SelectItem key={option.name} value={option.name}>
                       {option.name}
                     </SelectItem>

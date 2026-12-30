@@ -40,18 +40,18 @@ export async function retryPendingScoringRescore(
     };
   }
   try {
-    const rescoredAssessments =
+    const result =
       Object.keys(rescoreOptions).length > 0
         ? await rescoreScoredAssessments(riskWeights, rescoreOptions)
         : await rescoreScoredAssessments(riskWeights);
     if (aborted) {
       return { status: "aborted" };
     }
-    await completeScoringRescore(riskWeights, true);
+    await completeScoringRescore(riskWeights, result.completed === true);
     const stillPending = await getScoringRescorePending();
     return {
       status: "retried",
-      rescoredAssessments,
+      rescoredAssessments: result.scoredCount,
       pending: stillPending,
     };
   } catch (error: unknown) {

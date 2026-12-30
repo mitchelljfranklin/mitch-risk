@@ -28,6 +28,7 @@ When a reviewer sends an assessment back:
 - The portal reopens for the vendor and the link expires in 30 days
 - The vendor can edit their responses and resubmit
 - The reviewer's message is included in the email, and clarification notes are visible to the vendor
+- If a clarification email fails to send, only failed recipients are retried. The send-back action remains available on the assessment after a reload and can also be retried from **Admin → Email tracking**
 - This loop can repeat as needed until the reviewer approves
 
 ### Finalizing

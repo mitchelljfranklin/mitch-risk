@@ -461,6 +461,15 @@ export function computeVisibleQuestionIds(
   );
 }
 
+export function portalEvidenceAnswer(
+  fileNames: string[],
+): Pick<PortalAnswerValue, "value" | "isNotApplicable"> {
+  return {
+    value: fileNames.length > 0 ? fileNames : null,
+    isNotApplicable: false,
+  };
+}
+
 export function hasAnswer(answer: PortalAnswerValue | undefined): boolean {
   if (!answer) {
     return false;

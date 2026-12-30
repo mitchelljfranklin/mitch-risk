@@ -173,7 +173,8 @@ export async function reviewAction(
 }
 
 export type SendBackState =
-  { ok: boolean; message?: string; warning?: boolean } | undefined;
+  | { ok: boolean; message?: string; warning?: boolean; refresh?: boolean }
+  | undefined;
 
 export async function sendBackToVendorAction(
   _previousState: SendBackState,
@@ -222,7 +223,11 @@ export async function sendBackToVendorAction(
             : "",
           message: message || sendBackTranslations("emailFallback"),
         },
-        { assessmentId, sentById: user?.id },
+        {
+          assessmentId,
+          sentById: user?.id,
+          dedupeKey: claim.cycleKey,
+        },
       );
       sent = result.ok;
     } catch (error: unknown) {
@@ -242,7 +247,11 @@ export async function sendBackToVendorAction(
     }
   }
   if (!allEmailsSent) {
-    return { ok: false, message: translations("emailFailedRetry") };
+    return {
+      ok: false,
+      message: translations("emailFailedRetry"),
+      refresh: true,
+    };
   }
   return { ok: true };
 }

@@ -76,6 +76,13 @@ describe("text contrast class guards", () => {
     expect(findLowOpacityFiles()).toEqual([]);
   });
 
+  it("reduces solid destructive fills in dark mode for white text", () => {
+    const stepper = readFileSync("components/ui/stepper.tsx", "utf8");
+    expect(stepper).toContain(
+      "dark:group-data-[state=error]:bg-destructive/60",
+    );
+  });
+
   it("treats single-digit, numeric, and arbitrary low opacities as failures", () => {
     expect(opacityPercentage("5")).toBe(5);
     expect(opacityPercentage("50")).toBe(50);

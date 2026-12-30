@@ -17,7 +17,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html>
+    <html lang="en" dir="ltr">
       <body className="min-h-svh antialiased">
         <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
           <h1 className="text-2xl font-semibold tracking-tight">

@@ -38,7 +38,10 @@ vi.mock("@/lib/audit-best-effort", () => ({
 }));
 
 import { sendBackToVendorAction } from "@/lib/actions/collaboration";
-import { claimSendBackToVendor } from "@/lib/db/collaboration";
+import {
+  claimSendBackToVendor,
+  hasRetryableClarificationEmails,
+} from "@/lib/db/collaboration";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { prisma } from "@/lib/prisma";
 import { COMMENT_MAX_LENGTH } from "@/lib/portal";
@@ -159,13 +162,21 @@ describe("sendBackToVendorAction (integration)", () => {
         dueDate: "2030-01-15",
         message: "Explain the gap",
       },
-      { assessmentId: assessment.id, sentById: ACTOR_ID },
+      {
+        assessmentId: assessment.id,
+        sentById: ACTOR_ID,
+        dedupeKey: expect.any(String),
+      },
     );
     expect(mocks.sendEmail).toHaveBeenCalledWith(
       "second@example.test",
       "clarification",
       expect.objectContaining({ message: "Explain the gap" }),
-      { assessmentId: assessment.id, sentById: ACTOR_ID },
+      {
+        assessmentId: assessment.id,
+        sentById: ACTOR_ID,
+        dedupeKey: expect.any(String),
+      },
     );
     const updated = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
@@ -198,7 +209,11 @@ describe("sendBackToVendorAction (integration)", () => {
       VENDOR_EMAIL,
       "clarification",
       expect.objectContaining({ message: "emailFallback" }),
-      { assessmentId: assessment.id, sentById: ACTOR_ID },
+      {
+        assessmentId: assessment.id,
+        sentById: ACTOR_ID,
+        dedupeKey: expect.any(String),
+      },
     );
   });
 
@@ -265,12 +280,14 @@ describe("sendBackToVendorAction (integration)", () => {
     expect(firstResult).toEqual({
       ok: false,
       message: "emailFailedRetry",
+      refresh: true,
     });
     const assessmentAfterFailure = await prisma.assessment.findUniqueOrThrow({
       where: { id: assessment.id },
       select: { status: true },
     });
     expect(assessmentAfterFailure.status).toBe("IN_PROGRESS");
+    expect(await hasRetryableClarificationEmails(assessment.id)).toBe(true);
     expect(
       (await dedupeRowsFor(assessment.id)).map((row) => [
         row.sentTo,
@@ -294,12 +311,17 @@ describe("sendBackToVendorAction (integration)", () => {
     );
 
     expect(retryResult).toEqual({ ok: true });
+    expect(await hasRetryableClarificationEmails(assessment.id)).toBe(false);
     expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
     expect(mocks.sendEmail).toHaveBeenCalledWith(
       "failed@example.test",
       "clarification",
       expect.objectContaining({ message: "Retry pass" }),
-      { assessmentId: assessment.id, sentById: ACTOR_ID },
+      {
+        assessmentId: assessment.id,
+        sentById: ACTOR_ID,
+        dedupeKey: expect.any(String),
+      },
     );
     expect(
       (await dedupeRowsFor(assessment.id)).map((row) => [
@@ -329,6 +351,7 @@ describe("sendBackToVendorAction (integration)", () => {
       expect(result).toEqual({
         ok: false,
         message: "emailFailedRetry",
+        refresh: true,
       });
       expect(consoleError).toHaveBeenCalledWith(
         "Failed to send clarification email:",
@@ -422,6 +445,46 @@ describe("sendBackToVendorAction (integration)", () => {
       ).status,
     ).toBe("SUBMITTED");
     expect(await dedupeRowsFor(normal.assessment.id)).toHaveLength(0);
+  });
+
+  it("only reports retryable clarification rows for the current send-back cycle", async () => {
+    const { assessment } = await createSubmittedAssessment({
+      portalRecipients: ["current-cycle@example.test"],
+    });
+    const currentCycle = (
+      assessment.submittedAt ?? assessment.createdAt
+    ).toISOString();
+    await prisma.notificationDedupe.createMany({
+      data: [
+        {
+          assessmentId: assessment.id,
+          type: "CLARIFICATION",
+          sentTo: "old-cycle@example.test",
+          dedupeKey: "older-cycle",
+          status: "FAILED",
+        },
+        {
+          assessmentId: assessment.id,
+          type: "CLARIFICATION",
+          sentTo: "old-pending@example.test",
+          dedupeKey: "older-pending-cycle",
+          status: "PENDING",
+          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+        },
+      ],
+    });
+    expect(await hasRetryableClarificationEmails(assessment.id)).toBe(false);
+
+    await prisma.notificationDedupe.create({
+      data: {
+        assessmentId: assessment.id,
+        type: "CLARIFICATION",
+        sentTo: "current-cycle@example.test",
+        dedupeKey: currentCycle,
+        status: "FAILED",
+      },
+    });
+    expect(await hasRetryableClarificationEmails(assessment.id)).toBe(true);
   });
 
   it("requires review permission", async () => {

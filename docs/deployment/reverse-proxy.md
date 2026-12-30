@@ -101,9 +101,9 @@ server {
     ssl_certificate     /etc/ssl/certs/risk.example.com.pem;
     ssl_certificate_key /etc/ssl/private/risk.example.com.key;
 
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Host $http_host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
     # Portal evidence uploads: maxUploadMb (default 20 MB, hard max 100 MB)

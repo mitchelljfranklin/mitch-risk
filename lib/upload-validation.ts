@@ -93,15 +93,65 @@ function compareMagic(
   return signature.every((byte, index) => buffer[offset + index] === byte);
 }
 
+const UTF16_TEXT_DECODERS = [
+  { bom: [0xff, 0xfe] as const, encoding: "utf-16le" as const },
+  { bom: [0xfe, 0xff] as const, encoding: "utf-16be" as const },
+];
+
+function tryDecodeText(
+  buffer: Buffer,
+  encoding: "utf-8" | "utf-16le" | "utf-16be" | "windows-1252",
+): string | null {
+  try {
+    return new TextDecoder(encoding, { fatal: true }).decode(buffer);
+  } catch (error: unknown) {
+    if (error instanceof TypeError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+function isSafeDecodedText(text: string): boolean {
+  if (text.length === 0) return false;
+  for (const character of text) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    const isAllowedWhitespace =
+      codePoint === 0x09 ||
+      codePoint === 0x0a ||
+      codePoint === 0x0c ||
+      codePoint === 0x0d;
+    if (isAllowedWhitespace) {
+      continue;
+    }
+    const isControlCharacter =
+      codePoint < 0x20 || (codePoint >= 0x7f && codePoint <= 0x9f);
+    if (isControlCharacter || codePoint === 0xfffd) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function isPlainTextBuffer(buffer: Buffer): boolean {
   if (buffer.length === 0) return false;
-  let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return false;
+
+  if (buffer.length >= 2) {
+    for (const candidate of UTF16_TEXT_DECODERS) {
+      if (buffer[0] === candidate.bom[0] && buffer[1] === candidate.bom[1]) {
+        const decoded = tryDecodeText(buffer.subarray(2), candidate.encoding);
+        return decoded !== null && isSafeDecodedText(decoded);
+      }
+    }
   }
-  return !text.includes("\u0000");
+
+  const utf8 = tryDecodeText(buffer, "utf-8");
+  if (utf8 !== null) {
+    return isSafeDecodedText(utf8);
+  }
+
+  const windows1252 = tryDecodeText(buffer, "windows-1252");
+  return windows1252 !== null && isSafeDecodedText(windows1252);
 }
 
 export function validateMagicBytes(extension: string, buffer: Buffer): boolean {

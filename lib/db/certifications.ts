@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { type CertificationInput } from "@/lib/schemas/certification";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
 import { getLatestFrameworkWithSharedControls } from "@/lib/db/frameworks";
+import { lockFrameworkName } from "@/lib/db/shared-responsibility";
 import { lockVendorRow } from "@/lib/db/vendors";
 
 function toData(input: CertificationInput, frameworkName?: string | null) {
@@ -97,11 +98,14 @@ export async function saveCertificationWithAttachment(params: {
   removedAttachmentKeys: string[];
   frameworkName: string | null;
 }> {
+  const requestedFrameworkName = params.frameworkName?.trim() || null;
   return prisma.$transaction(async (tx) => {
+    if (requestedFrameworkName) {
+      await lockFrameworkName(tx, requestedFrameworkName);
+    }
     if (!(await lockVendorRow(tx, params.vendorId))) {
       throw new Error("Vendor not found");
     }
-    const requestedFrameworkName = params.frameworkName?.trim() || null;
     const selectedFramework = requestedFrameworkName
       ? await getLatestFrameworkWithSharedControls(requestedFrameworkName, tx)
       : null;
@@ -196,6 +200,9 @@ export async function createCertificationWithAttachmentAndLock(params: {
   };
 }) {
   return prisma.$transaction(async (tx) => {
+    if (params.data.frameworkName?.trim()) {
+      await lockFrameworkName(tx, params.data.frameworkName);
+    }
     if (!(await lockVendorRow(tx, params.vendorId))) {
       throw new Error("Vendor not found");
     }
@@ -289,8 +296,9 @@ export function getAttachment(id: string) {
   return prisma.attachment.findUnique({ where: { id } });
 }
 
-export function deleteAttachment(id: string) {
-  return prisma.attachment.delete({ where: { id } });
+export async function deleteAttachment(id: string): Promise<boolean> {
+  const result = await prisma.attachment.deleteMany({ where: { id } });
+  return result.count > 0;
 }
 
 export function listAttachments(entityType: string, entityId: string) {

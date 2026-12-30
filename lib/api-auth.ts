@@ -79,7 +79,13 @@ async function isApiEnabled(): Promise<boolean> {
 }
 
 function getPrecheckDefaultRateLimitPerMin(): number {
-  return cachedDefaultRateLimit?.value ?? DEFAULT_API_RATE_LIMIT_PER_MIN;
+  if (cachedDefaultRateLimit) {
+    if (Date.now() < cachedDefaultRateLimit.expiresAt) {
+      return cachedDefaultRateLimit.value;
+    }
+    cachedDefaultRateLimit = null;
+  }
+  return DEFAULT_API_RATE_LIMIT_PER_MIN;
 }
 
 async function getDefaultRateLimitPerMin(): Promise<number> {

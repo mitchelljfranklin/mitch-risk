@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 
 import { afterAll, describe, expect, it } from "vitest";
 
+import { Prisma } from "../prisma/generated/prisma/client";
 import { getRoleByName } from "@/lib/db/roles";
 import { PERMISSIONS, SYSTEM_ROLE_NAMES } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -212,6 +213,94 @@ describe("seed remediation (integration)", () => {
         where: { key: "assessments.defaultDueInDays" },
         data: { value: editedSetting.value as never },
       });
+    }
+  }, 120_000);
+
+  it("repairs starter duplicates and missing questions while preserving unexpected ones", async () => {
+    const starter = starterTemplateDefinitions.find(
+      (definition) => definition.id === "starter-nist-csf",
+    );
+    if (!starter) throw new Error("NIST starter definition missing");
+    const existingQuestions = await prisma.question.findMany({
+      where: { section: { templateId: starter.id } },
+      orderBy: [{ order: "asc" }, { id: "asc" }],
+      include: { controls: true },
+      take: 2,
+    });
+    const [first, second] = existingQuestions;
+    if (!first || !second || first.controls.length !== 1) {
+      throw new Error("NIST starter questions are not in canonical state");
+    }
+    const duplicate = await prisma.question.create({
+      data: {
+        sectionId: first.sectionId,
+        text: first.text,
+        helpText: first.helpText,
+        type: first.type,
+        riskWeight: first.riskWeight,
+        required: first.required,
+        options:
+          first.options === null
+            ? undefined
+            : (first.options as Prisma.InputJsonValue),
+        expectedAnswer:
+          first.expectedAnswer === null
+            ? undefined
+            : (first.expectedAnswer as Prisma.InputJsonValue),
+        conditionalLogic:
+          first.conditionalLogic === null
+            ? undefined
+            : (first.conditionalLogic as Prisma.InputJsonValue),
+        order: 999,
+        controls: { create: [{ controlId: first.controls[0]!.controlId }] },
+      },
+      select: { id: true },
+    });
+    const unexpected = await prisma.question.create({
+      data: {
+        sectionId: first.sectionId,
+        text: `Unexpected starter question ${Date.now()}`,
+        type: "FREE_TEXT",
+        riskWeight: "LOW",
+        required: false,
+        order: 998,
+      },
+      select: { id: true },
+    });
+
+    try {
+      await prisma.question.delete({ where: { id: second.id } });
+
+      runSeed();
+
+      const questions = await prisma.question.findMany({
+        where: { section: { templateId: starter.id } },
+        include: { controls: true },
+      });
+      expect(questions).toHaveLength(starter.questions.length + 1);
+      expect(questions.some((question) => question.id === duplicate.id)).toBe(
+        false,
+      );
+      expect(questions.some((question) => question.id === first.id)).toBe(true);
+      expect(questions.some((question) => question.id === unexpected.id)).toBe(
+        true,
+      );
+      const expectedQuestions = questions.filter(
+        (question) => question.id !== unexpected.id,
+      );
+      const expectedKeys = expectedQuestions.map(
+        (question) =>
+          `${question.text}\u0000${question.controls
+            .map((control) => control.controlId)
+            .sort()
+            .join(",")}`,
+      );
+      expect(new Set(expectedKeys).size).toBe(starter.questions.length);
+    } finally {
+      await prisma.question.deleteMany({
+        where: { id: { in: [duplicate.id, unexpected.id] } },
+      });
+      runSeed();
     }
   }, 120_000);
 

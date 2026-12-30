@@ -57,7 +57,10 @@ function formDataWith(fields: Record<string, string>): FormData {
 }
 
 beforeAll(async () => {
-  authState.actor.permissions = [PERMISSIONS.TEMPLATES_EDIT];
+  authState.actor.permissions = [
+    PERMISSIONS.TEMPLATES_VIEW,
+    PERMISSIONS.TEMPLATES_EDIT,
+  ];
 
   const templateA = await createTemplate({
     name: `${PREFIX} A`,

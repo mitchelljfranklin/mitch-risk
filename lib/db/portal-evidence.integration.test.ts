@@ -366,6 +366,51 @@ describe("portal evidence mutations", () => {
     expect(result).toEqual({ ok: false, reason: "notFound" });
   });
 
+  it("rejects evidence uploads to conditionally hidden file questions", async () => {
+    const fixture = await createFixture();
+    const controller = await prisma.assessmentQuestion.create({
+      data: {
+        assessmentId: fixture.assessment.id,
+        sectionTitle: "General",
+        text: "Do you store customer data?",
+        type: "YES_NO",
+        riskWeight: "MEDIUM",
+        required: true,
+        order: 1,
+      },
+    });
+    await prisma.assessmentQuestion.update({
+      where: { id: fixture.question.id },
+      data: {
+        conditionalLogic: {
+          match: "all",
+          rules: [
+            { questionId: controller.id, operator: "equals", value: "YES" },
+          ],
+        },
+      },
+    });
+
+    const hidden = await append(fixture, "hidden-policy.pdf");
+    expect(hidden).toEqual({ ok: false, reason: "notFound" });
+    expect(
+      await prisma.evidence.count({
+        where: { assessmentQuestionId: fixture.question.id },
+      }),
+    ).toBe(0);
+
+    await prisma.response.create({
+      data: {
+        assessmentId: fixture.assessment.id,
+        assessmentQuestionId: controller.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    const visible = await append(fixture, "visible-policy.pdf");
+    expect(visible.ok).toBe(true);
+  });
+
   it("rejects forged file-upload answers without stored evidence", async () => {
     const fixture = await createFixture();
     const saved = await saveResponsesForInternalUse(fixture.token, [

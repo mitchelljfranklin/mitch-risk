@@ -192,6 +192,46 @@ test("a template editor without create cannot start a new version", async ({
   }
 });
 
+test("a template editor without templates:view cannot open question edit routes", async ({
+  browser,
+}) => {
+  const template = await createTemplate({
+    name: `${TEMPLATE_PREFIX} No View ${uniqueSuffix()}`,
+    description: "",
+  });
+  const section = await addSection(template.id, "General");
+  const question = await addQuestion(section.id, {
+    text: "Guarded question?",
+    helpText: "",
+    type: "YES_NO",
+    riskWeight: "LOW",
+    required: true,
+    options: [],
+    expectedAnswer: "YES",
+    conditionalLogic: { match: "all", rules: [] },
+    controlIds: [],
+  });
+  const actor = await createActor([
+    PERMISSIONS.TEMPLATES_EDIT,
+    PERMISSIONS.PROFILE_VIEW,
+  ]);
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  try {
+    await signIn(page, actor.email, "**/profile");
+    await page.goto(`/templates/${template.id}/questions/${question.id}/edit`);
+    await expect(page).toHaveURL(/\/profile$/);
+    await page.goto(
+      `/templates/${template.id}/sections/${section.id}/questions/new`,
+    );
+    await expect(page).toHaveURL(/\/profile$/);
+  } finally {
+    await context.close();
+    await removeActor(actor);
+    await prisma.template.deleteMany({ where: { id: template.id } });
+  }
+});
+
 test("an assessments-only role cannot see responsibility data", async ({
   browser,
 }) => {

@@ -16,8 +16,11 @@ const DUMMY_PASSWORD_HASH =
 async function lockUserRow(
   tx: Prisma.TransactionClient,
   userId: string,
-): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM "users" WHERE id = ${userId} FOR UPDATE`;
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "users" WHERE id = ${userId} FOR UPDATE
+  `;
+  return rows.length > 0;
 }
 
 export async function lockUserEmail(
@@ -475,7 +478,7 @@ export async function updateUserProfileDetails(params: {
   name?: string;
   email?: string;
   newPassword?: string;
-}): Promise<void> {
+}): Promise<boolean> {
   const updates: Prisma.UserUpdateInput = {};
   if (params.name !== undefined) updates.name = params.name;
   if (params.email !== undefined) updates.email = params.email;
@@ -485,27 +488,32 @@ export async function updateUserProfileDetails(params: {
       : undefined;
 
   if (!newPassword) {
-    if (Object.keys(updates).length > 0) {
-      await prisma.$transaction(async (tx) => {
-        if (params.email !== undefined) {
-          await lockUserEmail(tx, params.email);
-        }
-        await lockUserRow(tx, params.userId);
-        await tx.user.update({
-          where: { id: params.userId },
-          data: updates,
-        });
-      });
+    if (Object.keys(updates).length === 0) {
+      return true;
     }
-    return;
+    return prisma.$transaction(async (tx) => {
+      if (params.email !== undefined) {
+        await lockUserEmail(tx, params.email);
+      }
+      if (!(await lockUserRow(tx, params.userId))) {
+        return false;
+      }
+      await tx.user.update({
+        where: { id: params.userId },
+        data: updates,
+      });
+      return true;
+    });
   }
 
   const passwordHash = await bcrypt.hash(newPassword, PASSWORD_SALT_ROUNDS);
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     if (params.email !== undefined) {
       await lockUserEmail(tx, params.email);
     }
-    await lockUserRow(tx, params.userId);
+    if (!(await lockUserRow(tx, params.userId))) {
+      return false;
+    }
     await tx.passwordResetToken.updateMany({
       where: { userId: params.userId, used: false },
       data: { used: true },
@@ -518,6 +526,7 @@ export async function updateUserProfileDetails(params: {
         sessionVersion: { increment: 1 },
       },
     });
+    return true;
   });
 }
 
@@ -525,19 +534,28 @@ export function findUserByEmail(email: string): Promise<User | null> {
   return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
 }
 
-export async function getUserPasswordHash(id: string): Promise<string | null> {
+export async function getUserPasswordHash(
+  id: string,
+): Promise<string | undefined> {
   const user = await prisma.user.findUnique({
     where: { id },
     select: { passwordHash: true },
   });
-  return user?.passwordHash ?? null;
+  if (!user) {
+    return undefined;
+  }
+  return user.passwordHash ?? "";
 }
 
-export function updateUserDisplayName(id: string, name: string) {
-  return prisma.user.update({
+export async function updateUserDisplayName(
+  id: string,
+  name: string,
+): Promise<boolean> {
+  const result = await prisma.user.updateMany({
     where: { id },
     data: { name },
   });
+  return result.count > 0;
 }
 
 export function getUserSessionState(id: string) {

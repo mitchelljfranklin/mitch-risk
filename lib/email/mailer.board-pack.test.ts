@@ -73,7 +73,7 @@ describe("sendBoardPackEmail", () => {
     const logEntry = mocks.notificationLogCreate.mock.calls[0]?.[0]?.data;
     expect(logEntry.type).toBe("BOARD_PACK");
     expect(logEntry.sentTo).toBe("board@example.test");
-    expect(logEntry.status).toBe("FAILED");
+    expect(logEntry.status).toBe("SENT");
     const sent = mocks.sendMail.mock.calls[0]?.[0];
     expect(sent.to).toBe("board@example.test");
     expect(sent.attachments?.[0]?.content).toBe(pdf);

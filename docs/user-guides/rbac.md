@@ -13,7 +13,7 @@ Mitch‑Risk uses **permission-based** access control, not "is authenticated" ga
 | `vendors:edit` | Edit vendor profiles, certifications, and attachments |
 | `vendors:delete` | Delete vendors (cascades to assessments and files) |
 
-Assessment-derived data on vendor detail and vendor framework views (scores, compliance summaries, framework heatmap, trends, assessment history and findings) requires `assessments:view` in addition to `vendors:view`. Roles with `vendors:view` only see the vendor profile, certifications, customer responsibilities, and their own compliance card.
+Assessment-derived data on vendor detail and vendor framework views (scores, compliance summaries, framework heatmap, trends, assessment history and findings) requires `assessments:view` in addition to `vendors:view`. Roles with `vendors:view` only see the vendor profile, certifications, customer responsibilities, and their own compliance card. In the REST API, `GET /api/v1/dashboard` follows the documented dashboard contract: vendor-level score metrics require `vendors:view`, while finding and assessment-detail metrics require `assessments:view`.
 
 ### Assessments (5)
 
@@ -25,6 +25,8 @@ Assessment-derived data on vendor detail and vendor framework views (scores, com
 | `assessments:review` | Review responses, approve/clarify, finalize assessments |
 | `assessments:delete` | Delete assessments (cascades to files) |
 
+Creating an assessment also requires `vendors:view`. Users without `assessments:view` can still create assessments, but the form confirms creation in place instead of navigating to the detail view.
+
 Finding cards in the risk register display the vendor name as part of assessment-derived finding context. The findings API and risk-register report honour a `vendorId` filter with `assessments:view`. In the internal UI, vendor links, the vendor filter dropdown, vendor catalogues and the responsibility view still require `vendors:view`; without it the vendor name renders as plain text and the vendor filter is hidden.
 
 ### Templates (4)
@@ -35,6 +37,8 @@ Finding cards in the risk register display the vendor name as part of assessment
 | `templates:create` | Create new templates, duplicate templates, and create new versions |
 | `templates:edit` | Edit templates and publish/unpublish them |
 | `templates:delete` | Delete templates |
+
+Question create/edit, duplicate, new version, and delete actions also require `templates:view` because they navigate back to template pages. Users with `templates:create` but not `templates:view` can still create and import templates, with in-page confirmation instead of navigation.
 
 ### Frameworks (3)
 

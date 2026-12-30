@@ -5,7 +5,7 @@ import { Client } from "pg";
 import { describe, expect, it } from "vitest";
 
 const migrationSql = readFileSync(
-  "prisma/migrations/20261229003000_unique_null_cert_responsibility_actions/migration.sql",
+  "prisma/migrations/20261230080000_preserve_duplicate_null_cert_responsibility_actions/migration.sql",
   "utf8",
 );
 
@@ -175,6 +175,12 @@ describe("null-certification responsibility action dedupe migration", () => {
         { id: "att-other-type", entityId: "middle-progress" },
         { id: "att-survivor", entityId: "latest-completed" },
       ]);
+
+      await client.query("BEGIN");
+      migrationTransactionOpen = true;
+      await client.query(migrationSql);
+      await client.query("COMMIT");
+      migrationTransactionOpen = false;
 
       await expect(
         client.query(

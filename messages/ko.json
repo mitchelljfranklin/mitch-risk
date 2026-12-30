@@ -605,7 +605,8 @@
         "noChanges": "제공된 변경사항이 없습니다.",
         "saved": "저장되었습니다.",
         "invalidAssignee": "선택한 사용자를 사용할 수 없습니다.",
-        "uploadFailed": "첨부 파일을 업로드할 수 없습니다. 파일 형식과 크기를 확인하세요."
+        "uploadFailed": "첨부 파일을 업로드할 수 없습니다. 파일 형식과 크기를 확인하세요.",
+        "notesTooLong": "메모는 최대 {max}자까지 허용됩니다."
       },
       "overviewTitle": "책임 개요",
       "overviewSubtitle": "고객 소유 제어의 진행 상황.",
@@ -970,7 +971,8 @@
       "passwordTooLong": "포털 비밀번호는 72바이트 이하여야 합니다.",
       "emailFailed": "이메일을 보내지 못했습니다. 이메일 추적을 확인하세요.",
       "noAnsweredResponses": "확정할 수 있는 답변된 응답이 없습니다. 공급업체가 답변을 제출할 때까지 기다리거나 평가를 검토하세요.",
-      "emailFailedRetry": "평가는 공급업체로 반송되었지만 일부 명확화 이메일을 보내지 못했습니다. 다시 시도하면 실패한 수신자에게만 재전송합니다."
+      "emailFailedRetry": "평가는 공급업체로 반송되었지만 일부 명확화 이메일을 보내지 못했습니다. 다시 시도하면 실패한 수신자에게만 재전송합니다.",
+      "created": "평가가 생성되었습니다."
     }
   },
   "Templates": {
@@ -1192,8 +1194,10 @@
         "descriptionType": "템플릿: description은 문자열이어야 합니다.",
         "conditionalLogicType": "{where}: conditionalLogic은 규칙이 있는 유효한 객체여야 합니다.",
         "conditionalLogicReference": "{where}: conditionalLogic이 알 수 없는 질문 ID \"{id}\"을(를) 참조합니다.",
-        "conditionalLogicCycle": "{where}: 조건부 논리는 자신을 참조하거나 순환할 수 없습니다."
-      }
+        "conditionalLogicCycle": "{where}: 조건부 논리는 자신을 참조하거나 순환할 수 없습니다.",
+        "tooLong": "{where}: {field}이(가) 허용 최대값({max})을 초과합니다."
+      },
+      "importAnother": "다른 파일 가져오기"
     },
     "preview": {
       "notFound": "템플릿을 찾을 수 없습니다.",
@@ -1228,7 +1232,8 @@
       "questionTextRequired": "질문 텍스트가 필요합니다.",
       "optionsRequired": "선택형 질문에는 하나 이상의 선택지가 필요합니다.",
       "conditionalTooLarge": "조건부 논리 페이로드가 너무 큽니다.",
-      "conditionalInvalid": "조건부 논리가 잘못되었습니다."
+      "conditionalInvalid": "조건부 논리가 잘못되었습니다.",
+      "nameTooLong": "템플릿 이름은 200자 이하여야 합니다"
     }
   },
   "Frameworks": {
@@ -1760,7 +1765,7 @@
         "onlyFailed": "실패한 이메일만 재시도할 수 있습니다.",
         "resetSingleUse": "재설정 링크는 일회용이며 다시 보낼 수 없습니다. 사용자에게 새로 재설정을 요청하도록 요청하세요.",
         "resendFailed": "이메일을 다시 보내지 못했습니다. 자세한 내용은 추적 탭을 확인하세요.",
-        "retentionInvalid": "이메일 로그 보존은 0 또는 양수여야 합니다.",
+        "retentionInvalid": "이메일 로그 보존 기간은 0~3650일이어야 합니다.",
         "retentionSaved": "이메일 로그 보관이 저장되었습니다.",
         "boardPackAutoRetry": "포트폴리오 보드 팩 배송은 스케줄러가 자동으로 재시도하므로 여기서 다시 보낼 수 없습니다.",
         "retryInProgress": "이 이메일은 이미 다시 보내는 중입니다. 현재 시도가 끝날 때까지 기다리세요."
@@ -1907,7 +1912,8 @@
       "uploadsSuccess": "업로드 제약조건이 저장되었습니다.",
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
-        "maxUploadInvalid": "최대 업로드 크기는 1MB 이상이어야 합니다."
+        "maxUploadInvalid": "최대 업로드 크기는 1MB 이상이어야 합니다.",
+        "extensionsRequired": "파일 확장자를 하나 이상 선택하세요."
       }
     },
     "signIn": {
@@ -2261,7 +2267,8 @@
         "createFailed": "사용자를 생성할 수 없습니다. 다시 시도해 주세요.",
         "forbidden": "이 사용자를 변경할 권한이 없습니다.",
         "lastAdmin": "활성 관리자가 최소 한 명 남아 있어야 합니다.",
-        "userNotFound": "사용자를 찾을 수 없습니다."
+        "userNotFound": "사용자를 찾을 수 없습니다.",
+        "nameTooLong": "이름은 200자 이하여야 합니다."
       },
       "user": "사용자",
       "status": "상태",
@@ -2361,7 +2368,7 @@
       "success": "감사 보존이 저장되었습니다.",
       "clarificationRequested": "설명이 요청됨",
       "errors": {
-        "retentionInvalid": "감사 보존은 0 또는 양수여야 합니다.",
+        "retentionInvalid": "감사 보존 기간은 0~3650일이어야 합니다.",
         "invalidInput": "입력이 잘못되었습니다."
       },
       "actions": {
@@ -2528,7 +2535,39 @@
       "healthy": "정상",
       "needsAttention": "주의 필요",
       "jobFailuresTitle": "예약된 작업 실패 ({count})",
-      "schedulerKpiFailures": "마지막 실행에서 작업 실패 발생"
+      "schedulerKpiFailures": "마지막 실행에서 작업 실패 발생",
+      "jobFailuresJobs": {
+        "assessmentOverdueWebhooks": "기한 초과 평가 웹훅",
+        "reminders": "알림",
+        "escalations": "에스컬레이션",
+        "expiryNotices": "만료 알림",
+        "pendingScoringRescore": "대기 중인 재채점",
+        "boardPack": "이사회 보고서",
+        "recurringAssessments": "반복 평가",
+        "auditLogPruning": "감사 로그 정리",
+        "emailLogPruning": "이메일 로그 정리",
+        "webhookTriggerPruning": "웹훅 트리거 정리",
+        "orphanFileSweep": "고아 파일 정리",
+        "updateCheck": "업데이트 확인"
+      },
+      "jobFailureMessages": {
+        "overdueWebhookDispatchFailed": "기한 초과 웹훅 전송 {count}건 실패: {detail}",
+        "certificationWebhookDispatchFailed": "인증 웹훅 전송 {count}건 실패: {detail}",
+        "reminderFailed": "알림 이메일 {count}건을 보내지 못했습니다",
+        "escalationFailed": "에스컬레이션 이메일 {count}건을 보내지 못했습니다",
+        "expiryNoticeFailed": "만료 알림 이메일 {count}건을 보내지 못했습니다",
+        "boardPackFailed": "이사회 보고서 이메일 {count}건을 보내지 못했습니다",
+        "recurringAssessmentFailed": "반복 평가 실패 {count}건: {detail}",
+        "orphanFileDeleteFailed": "고아 파일 {count}개를 삭제하지 못했습니다: {detail}",
+        "unexpectedFailure": "예기치 않은 오류: {detail}",
+        "webhookTransportFailed": "웹훅 전송 실패 ({reason})",
+        "webhookTargetRejected": "웹훅 대상 거부됨 ({code})",
+        "webhookDeliveryHttpStatus": "웹훅 전송이 HTTP {status}을 반환했습니다",
+        "webhookSecretUnreadable": "웹훅 서명 비밀키를 복호화하지 못했습니다",
+        "webhookDeliveriesFailed": "웹훅 전송 {count}건 실패: {detail}",
+        "recurringCreationFailed": "{id} 생성 실패: {detail}",
+        "recurringInviteFailed": "평가 {id} 초대 이메일 실패"
+      }
     }
   },
   "NotFound": {
@@ -2696,8 +2735,10 @@
       "passwordTooShort": "새 비밀번호는 12자 이상이어야 합니다.",
       "passwordMismatch": "비밀번호가 일치하지 않습니다.",
       "invalidInput": "입력이 잘못되었습니다.",
-      "success": "프로필이 업데이트되었습니다."
-    }
+      "success": "프로필이 업데이트되었습니다.",
+      "nameTooLong": "이름은 200자 이하여야 합니다."
+    },
+    "linkedDescription": "싱글 사인온 또는 로컬 이메일과 비밀번호로 로그인할 수 있습니다. 이름, 이메일, 비밀번호는 여기에서 관리할 수 있습니다."
   },
   "TrustCenterManager": {
     "metaTitle": "신뢰 센터",
@@ -2830,7 +2871,9 @@
       "fileType": "이 파일 형식은 허용되지 않습니다.",
       "imageFetchFailed": "이미지 URL을 가져올 수 없습니다.",
       "imageContent": "이미지 URL은 PNG, JPG, GIF 또는 WebP 콘텐츠를 반환해야 합니다.",
-      "invalidDate": "유효한 날짜를 입력하세요."
+      "invalidDate": "유효한 날짜를 입력하세요.",
+      "titleTooLong": "제목이 너무 깁니다.",
+      "nameTooLong": "이름이 너무 깁니다."
     },
     "disabled": "비활성화됨",
     "tabContent": "콘텐츠",

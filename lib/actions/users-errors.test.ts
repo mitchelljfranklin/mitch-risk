@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getUserRoleSummary: vi.fn(),
   getUserDeletionImpact: vi.fn(),
   resetPasswordGuard: vi.fn(),
+  createUser: vi.fn(),
   logAudit: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn((url: string): never => {
@@ -47,7 +48,7 @@ vi.mock("@/lib/db/audit", () => ({
 
 vi.mock("@/lib/db/users", () => ({
   changeUserRoleWithAdminGuard: mocks.changeRoleGuard,
-  createUser: vi.fn(),
+  createUser: mocks.createUser,
   deleteUserWithAdminGuard: mocks.deleteGuard,
   getUserDeletionImpact: mocks.getUserDeletionImpact,
   getUserRoleSummary: mocks.getUserRoleSummary,
@@ -56,6 +57,7 @@ vi.mock("@/lib/db/users", () => ({
 }));
 
 import {
+  addUserAction,
   changeRoleAction,
   deleteUserAction,
   resetPasswordAction,
@@ -83,6 +85,7 @@ beforeEach(() => {
   mocks.getRole.mockReset();
   mocks.getUserRoleSummary.mockReset();
   mocks.resetPasswordGuard.mockReset();
+  mocks.createUser.mockReset();
   mocks.logAudit.mockReset();
   mocks.revalidatePath.mockReset();
   mocks.redirect.mockClear();
@@ -119,6 +122,25 @@ describe("user action failure feedback", () => {
     );
     expect(deleteUrl).toContain("userError=errors.userNotFound");
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("reports an overly long user name as too long rather than required", async () => {
+    const result = await addUserAction(
+      undefined,
+      formDataWith({
+        name: "x".repeat(201),
+        email: "valid@example.test",
+        password: "valid-password-123",
+        roleId: "role-1",
+      }),
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      message: "errors.nameTooLong",
+      field: "name",
+    });
+    expect(mocks.createUser).not.toHaveBeenCalled();
   });
 
   it("keeps user mutations successful when post-commit audit logging fails", async () => {

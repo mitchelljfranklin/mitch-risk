@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { createUser } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
+import { getUpdateSettings, updateUpdateSettings } from "@/lib/settings";
 import { looksLikeTestDatabase } from "@/lib/test-database-guard";
 
 import { signInAsAdmin } from "./helpers";
@@ -12,7 +13,7 @@ const databaseUrl = process.env.DATABASE_URL ?? "";
 const IS_TEST_DB = looksLikeTestDatabase(databaseUrl);
 test.skip(
   !IS_TEST_DB,
-  "settings-hardening mutates app_settings; run it against a *test* database.",
+  "settings-hardening mutates app_settings; run it against a test database (name test or ending _test/-test).",
 );
 
 type AppSettingSnapshot = {
@@ -407,6 +408,57 @@ test.describe("settings hardening regression", () => {
     await expect(row.getByRole("button", { name: "Retry" })).toHaveCount(0);
   });
 
+  test("fresh retrying email logs do not show Retry until the claim is stale", async ({
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+    const freshMarker = `retry-fresh-${suffix}@example.test`;
+    const staleMarker = `retry-stale-${suffix}@example.test`;
+    const createdIds: string[] = [];
+    try {
+      const fresh = await prisma.notificationLog.create({
+        data: {
+          type: "REMINDER",
+          sentTo: freshMarker,
+          subject: "Fresh retry claim",
+          status: "RETRYING",
+          sentAt: new Date(),
+        },
+        select: { id: true },
+      });
+      const stale = await prisma.notificationLog.create({
+        data: {
+          type: "REMINDER",
+          sentTo: staleMarker,
+          subject: "Stale retry claim",
+          status: "RETRYING",
+          sentAt: new Date(Date.now() - 10 * 60 * 1000),
+        },
+        select: { id: true },
+      });
+      createdIds.push(fresh.id, stale.id);
+
+      await signInAsAdmin(page);
+      await page.goto("/admin/email-tracking");
+
+      const freshRow = page.locator("tr", { hasText: freshMarker });
+      await expect(freshRow).toBeVisible();
+      await expect(freshRow.getByRole("button", { name: "Retry" })).toHaveCount(
+        0,
+      );
+
+      const staleRow = page.locator("tr", { hasText: staleMarker });
+      await expect(staleRow).toBeVisible();
+      await expect(
+        staleRow.getByRole("button", { name: "Retry" }),
+      ).toBeVisible();
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: createdIds } },
+      });
+    }
+  });
+
   test("served OpenAPI spec keeps the /api base path", async ({ page }) => {
     await signInAsAdmin(page);
     const response = await page.request.get("/api/docs");
@@ -604,6 +656,96 @@ test.describe("settings hardening regression", () => {
       timeout: 15000,
     });
     await expect(page.locator('input[name="smtpPassword"]')).toHaveValue("");
+  });
+
+  test("admin nav link announces an available update", async ({ page }) => {
+    const before = await getUpdateSettings();
+    try {
+      await updateUpdateSettings({ latestVersion: "99.0.0" });
+      await signInAsAdmin(page);
+      await page.goto("/dashboard");
+
+      const adminLink = page.getByRole("link", {
+        name: "Admin — Update available",
+      });
+      await expect(adminLink).toBeVisible();
+      await expect(adminLink).toHaveAttribute(
+        "aria-label",
+        "Admin — Update available",
+      );
+    } finally {
+      await updateUpdateSettings({ latestVersion: before.latestVersion });
+    }
+  });
+
+  test("health localizes scheduled job failure summaries", async ({ page }) => {
+    const runAt = new Date().toISOString();
+    const previousRun = await prisma.appSetting.findUnique({
+      where: { key: "cron.lastRun" },
+    });
+    const previousFailures = await prisma.appSetting.findUnique({
+      where: { key: "cron.lastFailures" },
+    });
+    try {
+      await prisma.appSetting.upsert({
+        where: { key: "cron.lastRun" },
+        update: { value: runAt },
+        create: { key: "cron.lastRun", category: "cron", value: runAt },
+      });
+      await prisma.appSetting.upsert({
+        where: { key: "cron.lastFailures" },
+        update: {
+          value: {
+            runAt,
+            failures: [
+              { job: "update check", message: "Unable to check for updates." },
+            ],
+          },
+        },
+        create: {
+          key: "cron.lastFailures",
+          category: "cron",
+          value: {
+            runAt,
+            failures: [
+              { job: "update check", message: "Unable to check for updates." },
+            ],
+          },
+        },
+      });
+      await signInAsAdmin(page);
+      await page
+        .context()
+        .addCookies([
+          { name: "NEXT_LOCALE", value: "es", url: "http://localhost:3000" },
+        ]);
+      await page.goto("/admin/health");
+
+      const failure = page
+        .getByRole("listitem")
+        .filter({ hasText: "Comprobación de actualizaciones" });
+      await expect(failure).toBeVisible();
+      await expect(failure).toContainText("No se pudo comprobar");
+    } finally {
+      if (previousRun) {
+        await prisma.appSetting.update({
+          where: { key: "cron.lastRun" },
+          data: { value: previousRun.value as never },
+        });
+      } else {
+        await prisma.appSetting.deleteMany({ where: { key: "cron.lastRun" } });
+      }
+      if (previousFailures) {
+        await prisma.appSetting.update({
+          where: { key: "cron.lastFailures" },
+          data: { value: previousFailures.value as never },
+        });
+      } else {
+        await prisma.appSetting.deleteMany({
+          where: { key: "cron.lastFailures" },
+        });
+      }
+    }
   });
 
   test("health exposes update status and controls", async ({ page }) => {

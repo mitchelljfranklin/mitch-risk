@@ -189,7 +189,7 @@ describe("retryEmailSendAction", () => {
     expect(isEmailRetryable("BOARD_PACK")).toBe(false);
     expect(isEmailRetryable("EXPIRY")).toBe(false);
     expect(isEmailRetryable("INVITE-PASSWORD")).toBe(false);
-    expect(isEmailRetryable("CLARIFICATION")).toBe(false);
+    expect(isEmailRetryable("CLARIFICATION")).toBe(true);
     expect(isEmailRetryable("INVITE")).toBe(true);
     expect(isEmailRetryable("REMINDER")).toBe(true);
     expect(isEmailRetryable("TEST")).toBe(true);
@@ -356,6 +356,99 @@ describe("retryEmailSendAction", () => {
     } finally {
       await prisma.notificationDedupe.deleteMany({
         where: { assessmentId, type: "ESCALATION", sentTo },
+      });
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("keeps a successful escalation retry when dedupe sync fails", async () => {
+    const sentTo = `retry-escalation-fail-${randomUUID()}@example.test`;
+    const log = await createFailedLog({
+      type: "ESCALATION",
+      sentTo,
+      assessmentId,
+    });
+    const upsertSpy = vi
+      .spyOn(prisma.notificationDedupe, "upsert")
+      .mockRejectedValueOnce(new Error("dedupe down"));
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      expect(warnSpy).toHaveBeenCalledWith(
+        "Admin: failed to update escalation notification dedupe:",
+        "dedupe down",
+      );
+      const updatedLog = await prisma.notificationLog.findUniqueOrThrow({
+        where: { id: log.id },
+      });
+      expect(updatedLog.status).toBe("SENT");
+    } finally {
+      upsertSpy.mockRestore();
+      warnSpy.mockRestore();
+      await prisma.notificationDedupe.deleteMany({
+        where: { assessmentId, type: "ESCALATION", sentTo },
+      });
+      await prisma.notificationLog.delete({ where: { id: log.id } });
+    }
+  });
+
+  it("retries clarification emails and marks failed clarification dedupe rows sent", async () => {
+    const sentTo = `retry-clarification-${randomUUID()}@example.test`;
+    const log = await createFailedLog({
+      type: "CLARIFICATION",
+      sentTo,
+      assessmentId,
+      dedupeKey: "cycle-1",
+    });
+    await prisma.notificationDedupe.createMany({
+      data: [
+        {
+          assessmentId,
+          type: "CLARIFICATION",
+          sentTo,
+          dedupeKey: "cycle-1",
+          status: "FAILED",
+        },
+        {
+          assessmentId,
+          type: "CLARIFICATION",
+          sentTo,
+          dedupeKey: "cycle-2",
+          status: "FAILED",
+        },
+      ],
+    });
+    try {
+      const result = await retryEmailSendAction(
+        undefined,
+        formDataWithLog(log.id),
+      );
+      expect(result).toEqual({ ok: true, message: "retrySuccess" });
+      expect(retryMocks.sendEmail).toHaveBeenCalledWith(
+        sentTo,
+        "clarification",
+        expect.objectContaining({
+          portalUrl: expect.stringContaining("/portal/"),
+          message: expect.any(String),
+        }),
+        expect.objectContaining({ assessmentId, updateLogId: log.id }),
+      );
+      const dedupeRows = await prisma.notificationDedupe.findMany({
+        where: { assessmentId, type: "CLARIFICATION", sentTo },
+        orderBy: { dedupeKey: "asc" },
+        select: { dedupeKey: true, status: true },
+      });
+      expect(dedupeRows).toEqual([
+        { dedupeKey: "cycle-1", status: "SENT" },
+        { dedupeKey: "cycle-2", status: "FAILED" },
+      ]);
+    } finally {
+      await prisma.notificationDedupe.deleteMany({
+        where: { assessmentId, type: "CLARIFICATION", sentTo },
       });
       await prisma.notificationLog.delete({ where: { id: log.id } });
     }

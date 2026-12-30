@@ -136,6 +136,15 @@ describe("templateValidationErrorKey", () => {
     }
     expect(templateValidationErrorKey(missingName.error)).toBe("nameRequired");
 
+    const tooLongName = templateSchema.safeParse({
+      name: "x".repeat(201),
+      description: "",
+    });
+    if (tooLongName.success) {
+      throw new Error("Expected template validation to fail.");
+    }
+    expect(templateValidationErrorKey(tooLongName.error)).toBe("nameTooLong");
+
     const missingText = questionSchema.safeParse({
       text: "",
       type: "YES_NO",

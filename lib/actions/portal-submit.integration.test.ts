@@ -50,6 +50,7 @@ import {
   publishTemplate,
 } from "@/lib/db/templates";
 import { prisma } from "@/lib/prisma";
+import { MAX_PORTAL_SAVE_REVISION } from "@/lib/portal-save-revision";
 import { rateLimit, resetRateLimitStore } from "@/lib/rate-limit";
 import { type QuestionInput } from "@/lib/schemas/template";
 import { getAssessmentSettings } from "@/lib/settings";
@@ -279,7 +280,13 @@ describe("portal save and submit action results", () => {
       revision?: number,
     ) => Promise<{ ok: boolean; reason?: string }>;
 
-    for (const revision of [undefined, 1.5, Number.NaN]) {
+    for (const revision of [
+      undefined,
+      1.5,
+      Number.NaN,
+      MAX_PORTAL_SAVE_REVISION + 1,
+      Number.MAX_SAFE_INTEGER,
+    ]) {
       await expect(
         untypedSaveProgress(
           token,
@@ -318,6 +325,46 @@ describe("portal save and submit action results", () => {
       select: { saveRevision: true },
     });
     expect(assessment.saveRevision).toBe(2);
+  });
+
+  it("bounds portal save revisions to the PostgreSQL INT4 max", async () => {
+    const { assessmentId, token } = await createTokenizedAssessment();
+    const question = await prisma.assessmentQuestion.findFirstOrThrow({
+      where: { assessmentId },
+      select: { id: true },
+    });
+    const answers = [
+      {
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ];
+
+    await expect(
+      saveProgressAction(token, answers, MAX_PORTAL_SAVE_REVISION + 1),
+    ).resolves.toEqual({ ok: false, reason: "invalidInput" });
+    await expect(
+      saveResponses(token, answers, {
+        revision: MAX_PORTAL_SAVE_REVISION + 1,
+      }),
+    ).resolves.toEqual({ ok: false });
+    await expect(
+      saveProgressAction(token, answers, MAX_PORTAL_SAVE_REVISION),
+    ).resolves.toEqual({ ok: true });
+
+    const assessment = await prisma.assessment.findUniqueOrThrow({
+      where: { id: assessmentId },
+      select: { saveRevision: true },
+    });
+    expect(assessment.saveRevision).toBe(MAX_PORTAL_SAVE_REVISION);
+
+    await expect(
+      saveProgressAction(token, answers, MAX_PORTAL_SAVE_REVISION),
+    ).resolves.toEqual({ ok: false, reason: "stale" });
+    await expect(saveResponsesForInternalUse(token, answers)).resolves.toEqual({
+      ok: false,
+    });
   });
 
   it("bumps the server revision monotonically on internal saves", async () => {

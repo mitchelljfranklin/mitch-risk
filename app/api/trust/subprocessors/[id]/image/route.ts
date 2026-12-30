@@ -2,7 +2,7 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { authResultHasPermission, type AuthResult } from "@/lib/api-auth";
 import { authenticateRequestSafe } from "@/lib/api-auth-safe";
 import { getClientIp } from "@/lib/client-ip";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitWithRetryAfter } from "@/lib/rate-limit";
 import { storage } from "@/lib/storage";
 import {
   getPublishedTrustCenterSubprocessorLogo,
@@ -11,6 +11,7 @@ import {
 import { PERMISSIONS } from "@/lib/permissions";
 import { getTrustCenterSettings } from "@/lib/settings";
 import {
+  TRUST_IMAGE_AUTH_RATE_NAMESPACE,
   TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
   TRUST_IMAGE_PREVIEW_RATE_NAMESPACE,
   TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
@@ -38,94 +39,97 @@ function isTrustCenterManager(auth: AuthResult): boolean {
   return authResultHasPermission(auth, PERMISSIONS.TRUSTCENTER_MANAGE);
 }
 
+function rateLimitedNotFound(retryAfterSeconds: number): Response {
+  return apiError("Not found", 404, {
+    "Retry-After": String(retryAfterSeconds),
+  });
+}
+
+async function serveLogo(logoKey: string): Promise<Response> {
+  const ext = logoKey.split(".").pop()?.toLowerCase() ?? "";
+  const mimeType = IMAGE_MIME_BY_EXT[ext];
+  if (!mimeType) {
+    return apiError("Not found", 404);
+  }
+
+  let file: Buffer;
+  try {
+    file = await storage.read(logoKey);
+  } catch {
+    return apiError("Not found", 404);
+  }
+  if (!file) {
+    return apiError("Not found", 404);
+  }
+
+  return new Response(new Uint8Array(file), {
+    headers: {
+      "Content-Type": mimeType,
+      "Content-Length": String(file.length),
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+      Vary: "Authorization, Cookie",
+    },
+  });
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   return runApiHandler(async () => {
     const { id } = await params;
-    const settings = await getTrustCenterSettings();
     const clientIp = getClientIp(request.headers);
-    const hasCredentials = requestHasCredentials(request);
 
-    if (hasCredentials) {
-      if (
-        !rateLimit(
-          TRUST_IMAGE_PREVIEW_RATE_NAMESPACE,
-          clientIp,
-          TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
-        )
-      ) {
-        return apiError("Not found", 404);
+    if (requestHasCredentials(request)) {
+      const authLimit = rateLimitWithRetryAfter(
+        TRUST_IMAGE_AUTH_RATE_NAMESPACE,
+        clientIp,
+        TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
+      );
+      if (!authLimit.allowed) {
+        return rateLimitedNotFound(authLimit.retryAfterSeconds);
       }
-    } else {
-      if (!settings.enabled) {
-        return apiError("Not found", 404);
-      }
-      if (
-        !rateLimit(
-          TRUST_SUBPROCESSOR_IMAGE_RATE_NAMESPACE,
-          clientIp,
-          TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
-        )
-      ) {
-        return apiError("Not found", 404);
-      }
-    }
 
-    let logoKey = "";
-    if (settings.enabled) {
-      const published = await getPublishedTrustCenterSubprocessorLogo(id);
-      if (published) {
-        logoKey = published.logoKey;
-      }
-    }
-
-    if (!logoKey) {
-      if (!hasCredentials) {
-        return apiError("Not found", 404);
-      }
       const auth = await authenticateRequestSafe(request, {
         applySessionRateLimit: false,
       });
       if (auth instanceof Response) {
         if (auth.status === 429) return auth;
-        return apiError("Not found", 404);
+      } else if (isTrustCenterManager(auth)) {
+        const previewLimit = rateLimitWithRetryAfter(
+          TRUST_IMAGE_PREVIEW_RATE_NAMESPACE,
+          clientIp,
+          TRUST_IMAGE_PREVIEW_RATE_LIMIT_PER_MIN,
+        );
+        if (!previewLimit.allowed) {
+          return rateLimitedNotFound(previewLimit.retryAfterSeconds);
+        }
+        const preview = await getTrustCenterSubprocessorLogo(id);
+        if (!preview) {
+          return apiError("Not found", 404);
+        }
+        return serveLogo(preview.logoKey);
       }
-      if (!isTrustCenterManager(auth)) {
-        return apiError("Not found", 404);
-      }
-      const preview = await getTrustCenterSubprocessorLogo(id);
-      if (!preview) {
-        return apiError("Not found", 404);
-      }
-      logoKey = preview.logoKey;
     }
 
-    const ext = logoKey.split(".").pop()?.toLowerCase() ?? "";
-    const mimeType = IMAGE_MIME_BY_EXT[ext];
-    if (!mimeType) {
-      return apiError("Not found", 404);
+    const publicLimit = rateLimitWithRetryAfter(
+      TRUST_SUBPROCESSOR_IMAGE_RATE_NAMESPACE,
+      clientIp,
+      TRUST_PUBLIC_IMAGE_RATE_LIMIT_PER_MIN,
+    );
+    if (!publicLimit.allowed) {
+      return rateLimitedNotFound(publicLimit.retryAfterSeconds);
     }
 
-    let file: Buffer;
-    try {
-      file = await storage.read(logoKey);
-    } catch {
+    const settings = await getTrustCenterSettings();
+    if (!settings.enabled) {
       return apiError("Not found", 404);
     }
-    if (!file) {
+    const published = await getPublishedTrustCenterSubprocessorLogo(id);
+    if (!published) {
       return apiError("Not found", 404);
     }
-
-    return new Response(new Uint8Array(file), {
-      headers: {
-        "Content-Type": mimeType,
-        "Content-Length": String(file.length),
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, no-store",
-        Vary: "Authorization, Cookie",
-      },
-    });
+    return serveLogo(published.logoKey);
   });
 }

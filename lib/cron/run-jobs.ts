@@ -146,8 +146,14 @@ async function dispatchWebhookSafely(
   payload: Record<string, unknown>,
 ): Promise<string | null> {
   try {
-    await dispatchWebhook(event, payload);
-    return null;
+    const result = await dispatchWebhook(event, payload);
+    if (!result || result.failed === 0) {
+      return null;
+    }
+    const firstError = result.firstError ?? "webhook delivery failed";
+    return result.failed === 1
+      ? firstError
+      : `${result.failed} webhook deliveries failed: ${firstError}`;
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`Failed to dispatch ${event} webhook:`, message);
@@ -540,7 +546,11 @@ export async function runScheduledJobs(
                 ? dueAssessment.dueDate.toISOString().slice(0, 10)
                 : "",
             },
-            { assessmentId: dueAssessment.id, dedupeKey: offsetTag },
+            {
+              assessmentId: dueAssessment.id,
+              dedupeKey: offsetTag,
+              reserveDedupe: true,
+            },
           );
           if (!sent.ok) {
             reminderFailures++;
@@ -683,7 +693,7 @@ export async function runScheduledJobs(
             expiresDate: cert.expiresDate.toISOString().slice(0, 10),
             vendorUrl: `${appUrl}/vendors/${cert.vendorId}`,
           },
-          { dedupeKey },
+          { dedupeKey, reserveDedupe: true },
         );
         if (sent.ok) {
           result.expiryNotices++;
@@ -738,7 +748,7 @@ export async function runScheduledJobs(
             expiresDate: renewalDate.toISOString().slice(0, 10),
             vendorUrl: `${appUrl}/vendors/${vendor.id}`,
           },
-          { dedupeKey },
+          { dedupeKey, reserveDedupe: true },
         );
         if (sent.ok) {
           result.expiryNotices++;

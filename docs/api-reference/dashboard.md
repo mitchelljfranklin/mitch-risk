@@ -17,7 +17,7 @@ The summary endpoint returns aggregated data across all vendors and assessments.
 - **With `vendors:view`** — `vendorCount`, `averageScore`, `scoreDistribution`, `riskByTier`, `vendorsByTier`, `vendorTrend`, per-vendor identity/score fields (`id`, `name`, `tier`, `overallScore`, `lastAssessedAt`), `customerResponsibilitySummary`, and `attentionGroups.belowThreshold` (from vendor scores). Failed-email fields require **Settings: manage**.
 - **Additionally with `assessments:view`** — `openFindings`, `topDeficientControls`, `assessmentStatusCounts`, `portfolioScoreTrend`, `findingTrend`, `scoreTrend`, per-vendor `assessmentCount`/`overdueCount`/`latestAssessmentTitle`/`latestAssessmentDate`, and the assessment attention categories (`unreviewed`, `overdueAssessments`, `reassessments`, `clarifications`) plus their triage lists and overdue attention group.
 
-Without **Assessments: view**, all assessment- and finding-derived fields are zeroed, null, or empty arrays; `needsAttention` counts only remaining categories (below-threshold vendors and, with **Settings: manage**, failed emails). Within the response:
+Without **Assessments: view**, the assessment/finding detail fields listed above are zeroed, null, or empty arrays; vendor-level score metrics remain available with `vendors:view`, and `needsAttention` counts only remaining categories (below-threshold vendors and, with **Settings: manage**, failed emails). Within the response:
 
 - **Score distribution** — RAG breakdown (green/amber/red/unscored counts)
 - **Findings** — `openFindings`, the count of currently open findings

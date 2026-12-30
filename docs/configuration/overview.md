@@ -74,7 +74,7 @@ See [Email Configuration](./email) for template token reference and SMTP setup.
 
 ## Email Tracking
 
-A read-only log of every email sent by the platform. Filter by status (SENT/FAILED), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed sends can be retried for test, invite, reminder, escalation, and submission emails; password-protected invites (`INVITE-PASSWORD`), clarification/expiry messages, and single-use reset links are not retryable here, and scheduled board pack deliveries are retried automatically. The **email log retention** policy (how long send records are kept) is configured on this page. Requires **Settings: manage** permission.
+A read-only log of every email sent by the platform. Filter by status (SENT/FAILED/RETRYING), type (invite/reminder/escalation/etc.), recipient, or date range. Click **Clear** to reset all active filters. Failed or stale retrying sends can be retried for test, invite, reminder, escalation, submission, and clarification emails; password-protected invites (`INVITE-PASSWORD`), single-use reset links (`RESET`), and expiry notices (`EXPIRY`) are not retryable here, and scheduled board pack deliveries are retried automatically. The **email log retention** policy (how long send records are kept, 0-3650 days; 0 keeps records indefinitely) is configured on this page. Requires **Settings: manage** permission.
 
 ---
 
@@ -117,7 +117,7 @@ Configure where evidence files and attachments are stored, and what vendors can 
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
 | **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
-| **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx). Portal `FILE_UPLOAD` questions support multiple files per question, capped at 10 files |
+| **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx). Select at least one for portal uploads (an empty selection is rejected). Portal `FILE_UPLOAD` questions support multiple files per question, capped at 10 files |
 
 See [Cloud Storage](../deployment/cloud-storage) for detailed setup instructions per provider.
 
@@ -149,12 +149,16 @@ Abuse protection for the public vendor portal and account recovery.
 | Setting | Default | Description |
 |---------|---------|-------------|
 | **Portal page loads** | 30/min | Maximum portal questionnaire page loads per IP per minute; submitted portal evidence files use a separate dedicated 240/min per-IP bucket |
-| **Portal uploads** | 10/min | Maximum file uploads per IP per minute on the portal; evidence removal uses the same per-link limit |
+| **Portal uploads** | 10/min | Maximum file uploads per IP and per assessment (after link authorization) per minute on the portal; evidence removal uses the same per-link limit |
 | **Portal submissions** | 5/min | Maximum questionnaire submissions per assessment/link per minute, with a 10× pre-auth IP guard before token lookup |
 | **Portal comments** | 10/min | Maximum comments a vendor can post per link per minute, with a 10× pre-auth IP guard before token lookup |
 | **Password attempts** | 5/min | Maximum portal password attempts per client IP and per client IP + link per minute; a shared assessment-wide ceiling of 10× the limit also bounds distributed attempts without allowing one IP to lock out other vendors |
 | **Password resets** | 1/min | Maximum password reset requests per email + IP and per target email across IPs per minute (plus a fixed 10/min per-IP guard) |
+| **Reset link validation** | 30/min | Fixed per-IP guard (plus 10/min per token hash) on reset-token validation |
+| **Reset submissions** | 10/min | Fixed per-IP guard (plus 5/min per token hash) on new-password submissions |
 | **Break-glass attempts** | 10/min | Maximum break-glass login attempts per IP per minute |
+
+Public brand logo requests use a fixed dedicated 120/min per-IP limit, independent of these configurable settings.
 
 ---
 
@@ -186,19 +190,19 @@ Manage API keys for programmatic access.
 | **Revoke** | Instantly disable a key without deleting it |
 | **Audit** | All key lifecycle events (`API_KEY_CREATED`, `API_KEY_REVOKED`, `API_KEY_ENABLED`, `API_KEY_DELETED`) are logged |
 
-Keys can never carry permissions the creator does not hold; effective permissions are intersected with the creator's current role on each request. Disabling or deleting a user disables their keys, and keys with a disabled or missing creator are rejected. API authentication supports Bearer tokens and session cookies; each key has its own per-minute rate limit (blank uses the 30/min built-in default), and failed authentication attempts are tracked in a separate per-IP bucket. Full interactive documentation is available at `/docs`.
+Keys can never carry permissions the creator does not hold; effective permissions are intersected with the creator's current role on each request. Disabling or deleting a user disables their keys, and keys with a disabled or missing creator are rejected. API authentication supports Bearer tokens and session cookies; API key requests are rate-limited per key prefix (the key's per-minute override, or the 30/min built-in default), and failed authentication attempts use separate per-IP, per-IP+prefix, and per-IP cached-prefix buckets, with cached valid prefixes bypassing the general per-IP precheck. Full interactive documentation is available at `/docs`.
 
 ---
 
 ## Audit log
 
-A read-only, paginated log of all administrative actions. Filter by action type, user, or date range. Click **Clear** to reset all active filters. Export to CSV (all results or current page). 60 distinct action types are tracked including logins, user management, vendor CRUD, assessment lifecycle, template operations, frameworks, trust center content, webhooks, API keys, and settings changes. The **audit retention** policy (how long entries are kept) is configured on this page. Requires **Audit: view** permission.
+A read-only, paginated log of all administrative actions. Filter by action type, user, or date range. Click **Clear** to reset all active filters. Export to CSV (all results or current page). 60 distinct action types are tracked including logins, user management, vendor CRUD, assessment lifecycle, template operations, frameworks, trust center content, webhooks, API keys, and settings changes. The **audit retention** policy (how long entries are kept, 0-3650 days; 0 keeps entries indefinitely) is configured on this page. Requires **Audit: view** permission.
 
 ---
 
 ## Webhooks
 
-Configure outbound HTTP callbacks that fire when key events occur. Each endpoint gets a server-side signing secret used to sign Generic deliveries with HMAC-SHA256 (`X-MitchRisk-Signature`); the secret is not shown in the UI or returned by the API. Platform presets (Slack, Microsoft Teams, Discord) auto-format messages for direct delivery — no middleware needed.
+Configure outbound HTTP callbacks that fire when key events occur. Each endpoint gets a server-side signing secret used to sign Generic deliveries with HMAC-SHA256 (`X-MitchRisk-Signature`); you can supply a 32-256 character secret at creation or let the server generate one, and it is shown once at creation and not returned afterwards. Platform presets (Slack, Microsoft Teams, Discord) auto-format messages for direct delivery — no middleware needed.
 
 | Feature | Description |
 |---------|-------------|
@@ -206,7 +210,7 @@ Configure outbound HTTP callbacks that fire when key events occur. Each endpoint
 | **Platform** | Preset message format: Generic (HTTP with HMAC), Slack (Block Kit), Microsoft Teams (Adaptive Card), or Discord (Embed) |
 | **Events** | Assessment submitted, assessment overdue, finding created, finding resolved, certification expiring |
 | **Enable/Disable** | Toggle endpoints on or off without deleting |
-| **Secret** | Randomly generated per-endpoint signing secret (server-only, not displayed or returned) |
+| **Secret** | Random 32-byte hex signing secret generated by default (or supplied at creation), shown once at creation, stored encrypted and not returned afterwards |
 
 Requires **Webhooks: manage**, **Vendors: view**, and **Assessments: view** permissions (Admin has all three by default).
 

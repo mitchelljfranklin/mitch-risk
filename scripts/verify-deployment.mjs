@@ -14,6 +14,17 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const TZ_PROBE_DATABASE_URL =
+  "postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public";
+const TZ_PROBE_AUTH_SECRET =
+  "verify-deployment-tz-probe-auth-secret-0123456789";
+const TZ_PROBE_ENCRYPTION_KEY =
+  "verify-deployment-tz-probe-encryption-0123456789";
+const TZ_PROBE_CRON_SECRET =
+  "verify-deployment-tz-probe-cron-secret-0123456789";
+const TZ_PROBE_APP_URL = "http://localhost:3000";
 
 let failures = 0;
 
@@ -116,21 +127,53 @@ function checkComposeCronGuard() {
   }
 }
 
+const TZ_PROBE_DROPPED_ENV_KEYS = [
+  "ALLOW_TESTS_ON_THIS_DB",
+  "APP_ENCRYPTION_KEY",
+  "APP_URL",
+  "AUTH_MICROSOFT_ENTRA_ID_ISSUER",
+  "AUTH_SECRET",
+  "AUTH_URL",
+  "CRON_SECRET",
+  "DATABASE_URL",
+  "NODE_ENV",
+  "POSTGRES_PASSWORD",
+  "SMTP_HOST",
+  "SMTP_PASSWORD",
+  "SMTP_PORT",
+  "SMTP_USER",
+  "TEST_DATABASE_URL",
+  "TZ",
+  "VITEST_SKIP_DOTENV",
+];
+
+export function buildTzProbeEnv(baseEnv = process.env) {
+  const env = { ...baseEnv };
+  for (const key of TZ_PROBE_DROPPED_ENV_KEYS) {
+    delete env[key];
+  }
+  return {
+    ...env,
+    NODE_ENV: "test",
+    TZ: "America/New_York",
+    DATABASE_URL: TZ_PROBE_DATABASE_URL,
+    TEST_DATABASE_URL: TZ_PROBE_DATABASE_URL,
+    AUTH_SECRET: TZ_PROBE_AUTH_SECRET,
+    APP_ENCRYPTION_KEY: TZ_PROBE_ENCRYPTION_KEY,
+    CRON_SECRET: TZ_PROBE_CRON_SECRET,
+    APP_URL: TZ_PROBE_APP_URL,
+    VITEST_SKIP_DOTENV: "1",
+  };
+}
+
 function checkUtcWindowsUnderShiftedTz() {
-  const testDatabaseUrl =
-    process.env.TEST_DATABASE_URL ??
-    "postgresql://mitch:mitch@localhost:5432/mitch_risk_test?schema=public";
   const result = spawnSync(
     "npx",
     ["vitest", "run", "lib/cron/run-jobs.windows.test.ts"],
     {
       encoding: "utf8",
       shell: process.platform === "win32",
-      env: {
-        ...process.env,
-        TZ: "America/New_York",
-        TEST_DATABASE_URL: testDatabaseUrl,
-      },
+      env: buildTzProbeEnv(process.env),
     },
   );
   if (result.status === 0) {
@@ -146,12 +189,22 @@ function checkUtcWindowsUnderShiftedTz() {
   }
 }
 
-console.log("== deployment verification ==");
-checkComposeCronGuard();
-checkUtcWindowsUnderShiftedTz();
+function main() {
+  console.log("== deployment verification ==");
+  checkComposeCronGuard();
+  checkUtcWindowsUnderShiftedTz();
 
-if (failures > 0) {
-  console.error(`\n${failures} check(s) failed`);
-  process.exit(1);
+  if (failures > 0) {
+    console.error(`\n${failures} check(s) failed`);
+    process.exit(1);
+  }
+  console.log("\nall checks passed");
 }
-console.log("\nall checks passed");
+
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  pathToFileURL(process.argv[1]).href === import.meta.url;
+
+if (isDirectRun) {
+  main();
+}

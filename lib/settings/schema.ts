@@ -10,6 +10,7 @@ import {
 export const organizationSettingsSchema = z.object({
   name: z
     .string()
+    .trim()
     .min(1, "Organization name is required")
     .default("mitch-risk"),
   supportEmail: z
@@ -72,6 +73,18 @@ export const scoringSettingsSchema = z.object({
 export type ScoringSettings = z.infer<typeof scoringSettingsSchema>;
 
 export const MAX_SCHEDULING_DAYS = 3650;
+export const MAX_RETENTION_DAYS = 3650;
+
+export function clampRetentionDays(value: number): number {
+  if (!Number.isFinite(value) || value < 0) {
+    return 0;
+  }
+  return Math.min(Math.trunc(value), MAX_RETENTION_DAYS);
+}
+
+export const DEFAULT_PORTAL_PAGE_LOADS_PER_MIN = 30;
+export const DEFAULT_PORTAL_UPLOADS_PER_MIN = 10;
+export const DEFAULT_TRUST_CENTER_DOWNLOADS_PER_MIN = 30;
 
 export const assessmentSettingsSchema = z.object({
   defaultDueInDays: z.coerce
@@ -96,12 +109,23 @@ export const assessmentSettingsSchema = z.object({
     .default(3)
     .transform((value) => Math.min(value, MAX_SCHEDULING_DAYS)),
   loginRateLimitPerMin: z.coerce.number().int().min(1).default(10),
-  emailLogRetentionDays: z.coerce.number().int().min(0).default(14),
+  emailLogRetentionDays: z.coerce
+    .number()
+    .default(14)
+    .transform(clampRetentionDays),
   sessionTimeoutMinutes: z.coerce.number().int().min(0).default(30),
   // Per-minute rate limits (see lib/rate-limit.ts). Configurable so admins can
   // loosen/tighten abuse protection without a redeploy.
-  portalPageLoadsPerMin: z.coerce.number().int().min(1).default(30),
-  portalUploadsPerMin: z.coerce.number().int().min(1).default(10),
+  portalPageLoadsPerMin: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(DEFAULT_PORTAL_PAGE_LOADS_PER_MIN),
+  portalUploadsPerMin: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(DEFAULT_PORTAL_UPLOADS_PER_MIN),
   portalSubmitPerMin: z.coerce.number().int().min(1).default(5),
   portalCommentPerMin: z.coerce.number().int().min(1).default(10),
   portalPasswordAttemptsPerMin: z.coerce.number().int().min(1).default(5),
@@ -293,7 +317,11 @@ export const trustCenterSettingsSchema = z.object({
   includeInInvites: z.boolean().default(false),
   // Public-page and download abuse protection (per IP, per minute).
   pageLoadsPerMin: z.coerce.number().int().min(1).default(30),
-  downloadsPerMin: z.coerce.number().int().min(1).default(30),
+  downloadsPerMin: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .default(DEFAULT_TRUST_CENTER_DOWNLOADS_PER_MIN),
 });
 
 export type TrustCenterSettings = z.infer<typeof trustCenterSettingsSchema>;

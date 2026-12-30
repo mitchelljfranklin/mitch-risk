@@ -211,8 +211,14 @@ describe("dispatchWebhook", () => {
       },
     ]);
     try {
-      await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+      const result = await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
       expect(fetchCalls).toHaveLength(0);
+      expect(result).toEqual({
+        attempted: 1,
+        delivered: 0,
+        failed: 1,
+        firstError: "webhook signing secret could not be decrypted",
+      });
       expect(consoleError).toHaveBeenCalledWith(
         expect.stringContaining("unreadable signing secret"),
       );
@@ -264,7 +270,14 @@ describe("dispatchWebhook", () => {
       .mockImplementation(() => {});
     const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+      const result = await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+      expect(result).toEqual({
+        attempted: 1,
+        delivered: 0,
+        failed: 1,
+        firstError: "webhook transport failed (network)",
+      });
+      expect(result.firstError).not.toContain(secretToken);
 
       const loggedMessages = [
         ...consoleError.mock.calls.flat(),
@@ -305,10 +318,35 @@ describe("dispatchWebhook", () => {
       };
     });
 
-    await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+    const result = await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
 
     expect(fetchCalls.map((call) => call.url)).toEqual([
       "https://second.example.test/hook",
     ]);
+    expect(result).toEqual({
+      attempted: 2,
+      delivered: 1,
+      failed: 1,
+      firstError: "webhook transport failed (network)",
+    });
+  });
+
+  it("reports non-2xx deliveries as failures with their HTTP status", async () => {
+    enableEndpoints([{ platform: "SLACK" }]);
+    fetchPinnedHttpsMock.mockResolvedValue({
+      ok: true,
+      status: 503,
+      headers: new Headers(),
+      body: Buffer.alloc(0),
+    });
+
+    const result = await dispatchWebhook("ASSESSMENT_SUBMITTED", payload);
+
+    expect(result).toEqual({
+      attempted: 1,
+      delivered: 0,
+      failed: 1,
+      firstError: "webhook delivery returned HTTP 503",
+    });
   });
 });

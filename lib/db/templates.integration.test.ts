@@ -13,6 +13,7 @@ import {
   moveQuestion,
   moveSection,
   publishTemplate,
+  unpublishTemplate,
   updateTemplate,
   type TemplateImportJson,
 } from "@/lib/db/templates";
@@ -829,6 +830,190 @@ describe("template import (integration)", () => {
     await prisma.template.deleteMany({ where: { name } });
   });
 
+  it("rejects imported template fields outside editor bounds", async () => {
+    const baseQuestion = {
+      id: "q1",
+      text: "Do you enforce MFA?",
+      type: "YES_NO",
+      riskWeight: "HIGH",
+      required: true,
+    };
+    const invalidPayloads: {
+      label: string;
+      payload: Record<string, unknown>;
+    }[] = [
+      {
+        label: "template name",
+        payload: {
+          name: "x".repeat(201),
+          sections: [{ title: "Access", questions: [baseQuestion] }],
+        },
+      },
+      {
+        label: "template description",
+        payload: {
+          name: "Bounds Import",
+          description: "x".repeat(10001),
+          sections: [{ title: "Access", questions: [baseQuestion] }],
+        },
+      },
+      {
+        label: "section title",
+        payload: {
+          name: "Bounds Import",
+          sections: [{ title: "x".repeat(201), questions: [baseQuestion] }],
+        },
+      },
+      {
+        label: "question text",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [{ ...baseQuestion, text: "x".repeat(2001) }],
+            },
+          ],
+        },
+      },
+      {
+        label: "question help text",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [{ ...baseQuestion, helpText: "x".repeat(10001) }],
+            },
+          ],
+        },
+      },
+      {
+        label: "option count",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [
+                {
+                  ...baseQuestion,
+                  type: "MULTIPLE_CHOICE",
+                  options: Array.from(
+                    { length: 101 },
+                    (_, index) => `Option ${index}`,
+                  ),
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        label: "option length",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [
+                {
+                  ...baseQuestion,
+                  type: "MULTIPLE_CHOICE",
+                  options: ["x".repeat(501)],
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        label: "expected answer",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [
+                {
+                  ...baseQuestion,
+                  type: "FREE_TEXT",
+                  expectedAnswer: "x".repeat(2001),
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        label: "conditional rule count",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [
+                { ...baseQuestion, id: "q0" },
+                {
+                  ...baseQuestion,
+                  id: "q1",
+                  conditionalLogic: {
+                    match: "all",
+                    rules: Array.from({ length: 51 }, () => ({
+                      questionId: "q0",
+                      operator: "equals",
+                      value: "YES",
+                    })),
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        label: "conditional rule value",
+        payload: {
+          name: "Bounds Import",
+          sections: [
+            {
+              title: "Access",
+              questions: [
+                { ...baseQuestion, id: "q0" },
+                {
+                  ...baseQuestion,
+                  id: "q1",
+                  conditionalLogic: {
+                    match: "all",
+                    rules: [
+                      {
+                        questionId: "q0",
+                        operator: "equals",
+                        value: "x".repeat(1001),
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ];
+
+    for (const testCase of invalidPayloads) {
+      const result = await importTemplateFromJson(
+        testCase.payload as unknown as TemplateImportJson,
+      );
+      expect(result.ok, testCase.label).toBe(false);
+      if (result.ok) continue;
+      expect(result.error, testCase.label).toMatch(/maximum allowed/);
+    }
+    expect(
+      await prisma.template.count({ where: { name: "Bounds Import" } }),
+    ).toBe(0);
+  });
+
   it("returns a validation error instead of throwing for malformed structures", async () => {
     const result = await importTemplateFromJson(
       null as unknown as TemplateImportJson,
@@ -980,7 +1165,8 @@ describe("template import (integration)", () => {
       const sectionA = await addSection(template.id, "A");
       const sectionB = await addSection(template.id, "B");
       const sectionC = await addSection(template.id, "C");
-      await deleteSection(sectionB.id);
+      expect(await deleteSection(sectionB.id)).toBe(true);
+      expect(await deleteSection(sectionB.id)).toBe(false);
       const sectionD = await addSection(template.id, "D");
 
       let builder = await getTemplateForBuilder(template.id);
@@ -996,7 +1182,8 @@ describe("template import (integration)", () => {
         new Set(builder?.sections.map((section) => section.order)).size,
       ).toBe(3);
 
-      await moveSection(sectionD.id, "up");
+      expect(await moveSection(sectionA.id, "up")).toBe(false);
+      expect(await moveSection(sectionD.id, "up")).toBe(true);
       builder = await getTemplateForBuilder(template.id);
       expect(builder?.sections.map((section) => section.id)).toEqual([
         sectionA.id,
@@ -1016,7 +1203,8 @@ describe("template import (integration)", () => {
         sectionA.id,
         buildQuestion({ text: "C?", type: "YES_NO" }),
       );
-      await deleteQuestion(questionB.id);
+      expect(await deleteQuestion(questionB.id)).toBe(true);
+      expect(await deleteQuestion(questionB.id)).toBe(false);
       const questionD = await addQuestion(
         sectionA.id,
         buildQuestion({ text: "D?", type: "YES_NO" }),
@@ -1035,7 +1223,8 @@ describe("template import (integration)", () => {
         0, 2, 3,
       ]);
 
-      await moveQuestion(questionD.id, "up");
+      expect(await moveQuestion(questionD.id, "up")).toBe(true);
+      expect(await moveQuestion(questionA.id, "up")).toBe(false);
       builder = await getTemplateForBuilder(template.id);
       expect(
         builder?.sections
@@ -1062,6 +1251,16 @@ describe("template import (integration)", () => {
         ).status,
       ).toBe("DRAFT");
 
+      expect(await unpublishTemplate(template.id)).toBeNull();
+      expect(
+        (
+          await prisma.template.findUniqueOrThrow({
+            where: { id: template.id },
+            select: { status: true },
+          })
+        ).status,
+      ).toBe("DRAFT");
+
       const section = await addSection(template.id, "General");
       await addQuestion(
         section.id,
@@ -1069,6 +1268,22 @@ describe("template import (integration)", () => {
       );
       expect((await publishTemplate(template.id))?.status).toBe("PUBLISHED");
       expect(await publishTemplate(template.id)).toBeNull();
+      expect((await unpublishTemplate(template.id))?.status).toBe("DRAFT");
+      expect(await unpublishTemplate(template.id)).toBeNull();
+
+      await prisma.template.update({
+        where: { id: template.id },
+        data: { status: "ARCHIVED" },
+      });
+      expect(await unpublishTemplate(template.id)).toBeNull();
+      expect(
+        (
+          await prisma.template.findUniqueOrThrow({
+            where: { id: template.id },
+            select: { status: true },
+          })
+        ).status,
+      ).toBe("ARCHIVED");
     } finally {
       await prisma.template.deleteMany({ where: { name } });
     }

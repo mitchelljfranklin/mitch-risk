@@ -14,7 +14,7 @@ import {
   isPrismaUniqueConstraintError,
 } from "@/lib/prisma-errors";
 import {
-  deleteFrameworkIfUnmapped,
+  deleteFrameworkWithResponsibilityCleanup,
   createFrameworkWithControls,
   getFramework,
   getMappedControlCountForFramework,
@@ -245,7 +245,8 @@ export async function deleteFrameworkAction(formData: FormData) {
     );
   }
 
-  const deleted = await deleteFrameworkIfUnmapped(frameworkId);
+  const { deleted, removedAttachmentKeys } =
+    await deleteFrameworkWithResponsibilityCleanup(frameworkId);
   if (!deleted) {
     const currentMappedCount =
       await getMappedControlCountForFramework(frameworkId);
@@ -257,6 +258,17 @@ export async function deleteFrameworkAction(formData: FormData) {
       );
     }
     redirect("/frameworks");
+  }
+
+  for (const storageKey of removedAttachmentKeys) {
+    try {
+      await storage.delete(storageKey);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to delete stale responsibility attachment:",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 
   await logAuditBestEffort(
