@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   SETTINGS_TAB_REDIRECTS,
+  buildSettingsRedirectHref,
   resolveSettingsTabHref,
 } from "@/lib/admin-redirect";
 import { ALL_ADMIN_SECTIONS } from "@/lib/admin-nav";
@@ -54,5 +55,43 @@ describe("settings tab redirect map", () => {
     expect(resolveSettingsTabHref(undefined)).toBeNull();
     expect(resolveSettingsTabHref("nonexistent")).toBeNull();
     expect(resolveSettingsTabHref("")).toBeNull();
+  });
+});
+
+describe("buildSettingsRedirectHref", () => {
+  it("merges forwarded params with the trust center tab query", () => {
+    expect(
+      buildSettingsRedirectHref("trust-center", {
+        tab: "trust-center",
+        asset: "policies",
+        page: "2",
+      }),
+    ).toBe("/trust-center?tab=settings&asset=policies&page=2");
+  });
+
+  it("forwards params to admin sections and the admin fallback", () => {
+    expect(
+      buildSettingsRedirectHref("email", {
+        recipient: "security@example.test",
+        page: "3",
+      }),
+    ).toBe("/admin/email?recipient=security%40example.test&page=3");
+    expect(buildSettingsRedirectHref("unknown", { status: "failed" })).toBe(
+      "/admin?status=failed",
+    );
+    expect(buildSettingsRedirectHref(undefined, {})).toBe("/admin");
+  });
+
+  it("omits empty and undefined params and never forwards the legacy tab", () => {
+    expect(
+      buildSettingsRedirectHref("trust-center", {
+        tab: "email",
+        empty: "",
+        missing: undefined,
+      }),
+    ).toBe("/trust-center?tab=settings");
+    expect(buildSettingsRedirectHref("scheduling", {})).toBe(
+      "/admin/scheduling",
+    );
   });
 });
