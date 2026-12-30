@@ -27,7 +27,10 @@ export function buildEvidenceFileResponse({
   evidence: EvidenceFileRecord;
   data: Buffer;
 }): Response {
-  const isInline = new URL(request.url).searchParams.get("inline") === "true";
+  const inlineRequested =
+    new URL(request.url).searchParams.get("inline") === "true";
+  const isInline =
+    inlineRequested && INLINE_SAFE_MIME_TYPES.has(evidence.mimeType);
   const contentType = isInline
     ? inlineSafeContentType(evidence.mimeType)
     : "application/octet-stream";
