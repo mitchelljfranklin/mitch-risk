@@ -16,6 +16,11 @@ import {
   refreshSessionActivityAction,
   signOutAction,
 } from "@/lib/actions/auth";
+import {
+  IDLE_ACTIVITY_STORAGE_KEY,
+  announceIdleActivity,
+  parseIdleActivityTimestamp,
+} from "@/lib/idle-activity";
 import { isIdleWarningDue } from "@/lib/session";
 
 type IdleTimerProps = {
@@ -31,9 +36,12 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
   const countdownRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastServerPingRef = useRef(0);
+  const checkingSessionRef = useRef(false);
 
   useEffect(() => {
-    lastServerPingRef.current = Date.now();
+    const now = Date.now();
+    lastServerPingRef.current = now;
+    announceIdleActivity(now);
     void refreshSessionActivityAction()
       .then((active) => {
         if (!active) void signOutAction();
@@ -46,7 +54,9 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
     if (timeoutMinutes <= 0) return;
 
     function pingServer() {
-      lastServerPingRef.current = Date.now();
+      const now = Date.now();
+      lastServerPingRef.current = now;
+      announceIdleActivity(now);
       void refreshSessionActivityAction()
         .then((active) => {
           if (!active) void signOutAction();
@@ -61,14 +71,26 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
       }
     }
 
+    function onStorage(event: StorageEvent) {
+      if (event.key !== IDLE_ACTIVITY_STORAGE_KEY) return;
+      const activityAt = parseIdleActivityTimestamp(event.newValue);
+      if (activityAt === null || activityAt <= lastServerPingRef.current) {
+        return;
+      }
+      lastServerPingRef.current = activityAt;
+      countdownRef.current = 0;
+      setCountdown(0);
+    }
+
     window.addEventListener("mousemove", onActivity);
     window.addEventListener("keydown", onActivity);
     window.addEventListener("click", onActivity);
     window.addEventListener("scroll", onActivity);
     window.addEventListener("touchstart", onActivity);
+    window.addEventListener("storage", onStorage);
 
     const interval = setInterval(() => {
-      if (countdownRef.current > 0) return;
+      if (countdownRef.current > 0 || checkingSessionRef.current) return;
 
       if (
         isIdleWarningDue({
@@ -89,6 +111,7 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
       window.removeEventListener("click", onActivity);
       window.removeEventListener("scroll", onActivity);
       window.removeEventListener("touchstart", onActivity);
+      window.removeEventListener("storage", onStorage);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     };
   }, [timeoutMinutes]);
@@ -103,7 +126,23 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
       setCountdown(next);
 
       if (next <= 0) {
-        signOutAction();
+        checkingSessionRef.current = true;
+        void refreshSessionActivityAction()
+          .then((active) => {
+            if (!active) {
+              void signOutAction();
+              return;
+            }
+            const now = Date.now();
+            lastServerPingRef.current = now;
+            countdownRef.current = 0;
+            setCountdown(0);
+            checkingSessionRef.current = false;
+            announceIdleActivity(now);
+          })
+          .catch(() => {
+            checkingSessionRef.current = false;
+          });
       }
     }, 1000);
 
@@ -119,9 +158,12 @@ export function IdleTimer({ timeoutMinutes }: IdleTimerProps) {
       await signOutAction();
       return;
     }
-    lastServerPingRef.current = Date.now();
+    const now = Date.now();
+    lastServerPingRef.current = now;
     countdownRef.current = 0;
     setCountdown(0);
+    checkingSessionRef.current = false;
+    announceIdleActivity(now);
   }
 
   if (timeoutMinutes <= 0 || countdown <= 0) return null;
