@@ -45,6 +45,7 @@ import { FindingStatusSheet } from "@/components/finding-status-sheet";
 import { FindingBadges } from "@/components/finding-badges";
 import { ScoreBadge } from "@/components/score-badge";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAssessment, getAssessmentTitle } from "@/lib/db/assessments";
 import { hasRetryableClarificationEmails } from "@/lib/db/collaboration";
@@ -85,13 +86,15 @@ type AssessmentDetailPageProps = {
 export async function generateMetadata({
   params,
 }: AssessmentDetailPageProps): Promise<Metadata> {
-  const { assessmentId } = await params;
-  const assessment = await getAssessmentTitle(assessmentId);
-  if (!assessment) {
-    const translations = await getTranslations("Assessments.detail");
-    return { title: translations("notFound") };
-  }
-  return { title: assessment.title };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.ASSESSMENTS_VIEW],
+    namespace: "Assessments.detail",
+    load: async () => {
+      const { assessmentId } = await params;
+      return getAssessmentTitle(assessmentId);
+    },
+    formatTitle: (assessment) => assessment.title,
+  });
 }
 
 export default async function AssessmentDetailPage({

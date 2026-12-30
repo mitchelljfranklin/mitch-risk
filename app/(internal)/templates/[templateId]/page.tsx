@@ -50,6 +50,7 @@ import {
   updateSectionAction,
 } from "@/lib/actions/templates";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   getTemplateForBuilder,
@@ -71,13 +72,15 @@ type BuilderPageProps = {
 export async function generateMetadata({
   params,
 }: BuilderPageProps): Promise<Metadata> {
-  const { templateId } = await params;
-  const template = await getTemplateMetadata(templateId);
-  if (!template) {
-    const translations = await getTranslations("Templates.builder");
-    return { title: translations("notFound") };
-  }
-  return { title: template.name };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.TEMPLATES_VIEW],
+    namespace: "Templates.builder",
+    load: async () => {
+      const { templateId } = await params;
+      return getTemplateMetadata(templateId);
+    },
+    formatTitle: (template) => template.name,
+  });
 }
 
 export default async function TemplateBuilderPage({

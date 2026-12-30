@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   countControlsForFramework,
@@ -33,13 +34,15 @@ type FrameworkDetailPageProps = {
 export async function generateMetadata({
   params,
 }: FrameworkDetailPageProps): Promise<Metadata> {
-  const { frameworkId } = await params;
-  const framework = await getFramework(frameworkId);
-  if (!framework) {
-    const translations = await getTranslations("Frameworks.detail");
-    return { title: translations("notFound") };
-  }
-  return { title: framework.name };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.FRAMEWORKS_VIEW],
+    namespace: "Frameworks.detail",
+    load: async () => {
+      const { frameworkId } = await params;
+      return getFramework(frameworkId);
+    },
+    formatTitle: (framework) => framework.name,
+  });
 }
 
 export default async function FrameworkDetailPage({

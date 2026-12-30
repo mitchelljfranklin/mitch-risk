@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
 import { TemplateStatusBadge } from "@/components/template-status-badge";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getControlWithMappings } from "@/lib/db/templates";
 import { SharedResponsibilityToggle } from "@/components/shared-responsibility-toggle";
@@ -33,13 +34,17 @@ type ControlDetailPageProps = {
 export async function generateMetadata({
   params,
 }: ControlDetailPageProps): Promise<Metadata> {
-  const { frameworkId, controlId } = await params;
-  const control = await getControlForRequest(controlId);
-  if (!control || control.frameworkId !== frameworkId) {
-    const translations = await getTranslations("Frameworks.control");
-    return { title: translations("notFound") };
-  }
-  return { title: `${control.code} — ${control.framework.name}` };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.FRAMEWORKS_VIEW],
+    namespace: "Frameworks.control",
+    load: async () => {
+      const { frameworkId, controlId } = await params;
+      const control = await getControlForRequest(controlId);
+      if (!control || control.frameworkId !== frameworkId) return null;
+      return control;
+    },
+    formatTitle: (control) => `${control.code} — ${control.framework.name}`,
+  });
 }
 
 export default async function ControlDetailPage({

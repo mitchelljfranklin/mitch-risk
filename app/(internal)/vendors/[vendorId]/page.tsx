@@ -48,6 +48,7 @@ import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
 import { ScoreStatCard } from "@/components/stat-card";
 import { VendorActionsMenu } from "@/components/vendor-actions-menu";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import {
   listAttachmentsForEntities,
@@ -187,13 +188,15 @@ type VendorDetailPageProps = {
 export async function generateMetadata({
   params,
 }: VendorDetailPageProps): Promise<Metadata> {
-  const { vendorId } = await params;
-  const vendor = await getVendorName(vendorId);
-  if (!vendor) {
-    const translations = await getTranslations("Vendors.detail");
-    return { title: translations("notFound") };
-  }
-  return { title: vendor.name };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.VENDORS_VIEW],
+    namespace: "Vendors.detail",
+    load: async () => {
+      const { vendorId } = await params;
+      return getVendorName(vendorId);
+    },
+    formatTitle: (vendor) => vendor.name,
+  });
 }
 
 export default async function VendorDetailPage({

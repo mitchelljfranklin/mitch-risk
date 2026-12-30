@@ -27,6 +27,7 @@ import { PendingLink } from "@/components/pending-link";
 import { SectionCard } from "@/components/section-card";
 import { StackedProgressBar } from "@/components/progress-bar";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { ragBand, selectLargestGapDomain } from "@/lib/dashboard-insights";
 import { getVendorDomainRadar, getVendorHeatmap } from "@/lib/db/compliance";
@@ -103,16 +104,17 @@ function FrameworkMetricCard({
 export async function generateMetadata({
   params,
 }: HeatmapPageProps): Promise<Metadata> {
-  const { vendorId } = await params;
-  const vendor = await getVendorName(vendorId);
-  if (!vendor) {
-    const translations = await getTranslations("Frameworks.heatmap");
-    return { title: translations("metadataNotFound") };
-  }
-  const translations = await getTranslations("Frameworks.heatmap");
-  return {
-    title: translations("metadataTitle", { name: vendor.name }),
-  };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
+    namespace: "Frameworks.heatmap",
+    notFoundKey: "metadataNotFound",
+    load: async () => {
+      const { vendorId } = await params;
+      return getVendorName(vendorId);
+    },
+    formatTitle: (vendor, translations) =>
+      translations("metadataTitle", { name: vendor.name }),
+  });
 }
 
 export default async function VendorHeatmapPage({

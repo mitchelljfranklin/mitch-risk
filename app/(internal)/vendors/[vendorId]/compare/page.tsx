@@ -21,6 +21,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
 import { requirePermission } from "@/lib/auth";
+import { generateGatedMetadataTitle } from "@/lib/page-metadata";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
@@ -43,13 +44,16 @@ type ComparePageProps = {
 export async function generateMetadata({
   params,
 }: ComparePageProps): Promise<Metadata> {
-  const translations = await getTranslations("CompareAssessments");
-  const { vendorId } = await params;
-  const vendor = await getVendor(vendorId);
-  if (!vendor) return { title: translations("notFound") };
-  return {
-    title: translations("metadataTitle", { vendorName: vendor.name }),
-  };
+  return generateGatedMetadataTitle({
+    permissions: [PERMISSIONS.VENDORS_VIEW, PERMISSIONS.ASSESSMENTS_VIEW],
+    namespace: "CompareAssessments",
+    load: async () => {
+      const { vendorId } = await params;
+      return getVendor(vendorId);
+    },
+    formatTitle: (vendor, translations) =>
+      translations("metadataTitle", { vendorName: vendor.name }),
+  });
 }
 
 export default async function ComparePage({
