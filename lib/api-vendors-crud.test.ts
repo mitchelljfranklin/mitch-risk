@@ -19,6 +19,9 @@ vi.mock("@/lib/db/vendors", () => ({
 }));
 vi.mock("@/lib/db/certifications", () => ({ listAttachments: vi.fn() }));
 vi.mock("@/lib/api-audit", () => ({ logApiAudit: vi.fn() }));
+vi.mock("@/lib/db/users", () => ({
+  getAssignableUser: vi.fn(async (id: string) => ({ id })),
+}));
 
 import { type AuthResult, authenticateRequest } from "@/lib/api-auth";
 import { PUT, DELETE } from "@/app/api/v1/vendors/[vendorId]/route";
@@ -31,6 +34,7 @@ import {
   listVendors,
 } from "@/lib/db/vendors";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
+import { getAssignableUser } from "@/lib/db/users";
 import { logApiAudit } from "@/lib/api-audit";
 import { RateLimitedError } from "@/lib/api-errors";
 
@@ -310,6 +314,49 @@ describe("PUT /v1/vendors/{vendorId}", () => {
         tier: "MEDIUM",
       }),
     );
+  });
+
+  it("rejects assigning a disabled or missing owner through the API", async () => {
+    vi.mocked(getAssignableUser).mockResolvedValueOnce(null);
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce(mockVendor as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({ ownerId: "disabled-owner" }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Owner not found." });
+    expect(mockedUpdateVendor).not.toHaveBeenCalled();
+  });
+
+  it("preserves an unchanged existing owner without re-validating availability", async () => {
+    const assignableMock = vi.mocked(getAssignableUser);
+    assignableMock.mockClear();
+    mockedAuth.mockResolvedValueOnce(auth([PERMISSIONS.VENDORS_EDIT]));
+    mockedGetVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      ownerId: "disabled-owner",
+    } as any);
+    mockedUpdateVendor.mockResolvedValueOnce({
+      ...mockVendor,
+      ownerId: "disabled-owner",
+      name: "UpdatedCo",
+    } as any);
+    const response = await PUT(
+      new Request("http://localhost/api/v1/vendors/v1", {
+        method: "PUT",
+        body: JSON.stringify({
+          name: "UpdatedCo",
+          ownerId: "disabled-owner",
+        }),
+      }),
+      { params: Promise.resolve({ vendorId: "v1" }) },
+    );
+    expect(response.status).toBe(200);
+    expect(assignableMock).not.toHaveBeenCalled();
   });
 
   it("passes the externalId through on update", async () => {

@@ -5,6 +5,7 @@ import { readJsonBodyWithinLimit } from "@/lib/request-body";
 import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { createVendor } from "@/lib/db/vendors";
+import { getAssignableUser } from "@/lib/db/users";
 import { Prisma } from "../../../../../prisma/generated/prisma/client";
 import { vendorSchema } from "@/lib/schemas/vendor";
 
@@ -48,6 +49,12 @@ export async function POST(request: Request) {
 
     if (!parsed.success) {
       return apiError("Invalid vendor data.", 400);
+    }
+    if (
+      parsed.data.ownerId &&
+      !(await getAssignableUser(parsed.data.ownerId))
+    ) {
+      return apiError("Owner not found.", 400);
     }
 
     try {

@@ -13,6 +13,7 @@ import {
 import { AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getVendorProfile } from "@/lib/db/compliance";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
+import { getAssignableUser } from "@/lib/db/users";
 import { listAttachments } from "@/lib/db/certifications";
 import { type VendorInput, vendorUpdateSchema } from "@/lib/schemas/vendor";
 import { buildVendorDetailResponse } from "@/lib/api/vendor-detail";
@@ -137,6 +138,14 @@ export async function PUT(
       tags: parsed.data.tags ?? existing.tags ?? [],
       ownerId: parsed.data.ownerId ?? existing.ownerId ?? "",
     };
+    const ownerChanged = updateData.ownerId !== (existing.ownerId ?? "");
+    if (
+      updateData.ownerId &&
+      ownerChanged &&
+      !(await getAssignableUser(updateData.ownerId))
+    ) {
+      return apiError("Owner not found.", 400);
+    }
 
     try {
       const before = await getVendorAuditSnapshot(vendorId);
