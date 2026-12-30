@@ -160,6 +160,16 @@ describe("runScheduledJobs orchestration", () => {
         "ASSESSMENT_OVERDUE",
         expect.objectContaining({ assessmentId: fixtures.assessment.id }),
       );
+      const overdueTrigger = await prisma.webhookTrigger.findUnique({
+        where: {
+          event_entityId_windowKey: {
+            event: "ASSESSMENT_OVERDUE",
+            entityId: fixtures.assessment.id,
+            windowKey: "2030-06-01",
+          },
+        },
+      });
+      expect(overdueTrigger?.createdAt.toISOString()).toBe(NOW.toISOString());
       expect(mocks.dispatchWebhook).toHaveBeenCalledWith(
         "CERTIFICATION_EXPIRING",
         expect.objectContaining({
@@ -379,6 +389,36 @@ describe("runScheduledJobs orchestration", () => {
       await prisma.notificationLog.deleteMany({
         where: { id: attemptLog.id },
       });
+      await cleanupFixtures(
+        [fixtures.assessment.id, fixtures.certification.id],
+        fixtures.vendor.id,
+      );
+    }
+  });
+
+  it("completes the scheduler run and logs when webhook dispatch rejects", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    mocks.dispatchWebhook.mockRejectedValue(
+      new Error("webhook transport failed"),
+    );
+    const fixtures = await createFixtures("DispatchReject");
+    try {
+      const result = await runScheduledJobs(NOW);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+
+      expect(result).toBeDefined();
+      expect(consoleError).toHaveBeenCalledWith(
+        "Failed to dispatch ASSESSMENT_OVERDUE webhook:",
+        "webhook transport failed",
+      );
+      expect(consoleError).toHaveBeenCalledWith(
+        "Failed to dispatch CERTIFICATION_EXPIRING webhook:",
+        "webhook transport failed",
+      );
+    } finally {
+      consoleError.mockRestore();
       await cleanupFixtures(
         [fixtures.assessment.id, fixtures.certification.id],
         fixtures.vendor.id,

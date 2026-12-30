@@ -147,6 +147,85 @@ describe("runScheduledJobsOnce", () => {
       vi.useRealTimers();
     }
   });
+
+  it("logs when lease renewal reports the lease was lost", async () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      let finishRun: ((result: typeof SAMPLE_RESULT) => void) | undefined;
+      runScheduledJobsMock.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRun = resolve;
+          }),
+      );
+      renewSchedulerLeaseMock.mockResolvedValueOnce(false);
+
+      const run = runScheduledJobsOnce();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[scheduler] lease renewal lost; another run may have taken over",
+      );
+
+      finishRun!(SAMPLE_RESULT);
+      await expect(run).resolves.toEqual(SAMPLE_RESULT);
+    } finally {
+      errorSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("logs for lease renewal when the renewal request fails", async () => {
+    vi.useFakeTimers();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      let finishRun: ((result: typeof SAMPLE_RESULT) => void) | undefined;
+      runScheduledJobsMock.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishRun = resolve;
+          }),
+      );
+      renewSchedulerLeaseMock.mockRejectedValueOnce(
+        new Error("db unreachable"),
+      );
+
+      const run = runScheduledJobsOnce();
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[scheduler] lease renewal failed:",
+        "db unreachable",
+      );
+
+      finishRun!(SAMPLE_RESULT);
+      await expect(run).resolves.toEqual(SAMPLE_RESULT);
+    } finally {
+      errorSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns the job result and logs when releasing the lease fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      runScheduledJobsMock.mockResolvedValue(SAMPLE_RESULT);
+      releaseSchedulerLeaseMock.mockRejectedValueOnce(
+        new Error("release failed"),
+      );
+
+      await expect(runScheduledJobsOnce()).resolves.toEqual(SAMPLE_RESULT);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[scheduler] failed to release lease:",
+        "release failed",
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });
 
 describe("scheduler lifecycle", () => {
@@ -238,5 +317,36 @@ describe("scheduler lifecycle", () => {
       "database not ready yet",
     );
     expect(runScheduledJobsMock).not.toHaveBeenCalled();
+  });
+
+  it("logs all optional summary metrics after a completed run", async () => {
+    getCronSettingsMock.mockResolvedValue({ internalSchedulerEnabled: true });
+    runScheduledJobsMock.mockResolvedValue({
+      ...SAMPLE_RESULT,
+      boardPacks: 2,
+      pruned: 4,
+      prunedEmails: 5,
+      prunedFiles: 6,
+      updateChecked: true,
+    });
+
+    startScheduler({ tickMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(logSpy).toHaveBeenCalledWith(
+      "[scheduler] run complete: reminders=2 escalations=1 recurrences=0 expiryNotices=3 boardPacks=2 auditPruned=4 emailsPruned=5 filesPruned=6 updatesChecked=1",
+    );
+  });
+
+  it("does not log when another run holds the scheduler lease", async () => {
+    getCronSettingsMock.mockResolvedValue({ internalSchedulerEnabled: true });
+    tryAcquireSchedulerLeaseMock.mockResolvedValueOnce(null);
+
+    startScheduler({ tickMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(runScheduledJobsMock).not.toHaveBeenCalled();
+    expect(logSpy).not.toHaveBeenCalled();
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 });
