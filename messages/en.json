@@ -1184,7 +1184,8 @@
         "invalidStructure": "Invalid template structure.",
         "descriptionType": "Template: description must be a string when provided.",
         "conditionalLogicType": "{where}: conditionalLogic must be a valid object with rules.",
-        "conditionalLogicReference": "{where}: conditionalLogic references unknown question id \"{id}\"."
+        "conditionalLogicReference": "{where}: conditionalLogic references unknown question id \"{id}\".",
+        "conditionalLogicCycle": "{where}: conditional logic cannot reference itself or form a cycle."
       }
     },
     "preview": {

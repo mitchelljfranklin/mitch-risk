@@ -1184,7 +1184,8 @@
         "invalidStructure": "Ungültige Vorlagenstruktur.",
         "descriptionType": "Vorlage: Beschreibung muss ein Text sein, wenn angegeben.",
         "conditionalLogicType": "{where}: conditionalLogic muss ein gültiges Objekt mit Regeln sein.",
-        "conditionalLogicReference": "{where}: conditionalLogic verweist auf eine unbekannte Frage-ID \"{id}\"."
+        "conditionalLogicReference": "{where}: conditionalLogic verweist auf eine unbekannte Frage-ID \"{id}\".",
+        "conditionalLogicCycle": "{where}: Die Bedingungslogik kann sich nicht selbst referenzieren oder einen Zyklus bilden."
       }
     },
     "preview": {

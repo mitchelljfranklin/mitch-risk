@@ -890,6 +890,77 @@ describe("template import (integration)", () => {
     expect(created).toBeNull();
   });
 
+  it("rejects self-referential and cyclic imported conditional logic", async () => {
+    const name = "Import Cyclic Conditional Logic";
+    await prisma.template.deleteMany({ where: { name } });
+    const baseQuestion = (id: string, conditionalLogic: unknown = null) => ({
+      id,
+      text: `Question ${id}`,
+      type: "YES_NO",
+      riskWeight: "HIGH",
+      required: true,
+      options: null,
+      expectedAnswer: null,
+      conditionalLogic,
+      controlCodes: [],
+    });
+    const cases: {
+      label: string;
+      questions: ReturnType<typeof baseQuestion>[];
+    }[] = [
+      {
+        label: "self reference",
+        questions: [
+          baseQuestion("q1", {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+          }),
+        ],
+      },
+      {
+        label: "two-question cycle",
+        questions: [
+          baseQuestion("q1", {
+            match: "all",
+            rules: [{ questionId: "q2", operator: "equals", value: "YES" }],
+          }),
+          baseQuestion("q2", {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+          }),
+        ],
+      },
+      {
+        label: "three-question cycle",
+        questions: [
+          baseQuestion("q1", {
+            match: "all",
+            rules: [{ questionId: "q2", operator: "equals", value: "YES" }],
+          }),
+          baseQuestion("q2", {
+            match: "all",
+            rules: [{ questionId: "q3", operator: "equals", value: "YES" }],
+          }),
+          baseQuestion("q3", {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+          }),
+        ],
+      },
+    ];
+
+    for (const testCase of cases) {
+      const result = await importTemplateFromJson({
+        name,
+        sections: [{ title: "Access", questions: testCase.questions }],
+      });
+      expect(result.ok, testCase.label).toBe(false);
+      if (result.ok) throw new Error(`expected ${testCase.label} to fail`);
+      expect(result.error).toMatch(/conditional logic/i);
+    }
+    expect(await prisma.template.count({ where: { name } })).toBe(0);
+  });
+
   it("keeps section and question order unique after deleting and adding items", async () => {
     const name = "Order Collision Test Template";
     await prisma.template.deleteMany({ where: { name } });

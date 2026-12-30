@@ -1184,7 +1184,8 @@
         "invalidStructure": "テンプレートの構造が無効です。",
         "descriptionType": "テンプレート: description は文字列で指定してください。",
         "conditionalLogicType": "{where}: conditionalLogic はルールを含む有効なオブジェクトである必要があります。",
-        "conditionalLogicReference": "{where}: conditionalLogic が不明な質問 ID「{id}」を参照しています。"
+        "conditionalLogicReference": "{where}: conditionalLogic が不明な質問 ID「{id}」を参照しています。",
+        "conditionalLogicCycle": "{where}: 条件ロジックは自身を参照したり循環したりできません。"
       }
     },
     "preview": {

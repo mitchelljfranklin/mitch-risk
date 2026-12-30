@@ -1184,7 +1184,8 @@
         "invalidStructure": "Structure de modèle non valide.",
         "descriptionType": "Modèle : la description doit être une chaîne lorsqu'elle est fournie.",
         "conditionalLogicType": "{where} : conditionalLogic doit être un objet valide avec des règles.",
-        "conditionalLogicReference": "{where} : conditionalLogic référence une question inconnue \"{id}\"."
+        "conditionalLogicReference": "{where} : conditionalLogic référence une question inconnue \"{id}\".",
+        "conditionalLogicCycle": "{where} : la logique conditionnelle ne peut pas se référencer elle-même ni former une boucle."
       }
     },
     "preview": {

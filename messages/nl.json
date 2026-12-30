@@ -1184,7 +1184,8 @@
         "invalidStructure": "Ongeldige sjabloonstructuur.",
         "descriptionType": "Sjabloon: beschrijving moet een tekst zijn wanneer opgegeven.",
         "conditionalLogicType": "{where}: conditionalLogic moet een geldig object met regels zijn.",
-        "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\"."
+        "conditionalLogicReference": "{where}: conditionalLogic verwijst naar een onbekende vraag-ID \"{id}\".",
+        "conditionalLogicCycle": "{where}: voorwaardelijke logica kan niet naar zichzelf verwijzen of een cyclus vormen."
       }
     },
     "preview": {

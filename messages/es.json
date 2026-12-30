@@ -1184,7 +1184,8 @@
         "invalidStructure": "Estructura de plantilla no válida.",
         "descriptionType": "Plantilla: la descripción debe ser texto cuando se indique.",
         "conditionalLogicType": "{where}: conditionalLogic debe ser un objeto válido con reglas.",
-        "conditionalLogicReference": "{where}: conditionalLogic hace referencia a una pregunta desconocida \"{id}\"."
+        "conditionalLogicReference": "{where}: conditionalLogic hace referencia a una pregunta desconocida \"{id}\".",
+        "conditionalLogicCycle": "{where}: la lógica condicional no puede referirse a sí misma ni formar un ciclo."
       }
     },
     "preview": {

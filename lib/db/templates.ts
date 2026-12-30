@@ -930,6 +930,8 @@ function validateTemplateQuestions(
 
   const validTypes: string[] = [...QUESTION_TYPES];
   const validWeights = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
+  const conditionalEdges = new Map<string, string[]>();
+  const conditionalWhereById = new Map<string, string>();
 
   for (const [sectionIndex, section] of data.sections.entries()) {
     if (!isRecord(section)) {
@@ -1097,7 +1099,54 @@ function validateTemplateQuestions(
               : `${where}: conditionalLogic references unknown question id "${rule.questionId}".`;
           }
         }
+        const questionId =
+          typeof question.id === "string" && question.id.trim() !== ""
+            ? question.id
+            : "";
+        if (questionId) {
+          const ruleIds = normalizedLogic.rules.map((rule) => rule.questionId);
+          if (ruleIds.includes(questionId)) {
+            return translate
+              ? translate("conditionalLogicCycle", { where })
+              : `${where}: conditional logic cannot reference itself or form a cycle.`;
+          }
+          conditionalEdges.set(questionId, ruleIds);
+          conditionalWhereById.set(questionId, where);
+        }
       }
+    }
+  }
+
+  const visitState = new Map<string, 1 | 2>();
+  for (const startId of conditionalEdges.keys()) {
+    if (visitState.has(startId)) continue;
+    const stack: { id: string; nextIndex: number }[] = [
+      { id: startId, nextIndex: 0 },
+    ];
+    visitState.set(startId, 1);
+    while (stack.length > 0) {
+      const frame = stack[stack.length - 1]!;
+      const neighbors = conditionalEdges.get(frame.id) ?? [];
+      if (frame.nextIndex >= neighbors.length) {
+        visitState.set(frame.id, 2);
+        stack.pop();
+        continue;
+      }
+      const neighborId = neighbors[frame.nextIndex]!;
+      frame.nextIndex += 1;
+      const neighborState = visitState.get(neighborId);
+      if (neighborState === 1) {
+        const where =
+          conditionalWhereById.get(neighborId) ??
+          conditionalWhereById.get(frame.id) ??
+          "";
+        return translate
+          ? translate("conditionalLogicCycle", { where })
+          : `${where}: conditional logic cannot reference itself or form a cycle.`;
+      }
+      if (neighborState === 2) continue;
+      visitState.set(neighborId, 1);
+      stack.push({ id: neighborId, nextIndex: 0 });
     }
   }
 

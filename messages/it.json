@@ -1184,7 +1184,8 @@
         "invalidStructure": "Struttura del modello non valida.",
         "descriptionType": "Modello: la descrizione deve essere una stringa quando fornita.",
         "conditionalLogicType": "{where}: conditionalLogic deve essere un oggetto valido con regole.",
-        "conditionalLogicReference": "{where}: conditionalLogic fa riferimento a una domanda sconosciuta \"{id}\"."
+        "conditionalLogicReference": "{where}: conditionalLogic fa riferimento a una domanda sconosciuta \"{id}\".",
+        "conditionalLogicCycle": "{where}: la logica condizionale non può fare riferimento a sé stessa né formare un ciclo."
       }
     },
     "preview": {

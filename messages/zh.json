@@ -1184,7 +1184,8 @@
         "invalidStructure": "模板结构无效。",
         "descriptionType": "模板：description 必须是字符串。",
         "conditionalLogicType": "{where}：conditionalLogic 必须是包含规则的有效对象。",
-        "conditionalLogicReference": "{where}：conditionalLogic 引用了未知的问题 ID“{id}”。"
+        "conditionalLogicReference": "{where}：conditionalLogic 引用了未知的问题 ID“{id}”。",
+        "conditionalLogicCycle": "{where}：条件逻辑不能引用自身或形成循环。"
       }
     },
     "preview": {

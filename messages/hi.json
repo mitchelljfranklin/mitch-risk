@@ -1184,7 +1184,8 @@
         "invalidStructure": "टेम्पलेट संरचना अमान्य है।",
         "descriptionType": "टेम्पलेट: description प्रदान किए जाने पर स्ट्रिंग होना चाहिए।",
         "conditionalLogicType": "{where}: conditionalLogic नियमों वाला एक मान्य ऑब्जेक्ट होना चाहिए।",
-        "conditionalLogicReference": "{where}: conditionalLogic अज्ञात प्रश्न आईडी \"{id}\" का संदर्भ देता है।"
+        "conditionalLogicReference": "{where}: conditionalLogic अज्ञात प्रश्न आईडी \"{id}\" का संदर्भ देता है।",
+        "conditionalLogicCycle": "{where}: सशर्त तर्क स्वयं का संदर्भ या चक्र नहीं बना सकता।"
       }
     },
     "preview": {

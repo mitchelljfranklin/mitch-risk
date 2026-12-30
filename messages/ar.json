@@ -1184,7 +1184,8 @@
         "invalidStructure": "بنية القالب غير صالحة.",
         "descriptionType": "القالب: يجب أن يكون الوصف نصًا عند تقديمه.",
         "conditionalLogicType": "{where}: يجب أن تكون conditionalLogic كائنًا صالحًا يتضمن قواعد.",
-        "conditionalLogicReference": "{where}: تشير conditionalLogic إلى معرف سؤال غير معروف \"{id}\"."
+        "conditionalLogicReference": "{where}: تشير conditionalLogic إلى معرف سؤال غير معروف \"{id}\".",
+        "conditionalLogicCycle": "{where}: لا يمكن لمنطق الشرط الإشارة إلى نفسه أو تكوين حلقة."
       }
     },
     "preview": {

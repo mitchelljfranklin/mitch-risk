@@ -1184,7 +1184,8 @@
         "invalidStructure": "템플릿 구조가 올바르지 않습니다.",
         "descriptionType": "템플릿: description은 문자열이어야 합니다.",
         "conditionalLogicType": "{where}: conditionalLogic은 규칙이 있는 유효한 객체여야 합니다.",
-        "conditionalLogicReference": "{where}: conditionalLogic이 알 수 없는 질문 ID \"{id}\"을(를) 참조합니다."
+        "conditionalLogicReference": "{where}: conditionalLogic이 알 수 없는 질문 ID \"{id}\"을(를) 참조합니다.",
+        "conditionalLogicCycle": "{where}: 조건부 논리는 자신을 참조하거나 순환할 수 없습니다."
       }
     },
     "preview": {
