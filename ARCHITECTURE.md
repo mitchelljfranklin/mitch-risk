@@ -1879,7 +1879,7 @@ Delete Vendor
   │     ├── Cascade: All Comments
   │     ├── Cascade: All Evidence (assessmentId)
   │     ├── Cascade: All Findings (assessmentId)
-  │     └── Cascade: All NotificationLogs
+  │     └── SetNull: NotificationLogs (assessmentId)
   ├── Cascade: All VendorCertifications
   ├── Cascade: All CustomerResponsibilityActions
   ├── Explicit: All Attachment DB rows + storage files (Vendor +
@@ -1893,9 +1893,9 @@ Delete User
   └── SetNull: AnswerReviews (reviewerId)
   └── SetNull: Findings (resolvedById)
   └── SetNull: NotificationLogs (sentById)
-  └── Cascade: AuditLogs (userId)
+  └── SetNull: AuditLogs (userId)
   └── Cascade: SsoIdentities
-  └── Cascade: ApiKeys
+  └── SetNull: ApiKeys (createdBy)
   └── Cascade: PasswordResetTokens
 ```
 
