@@ -41,7 +41,10 @@ vi.mock("@/lib/db/assessments", () => ({
   updateAssessment: vi.fn(),
 }));
 
-import { sendToCustomEmailAction } from "@/lib/actions/assessments";
+import {
+  sendAssessmentAction,
+  sendToCustomEmailAction,
+} from "@/lib/actions/assessments";
 
 function formDataWith(fields: Record<string, string>): FormData {
   const formData = new FormData();
@@ -114,6 +117,27 @@ describe("sendToCustomEmailAction", () => {
     expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
     expect(mocks.setAssessmentRecipients).toHaveBeenCalledWith("assessment-1", [
       "first@example.test",
+    ]);
+  });
+
+  it("records the vendor recipient only when the invite email succeeds", async () => {
+    mocks.sendEmail.mockResolvedValueOnce({
+      ok: false,
+      subject: "Invite",
+      notificationLogId: "log-1",
+    });
+    await sendAssessmentAction(formDataWith({ assessmentId: "assessment-1" }));
+    expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.setAssessmentRecipients).not.toHaveBeenCalled();
+
+    mocks.sendEmail.mockResolvedValueOnce({
+      ok: true,
+      subject: "Invite",
+      notificationLogId: "log-2",
+    });
+    await sendAssessmentAction(formDataWith({ assessmentId: "assessment-1" }));
+    expect(mocks.setAssessmentRecipients).toHaveBeenCalledWith("assessment-1", [
+      "vendor@example.test",
     ]);
   });
 });

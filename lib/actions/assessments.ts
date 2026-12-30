@@ -153,7 +153,7 @@ export async function sendAssessmentAction(formData: FormData) {
   if (sent && sent.accessToken) {
     const portalUrl = `${env.APP_URL}/portal/${sent.accessToken}`;
     const templateType = portalPassword ? "invite-password" : "invite";
-    await sendEmail(
+    const result = await sendEmail(
       sent.vendorContactEmail,
       templateType,
       {
@@ -165,7 +165,9 @@ export async function sendAssessmentAction(formData: FormData) {
       },
       { assessmentId, sentById: user?.id },
     );
-    await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
+    if (result.ok) {
+      await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
+    }
   }
 }
 
