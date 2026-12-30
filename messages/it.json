@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "I giorni di scadenza predefiniti devono essere almeno 1.",
         "boardPackRecipientsRequired": "Inserisci almeno un destinatario quando il pacchetto portfolio è abilitato.",
         "boardPackRecipientsInvalid": "Indirizzo email destinatario non valido: {emails}",
-        "boardPackDayInvalid": "Scegli un giorno della settimana valido e un giorno del mese da 1 a 28.",
+        "boardPackDayInvalid": "Scegli un giorno della settimana valido e un giorno del mese da 1 a 31.",
         "boardPackPermission": "Hai bisogno dell’autorizzazione a visualizzare valutazioni e fornitori per configurare il pacchetto portfolio.",
         "remindersInvalid": "Inserisci gli offset dei promemoria come giorni interi non negativi separati da virgole."
       },

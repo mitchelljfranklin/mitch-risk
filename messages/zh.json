@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "默认到期日必须至少为 1。",
         "boardPackRecipientsRequired": "启用董事会报告时，请至少输入一个收件人电子邮件地址。",
         "boardPackRecipientsInvalid": "收件人电子邮件地址无效：{emails}",
-        "boardPackDayInvalid": "请选择有效的星期几以及 1 至 28 之间的日期。",
+        "boardPackDayInvalid": "请选择有效的星期几以及 1 至 31 之间的日期。",
         "boardPackPermission": "配置投资组合董事会报告需要查看评估和供应商的权限。",
         "remindersInvalid": "请以逗号分隔的非负整数天数输入提醒偏移。"
       },

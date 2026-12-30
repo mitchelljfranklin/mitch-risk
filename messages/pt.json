@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "Os dias de vencimento padrão devem ser pelo menos 1.",
         "boardPackRecipientsRequired": "Informe pelo menos um destinatário quando o pacote de portfólio estiver ativado.",
         "boardPackRecipientsInvalid": "Endereço de e-mail de destinatário inválido: {emails}",
-        "boardPackDayInvalid": "Escolha um dia da semana válido e um dia do mês de 1 a 28.",
+        "boardPackDayInvalid": "Escolha um dia da semana válido e um dia do mês de 1 a 31.",
         "boardPackPermission": "Você precisa de permissão para visualizar avaliações e fornecedores para configurar o pacote de portfólio.",
         "remindersInvalid": "Insira os deslocamentos de lembrete como dias inteiros não negativos separados por vírgulas."
       },

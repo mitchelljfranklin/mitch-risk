@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "기본 마감일은 1 이상이어야 합니다.",
         "boardPackRecipientsRequired": "보드 팩을 활성화하면 수신자 이메일을 하나 이상 입력하세요.",
         "boardPackRecipientsInvalid": "잘못된 수신자 이메일 주소: {emails}",
-        "boardPackDayInvalid": "유효한 요일과 1~28 사이의 날짜를 선택하세요.",
+        "boardPackDayInvalid": "유효한 요일과 1~31 사이의 날짜를 선택하세요.",
         "boardPackPermission": "포트폴리오 보드 팩을 구성하려면 평가와 공급업체를 볼 권한이 필요합니다.",
         "remindersInvalid": "알림 오프셋은 쉼표로 구분된 0 이상의 정수 일수로 입력하세요."
       },

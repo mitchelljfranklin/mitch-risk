@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "De standaard vervaldagen moeten minimaal 1 zijn.",
         "boardPackRecipientsRequired": "Voer ten minste één ontvanger in wanneer het portfoliopakket is ingeschakeld.",
         "boardPackRecipientsInvalid": "Ongeldig e-mailadres van ontvanger: {emails}",
-        "boardPackDayInvalid": "Kies een geldige dag van de week en een dag van de maand van 1 tot 28.",
+        "boardPackDayInvalid": "Kies een geldige dag van de week en een dag van de maand van 1 tot 31.",
         "boardPackPermission": "U hebt toestemming nodig om beoordelingen en leveranciers te bekijken om het portfoliopakket te configureren.",
         "remindersInvalid": "Voer herinneringsverschuivingen in als niet-negatieve hele dagen, gescheiden door komma's."
       },

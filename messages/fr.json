@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "Les jours d'échéance par défaut doivent être au moins 1.",
         "boardPackRecipientsRequired": "Saisissez au moins un destinataire lorsque le dossier de portefeuille est activé.",
         "boardPackRecipientsInvalid": "Adresse e-mail destinataire non valide : {emails}",
-        "boardPackDayInvalid": "Choisissez un jour de la semaine valide et un jour du mois compris entre 1 et 28.",
+        "boardPackDayInvalid": "Choisissez un jour de la semaine valide et un jour du mois compris entre 1 et 31.",
         "boardPackPermission": "Vous avez besoin de l’autorisation de consulter les évaluations et les fournisseurs pour configurer le dossier de portefeuille.",
         "remindersInvalid": "Saisissez les décalages de rappel sous forme de jours entiers non négatifs séparés par des virgules."
       },

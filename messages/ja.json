@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "デフォルトの期日は少なくとも 1 日である必要があります。",
         "boardPackRecipientsRequired": "ボードパックを有効にする場合は少なくとも1つの受信者メールアドレスを入力してください。",
         "boardPackRecipientsInvalid": "無効な受信者メールアドレス: {emails}",
-        "boardPackDayInvalid": "有効な曜日と1〜28の日を選択してください。",
+        "boardPackDayInvalid": "有効な曜日と1〜31の日を選択してください。",
         "boardPackPermission": "ポートフォリオ パケットを設定するには評価とベンダーを閲覧する権限が必要です。",
         "remindersInvalid": "リマインダーのオフセットは、カンマ区切りの0以上の整数日で入力してください。"
       },

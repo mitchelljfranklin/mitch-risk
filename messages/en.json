@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "Default due days must be at least 1.",
         "boardPackRecipientsRequired": "Enter at least one recipient email address when the board pack is enabled.",
         "boardPackRecipientsInvalid": "Invalid recipient email address: {emails}",
-        "boardPackDayInvalid": "Choose a valid day of the week and a day of the month from 1 to 28.",
+        "boardPackDayInvalid": "Choose a valid day of the week and a day of the month from 1 to 31.",
         "boardPackPermission": "You need permission to view assessments and vendors to configure the board pack.",
         "remindersInvalid": "Enter reminder offsets as non-negative whole days separated by commas."
       },

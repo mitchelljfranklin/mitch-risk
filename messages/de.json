@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "Die Standardfälligkeitstage müssen mindestens 1 betragen.",
         "boardPackRecipientsRequired": "Geben Sie mindestens einen Empfänger an, wenn das Board-Paket aktiviert ist.",
         "boardPackRecipientsInvalid": "Ungültige Empfänger-E-Mail-Adresse: {emails}",
-        "boardPackDayInvalid": "Wählen Sie einen gültigen Wochentag und einen Tag des Monats von 1 bis 28.",
+        "boardPackDayInvalid": "Wählen Sie einen gültigen Wochentag und einen Tag des Monats von 1 bis 31.",
         "boardPackPermission": "Sie benötigen die Berechtigung zur Anzeige von Bewertungen und Anbietern, um das Board-Paket zu konfigurieren.",
         "remindersInvalid": "Geben Sie Erinnerungsversätze als nichtnegative ganze Tage getrennt durch Kommas ein."
       },

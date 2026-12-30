@@ -1819,7 +1819,7 @@
         "defaultDueInvalid": "Los días de vencimiento predeterminados deben ser al menos 1.",
         "boardPackRecipientsRequired": "Introduzca al menos un destinatario cuando el paquete de cartera esté activado.",
         "boardPackRecipientsInvalid": "Dirección de correo no válida: {emails}",
-        "boardPackDayInvalid": "Elija un día de la semana válido y un día del mes entre 1 y 28.",
+        "boardPackDayInvalid": "Elija un día de la semana válido y un día del mes entre 1 y 31.",
         "boardPackPermission": "Necesita permiso para ver evaluaciones y proveedores para configurar el paquete de cartera.",
         "remindersInvalid": "Introduce los desplazamientos de recordatorio como días enteros no negativos separados por comas."
       },
