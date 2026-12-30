@@ -2,6 +2,7 @@ import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { type CertificationInput } from "@/lib/schemas/certification";
 import { applySharedResponsibilityActions } from "@/lib/db/customer-responsibility";
+import { lockVendorRow } from "@/lib/db/vendors";
 
 function toData(input: CertificationInput) {
   return {
@@ -60,6 +61,9 @@ export async function saveCertificationWithAttachment(params: {
   attachment?: CertificationAttachmentInput;
 }): Promise<{ id: string; created: boolean }> {
   return prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, params.vendorId))) {
+      throw new Error("Vendor not found");
+    }
     let id = params.certificationId;
     let created = false;
     if (id) {

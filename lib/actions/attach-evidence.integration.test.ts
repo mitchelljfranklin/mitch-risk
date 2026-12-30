@@ -272,8 +272,8 @@ describe("attachEvidenceToCertificationAction", () => {
   it("cleans up a stored vendor attachment when the database write fails", async () => {
     const saveSpy = vi.spyOn(storage, "save");
     const deleteSpy = vi.spyOn(storage, "delete");
-    const createSpy = vi
-      .spyOn(prisma.attachment, "create")
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
       .mockRejectedValueOnce(new Error("db failed"));
     const consoleError = vi
       .spyOn(console, "error")
@@ -295,7 +295,7 @@ describe("attachEvidenceToCertificationAction", () => {
       expect(deleteSpy).toHaveBeenCalledWith(savedKey);
     } finally {
       saveSpy.mockRestore();
-      createSpy.mockRestore();
+      transactionSpy.mockRestore();
       deleteSpy.mockRestore();
       consoleError.mockRestore();
     }

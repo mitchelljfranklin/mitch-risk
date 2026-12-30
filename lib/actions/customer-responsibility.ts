@@ -17,6 +17,7 @@ import {
   changedAuditFields,
 } from "@/lib/audit-changes";
 import { getAssignableUser } from "@/lib/db/users";
+import { lockVendorRow } from "@/lib/db/vendors";
 import { getField } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 import { storage } from "@/lib/storage";
@@ -117,6 +118,9 @@ export async function updateResponsibilityAction(
 
   try {
     await prisma.$transaction(async (tx) => {
+      if (attachment && !(await lockVendorRow(tx, existing.vendorId))) {
+        throw new Error("Vendor not found");
+      }
       if (Object.keys(data).length > 0) {
         await updateAction(actionId, data, tx);
       }

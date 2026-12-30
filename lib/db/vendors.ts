@@ -392,8 +392,19 @@ export function updateVendor(id: string, input: VendorInput) {
   return prisma.vendor.update({ where: { id }, data: toVendorData(input) });
 }
 
+export async function lockVendorRow(
+  tx: Prisma.TransactionClient,
+  vendorId: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "vendors" WHERE id = ${vendorId} FOR UPDATE
+  `;
+  return rows.length > 0;
+}
+
 export async function deleteVendor(id: string): Promise<void> {
   const storageKeys = await prisma.$transaction(async (tx) => {
+    await lockVendorRow(tx, id);
     const keys: string[] = [];
     const evidence = await tx.evidence.findMany({
       where: { assessment: { vendorId: id } },

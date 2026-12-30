@@ -20,6 +20,7 @@ import {
   getVendorAuditSnapshot,
   getVendorName,
   listVendors,
+  lockVendorRow,
   updateVendor,
 } from "@/lib/db/vendors";
 import {
@@ -711,15 +712,20 @@ export async function addVendorAttachmentAction(
   }
 
   try {
-    await prisma.attachment.create({
-      data: {
-        entityType: "Vendor",
-        entityId: vendorId,
-        fileName: file.name,
-        storageKey,
-        mimeType: file.type || "application/octet-stream",
-        sizeBytes: file.size,
-      },
+    await prisma.$transaction(async (tx) => {
+      if (!(await lockVendorRow(tx, vendorId))) {
+        throw new Error("Vendor not found");
+      }
+      await tx.attachment.create({
+        data: {
+          entityType: "Vendor",
+          entityId: vendorId,
+          fileName: file.name,
+          storageKey,
+          mimeType: file.type || "application/octet-stream",
+          sizeBytes: file.size,
+        },
+      });
     });
   } catch (error: unknown) {
     await storage.delete(storageKey).catch(() => undefined);
@@ -800,17 +806,22 @@ async function handleGeneralAttachment(
   const displayName = getField(formData, "displayName").trim();
   const notes = getField(formData, "notes").trim() || undefined;
 
-  await prisma.attachment.create({
-    data: {
-      entityType: "Vendor",
-      entityId: vendorId,
-      fileName: evidence.fileName,
-      storageKey: newKey,
-      mimeType: evidence.mimeType,
-      sizeBytes: evidence.sizeBytes,
-      displayName: displayName || evidence.fileName,
-      notes,
-    },
+  await prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, vendorId))) {
+      throw new Error("Vendor not found");
+    }
+    await tx.attachment.create({
+      data: {
+        entityType: "Vendor",
+        entityId: vendorId,
+        fileName: evidence.fileName,
+        storageKey: newKey,
+        mimeType: evidence.mimeType,
+        sizeBytes: evidence.sizeBytes,
+        displayName: displayName || evidence.fileName,
+        notes,
+      },
+    });
   });
 
   if (user) {
@@ -891,6 +902,9 @@ async function handleCertificationAttachment(
   messages: CertificationAttachmentMessages,
 ) {
   const certification = await prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, vendorId))) {
+      throw new Error("Vendor not found");
+    }
     const created = await tx.vendorCertification.create({
       data: {
         vendorId,
