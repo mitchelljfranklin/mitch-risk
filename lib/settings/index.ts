@@ -28,6 +28,7 @@ import {
   scoringSettingsSchema,
   ssoSettingsSchema,
   appearanceSettingsSchema,
+  storageSettingsFieldsSchema,
   storageSettingsSchema,
   cronSettingsSchema,
   trustCenterSettingsSchema,
@@ -40,10 +41,10 @@ function makeKey(category: string, field: string): string {
 
 const NO_SECRETS = new Set<string>();
 
-async function readCategoryRecord(
+function categoryRecordFromRows(
   category: string,
-): Promise<Record<string, unknown>> {
-  const rows = await prisma.appSetting.findMany({ where: { category } });
+  rows: { key: string; value: unknown }[],
+): Record<string, unknown> {
   const record: Record<string, unknown> = {};
   const prefix = `${category}.`;
 
@@ -55,6 +56,13 @@ async function readCategoryRecord(
   }
 
   return record;
+}
+
+async function readCategoryRecord(
+  category: string,
+): Promise<Record<string, unknown>> {
+  const rows = await prisma.appSetting.findMany({ where: { category } });
+  return categoryRecordFromRows(category, rows);
 }
 
 function buildCategoryOperations(
@@ -268,6 +276,82 @@ export async function updateScoringSettings(
   );
 }
 
+function sameRiskWeights(
+  first: ScoringSettings["riskWeights"],
+  second: ScoringSettings["riskWeights"],
+): boolean {
+  return (
+    first.CRITICAL === second.CRITICAL &&
+    first.HIGH === second.HIGH &&
+    first.MEDIUM === second.MEDIUM &&
+    first.LOW === second.LOW
+  );
+}
+
+async function upsertScoringSetting(
+  tx: Prisma.TransactionClient,
+  field: string,
+  value: Prisma.InputJsonValue,
+): Promise<void> {
+  const key = makeKey("scoring", field);
+  await tx.appSetting.upsert({
+    where: { key },
+    update: { value, category: "scoring", isSecret: false },
+    create: { key, category: "scoring", value, isSecret: false },
+  });
+}
+
+export async function updateScoringSettingsWithRescoreState(
+  input: ScoringSettings,
+): Promise<{ before: ScoringSettings; needsRescore: boolean }> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246444, 1)::text`;
+    const rows = await tx.appSetting.findMany({
+      where: { category: "scoring" },
+      select: { key: true, value: true },
+    });
+    const record = categoryRecordFromRows("scoring", rows);
+    const before = scoringSettingsSchema.parse(record);
+    const weightsChanged = !sameRiskWeights(
+      before.riskWeights,
+      input.riskWeights,
+    );
+    const rescorePending = record.rescorePending === true;
+    const needsRescore = weightsChanged || rescorePending;
+    await upsertScoringSetting(
+      tx,
+      "riskWeights",
+      input.riskWeights as unknown as Prisma.InputJsonValue,
+    );
+    await upsertScoringSetting(
+      tx,
+      "ragThresholds",
+      input.ragThresholds as unknown as Prisma.InputJsonValue,
+    );
+    if (needsRescore) {
+      await upsertScoringSetting(tx, "rescorePending", true);
+    }
+    return { before, needsRescore };
+  });
+}
+
+export async function clearScoringRescorePendingIfWeightsMatch(
+  expectedWeights: ScoringSettings["riskWeights"],
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246444, 1)::text`;
+    const rows = await tx.appSetting.findMany({
+      where: { category: "scoring" },
+      select: { key: true, value: true },
+    });
+    const record = categoryRecordFromRows("scoring", rows);
+    if (record.rescorePending !== true) return;
+    const current = scoringSettingsSchema.parse(record);
+    if (!sameRiskWeights(current.riskWeights, expectedWeights)) return;
+    await upsertScoringSetting(tx, "rescorePending", false);
+  });
+}
+
 export async function getScoringRescorePending(): Promise<boolean> {
   const record = await readCategoryRecord("scoring");
   return record.rescorePending === true;
@@ -443,7 +527,7 @@ const STORAGE_SECRET_FIELDS: ReadonlySet<string> = new Set([
 
 export const getStorageSettings = cache(async (): Promise<StorageSettings> => {
   const record = await readCategoryRecord("storage");
-  const parsed = storageSettingsSchema.parse(record);
+  const parsed = storageSettingsFieldsSchema.parse(record);
 
   if (parsed.s3SecretAccessKey) {
     parsed.s3SecretAccessKey =
@@ -473,7 +557,7 @@ export type StorageSettingsView = Omit<
 // The full secrets are re-read inside lib/storage when connections are made.
 export async function getStorageSettingsView(): Promise<StorageSettingsView> {
   const record = await readCategoryRecord("storage");
-  const parsed = storageSettingsSchema.parse(record);
+  const parsed = storageSettingsFieldsSchema.parse(record);
   const resolveSecretPresence = (
     field: string,
   ): { stored: string; configured: boolean } => {

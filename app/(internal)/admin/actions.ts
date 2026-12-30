@@ -44,9 +44,9 @@ import {
   getCronSettings,
   getEmailSettings,
   getEmailTemplateSettings,
+  clearScoringRescorePendingIfWeightsMatch,
   getFileSettings,
   getOrganizationSettings,
-  getScoringSettings,
   getSsoSecretConfigured,
   getSsoSettings,
   getStorageSettings,
@@ -54,7 +54,7 @@ import {
   updateEmailSettings,
   updateEmailTemplateFields,
   updateOrganizationSettings,
-  updateScoringSettings,
+  updateScoringSettingsWithRescoreState,
   updateSsoSettingsWithSecrets,
   updateUpdateSettings,
   updateAppearanceSettings,
@@ -440,17 +440,8 @@ export async function saveScoringSettings(
     };
   }
 
-  const { getScoringRescorePending, setScoringRescorePending } =
-    await import("@/lib/settings");
-  const before = await getScoringSettings();
-  const weightsChanged = (["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const).some(
-    (weight) => before.riskWeights[weight] !== parsed.data.riskWeights[weight],
-  );
-  const needsRescore = weightsChanged || (await getScoringRescorePending());
-  await updateScoringSettings(parsed.data);
-  if (needsRescore) {
-    await setScoringRescorePending(true);
-  }
+  const { before, needsRescore } =
+    await updateScoringSettingsWithRescoreState(parsed.data);
   const user = await getCurrentUser();
   if (user) {
     const beforeFields = {
@@ -481,9 +472,8 @@ export async function saveScoringSettings(
     try {
       const { rescoreScoredAssessments } = await import("@/lib/db/scoring");
       await rescoreScoredAssessments(parsed.data.riskWeights);
-      await setScoringRescorePending(false);
+      await clearScoringRescorePendingIfWeightsMatch(parsed.data.riskWeights);
     } catch (error: unknown) {
-      await setScoringRescorePending(true).catch(() => undefined);
       console.error(
         "[scoring] failed to rescore assessments after weight change:",
         error instanceof Error ? error.message : String(error),
@@ -1717,10 +1707,11 @@ export async function saveStorageSettings(
 
   const parsed = storageSettingsSchema.safeParse(raw);
   if (!parsed.success) {
+    const issueField = parsed.error.issues[0]?.path[0];
     return {
       ok: false,
       message: translations("errors.invalidInput"),
-      field: "provider",
+      field: typeof issueField === "string" ? issueField : "provider",
     };
   }
 

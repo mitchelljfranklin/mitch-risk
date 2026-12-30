@@ -58,6 +58,7 @@ import {
   updateCronSettings,
   updateFileSettings,
   updateScoringSettings,
+  updateScoringSettingsWithRescoreState,
   updateSsoSettings,
   updateStorageSettings,
 } from "@/lib/settings";
@@ -732,6 +733,74 @@ describe("settings save isolation (integration)", () => {
     expect(await getScoringRescorePending()).toBe(false);
   });
 
+  it("writes scoring weights and rescore pending state atomically", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "7");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "1");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    const transactionSpy = vi
+      .spyOn(prisma, "$transaction")
+      .mockRejectedValueOnce(new Error("scoring settings write failed"));
+    try {
+      await expect(
+        saveScoringSettings(undefined, formData),
+      ).rejects.toThrow("scoring settings write failed");
+    } finally {
+      transactionSpy.mockRestore();
+    }
+    expect(await getScoringSettings()).toEqual({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    expect(await getScoringRescorePending()).toBe(false);
+  });
+
+  it("does not clear rescore pending when weights change during rescore", async () => {
+    await updateScoringSettings({
+      riskWeights: { CRITICAL: 10, HIGH: 6, MEDIUM: 3, LOW: 1 },
+      ragThresholds: { amber: 0.6, green: 0.85 },
+    });
+    const changedWeights = {
+      CRITICAL: 10,
+      HIGH: 2,
+      MEDIUM: 3,
+      LOW: 10,
+    };
+    vi.mocked(rescoreScoredAssessments).mockImplementationOnce(async () => {
+      await updateScoringSettingsWithRescoreState({
+        riskWeights: { CRITICAL: 1, HIGH: 1, MEDIUM: 1, LOW: 1 },
+        ragThresholds: { amber: 0.6, green: 0.85 },
+      });
+      return 0;
+    });
+    const formData = new FormData();
+    formData.set("criticalWeight", "10");
+    formData.set("highWeight", "2");
+    formData.set("mediumWeight", "3");
+    formData.set("lowWeight", "10");
+    formData.set("ragAmber", "0.6");
+    formData.set("ragGreen", "0.85");
+
+    const result = await saveScoringSettings(undefined, formData);
+    expect(result?.ok).toBe(true);
+    expect((await getScoringSettings()).riskWeights).toEqual({
+      CRITICAL: 1,
+      HIGH: 1,
+      MEDIUM: 1,
+      LOW: 1,
+    });
+    expect(await getScoringRescorePending()).toBe(true);
+    expect(changedWeights).toBeDefined();
+  });
+
   it("writes scheduling, assessment, and board pack settings atomically", async () => {
     await seedDistinctiveBaselines();
     const transactionSpy = vi
@@ -836,6 +905,38 @@ describe("settings save isolation (integration)", () => {
       amber: 0.6,
       green: 0.85,
     });
+  });
+
+  it("rejects switching storage providers without the required connection fields", async () => {
+    await updateStorageSettings({
+      provider: "local",
+      s3Bucket: "",
+      s3Region: "",
+      s3AccessKeyId: "",
+      s3SecretAccessKey: "",
+      azureConnectionString: "",
+      azureContainerName: "",
+    });
+
+    const s3Form = new FormData();
+    s3Form.set("provider", "s3");
+    s3Form.set("s3Bucket", "only-bucket");
+    const s3Result = await saveStorageSettings(undefined, s3Form);
+    expect(s3Result).toMatchObject({
+      ok: false,
+      field: "s3Region",
+    });
+    expect((await getStorageSettings()).provider).toBe("local");
+
+    const azureForm = new FormData();
+    azureForm.set("provider", "azure");
+    azureForm.set("azureContainerName", "");
+    const azureResult = await saveStorageSettings(undefined, azureForm);
+    expect(azureResult).toMatchObject({
+      ok: false,
+      field: "azureConnectionString",
+    });
+    expect((await getStorageSettings()).provider).toBe("local");
   });
 
   it("preserves hidden storage provider settings when saving another provider", async () => {

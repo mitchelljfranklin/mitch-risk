@@ -197,7 +197,7 @@ export const appearanceSettingsSchema = z.object({
 
 export type AppearanceSettings = z.infer<typeof appearanceSettingsSchema>;
 
-export const storageSettingsSchema = z.object({
+export const storageSettingsFieldsSchema = z.object({
   provider: z.enum(["local", "s3", "azure"]).default("local"),
   s3Bucket: z.string().default(""),
   s3Region: z.string().default(""),
@@ -206,6 +206,41 @@ export const storageSettingsSchema = z.object({
   azureConnectionString: z.string().default(""),
   azureContainerName: z.string().default(""),
 });
+
+export const storageSettingsSchema = storageSettingsFieldsSchema.superRefine(
+  (settings, context) => {
+    if (settings.provider === "s3") {
+      for (const field of [
+        "s3Bucket",
+        "s3Region",
+        "s3AccessKeyId",
+        "s3SecretAccessKey",
+      ] as const) {
+        if (settings[field].trim() === "") {
+          context.addIssue({
+            code: "custom",
+            path: [field],
+            message: "Required for S3 storage.",
+          });
+        }
+      }
+    }
+    if (settings.provider === "azure") {
+      for (const field of [
+        "azureConnectionString",
+        "azureContainerName",
+      ] as const) {
+        if (settings[field].trim() === "") {
+          context.addIssue({
+            code: "custom",
+            path: [field],
+            message: "Required for Azure Blob storage.",
+          });
+        }
+      }
+    }
+  },
+);
 
 export type StorageSettings = z.infer<typeof storageSettingsSchema>;
 
