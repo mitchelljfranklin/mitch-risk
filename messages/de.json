@@ -2234,7 +2234,10 @@
         "invalidInput": "Ungültige Eingabe.",
         "roleNotFound": "Die ausgewählte Rolle existiert nicht.",
         "emailExists": "Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.",
-        "createFailed": "Der Benutzer konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
+        "createFailed": "Der Benutzer konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+        "forbidden": "Sie haben keine Berechtigung, diesen Benutzer zu ändern.",
+        "lastAdmin": "Mindestens ein aktiver Administrator muss verbleiben.",
+        "userNotFound": "Benutzer nicht gefunden."
       },
       "user": "Benutzer",
       "status": "Status",

@@ -1,0 +1,150 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  actor: {
+    id: "actor-1",
+    roleId: "actor-role",
+    permissions: ["users:manage", "settings:manage", "vendors:view"],
+  },
+  toggleGuard: vi.fn(),
+  changeRoleGuard: vi.fn(),
+  deleteGuard: vi.fn(),
+  getRole: vi.fn(),
+  getUserRoleSummary: vi.fn(),
+  getUserDeletionImpact: vi.fn(),
+  hasLocalPassword: vi.fn(),
+  resetUserPassword: vi.fn(),
+  logAudit: vi.fn(),
+  revalidatePath: vi.fn(),
+  redirect: vi.fn((url: string): never => {
+    throw new Error(`REDIRECT:${url}`);
+  }),
+}));
+
+vi.mock("@/lib/auth", () => ({
+  requirePermission: vi.fn(async () => mocks.actor),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async () => (key: string) => key),
+}));
+
+vi.mock("@/lib/db/roles", () => ({ getRole: mocks.getRole }));
+
+vi.mock("@/lib/db/audit", () => ({
+  logAudit: mocks.logAudit,
+  AUDIT_ACTIONS: {
+    CREATE_USER: "CREATE_USER",
+    DISABLE_USER: "DISABLE_USER",
+    ENABLE_USER: "ENABLE_USER",
+    CHANGE_ROLE: "CHANGE_ROLE",
+    RESET_PASSWORD: "RESET_PASSWORD",
+  },
+}));
+
+vi.mock("@/lib/db/users", () => ({
+  changeUserRoleWithAdminGuard: mocks.changeRoleGuard,
+  createUser: vi.fn(),
+  deleteUserWithAdminGuard: mocks.deleteGuard,
+  getUserDeletionImpact: mocks.getUserDeletionImpact,
+  getUserRoleSummary: mocks.getUserRoleSummary,
+  hasLocalPassword: mocks.hasLocalPassword,
+  resetUserPassword: mocks.resetUserPassword,
+  toggleUserDisabledWithAdminGuard: mocks.toggleGuard,
+}));
+
+import {
+  changeRoleAction,
+  deleteUserAction,
+  resetPasswordAction,
+  toggleUserAction,
+} from "@/lib/actions/users";
+
+function formDataWith(fields: Record<string, string>): FormData {
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    formData.set(key, value);
+  }
+  return formData;
+}
+
+async function captureUserError(promise: Promise<unknown>): Promise<string> {
+  mocks.redirect.mockClear();
+  await expect(promise).rejects.toThrow(/^REDIRECT:\/admin\/users\?/);
+  return String(mocks.redirect.mock.calls[0]?.[0] ?? "");
+}
+
+beforeEach(() => {
+  mocks.toggleGuard.mockReset();
+  mocks.changeRoleGuard.mockReset();
+  mocks.deleteGuard.mockReset();
+  mocks.getRole.mockReset();
+  mocks.getUserRoleSummary.mockReset();
+  mocks.hasLocalPassword.mockReset();
+  mocks.resetUserPassword.mockReset();
+  mocks.logAudit.mockReset();
+  mocks.revalidatePath.mockReset();
+  mocks.redirect.mockClear();
+  mocks.getRole.mockResolvedValue({
+    id: "role-1",
+    permissions: ["vendors:view"],
+  });
+  mocks.getUserRoleSummary.mockResolvedValue({
+    roleId: "role-1",
+    passwordHash: "hash",
+    role: { name: "Viewer", permissions: ["vendors:view"] },
+  });
+  mocks.hasLocalPassword.mockReturnValue(true);
+});
+
+describe("user action failure feedback", () => {
+  it("redirects with specific translated messages for guard outcomes", async () => {
+    mocks.toggleGuard.mockResolvedValue("lastAdmin");
+    const toggleUrl = await captureUserError(
+      toggleUserAction(formDataWith({ userId: "target-1", disabled: "true" })),
+    );
+    expect(toggleUrl).toContain("userError=errors.lastAdmin");
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+
+    mocks.changeRoleGuard.mockResolvedValue("forbidden");
+    const changeUrl = await captureUserError(
+      changeRoleAction(formDataWith({ userId: "target-1", roleId: "role-1" })),
+    );
+    expect(changeUrl).toContain("userError=errors.forbidden");
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+
+    mocks.deleteGuard.mockResolvedValue("notFound");
+    const deleteUrl = await captureUserError(
+      deleteUserAction(formDataWith({ userId: "target-1" })),
+    );
+    expect(deleteUrl).toContain("userError=errors.userNotFound");
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("reports forbidden and invalid password resets instead of failing silently", async () => {
+    mocks.getUserRoleSummary.mockResolvedValueOnce({
+      roleId: "role-1",
+      passwordHash: "hash",
+      role: { name: "Admin", permissions: ["api:manage"] },
+    });
+    const forbiddenUrl = await captureUserError(
+      resetPasswordAction(
+        formDataWith({ userId: "target-1", password: "valid-password-123" }),
+      ),
+    );
+    expect(forbiddenUrl).toContain("userError=errors.forbidden");
+    expect(mocks.resetUserPassword).not.toHaveBeenCalled();
+
+    const invalidUrl = await captureUserError(
+      resetPasswordAction(
+        formDataWith({ userId: "target-1", password: "short" }),
+      ),
+    );
+    expect(invalidUrl).toContain("userError=errors.invalidInput");
+    expect(mocks.resetUserPassword).not.toHaveBeenCalled();
+  });
+});

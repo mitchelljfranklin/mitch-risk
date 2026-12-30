@@ -2234,7 +2234,10 @@
         "invalidInput": "Ongeldige invoer.",
         "roleNotFound": "Geselecteerde rol bestaat niet.",
         "emailExists": "Er bestaat al een gebruiker met dit e-mailadres.",
-        "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw."
+        "createFailed": "Kan de gebruiker niet aanmaken. Probeer het opnieuw.",
+        "forbidden": "U heeft geen toestemming om deze gebruiker te wijzigen.",
+        "lastAdmin": "Er moet minstens één actieve beheerder overblijven.",
+        "userNotFound": "Gebruiker niet gevonden."
       },
       "user": "Gebruiker",
       "status": "Status",

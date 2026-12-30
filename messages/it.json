@@ -2234,7 +2234,10 @@
         "invalidInput": "Immissione non valida.",
         "roleNotFound": "Il ruolo selezionato non esiste.",
         "emailExists": "Esiste già un utente con questa email.",
-        "createFailed": "Impossibile creare l'utente. Per favore riprova."
+        "createFailed": "Impossibile creare l'utente. Per favore riprova.",
+        "forbidden": "Non hai l'autorizzazione per modificare questo utente.",
+        "lastAdmin": "Deve rimanere almeno un amministratore attivo.",
+        "userNotFound": "Utente non trovato."
       },
       "user": "Utente",
       "status": "Stato",

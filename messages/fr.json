@@ -2234,7 +2234,10 @@
         "invalidInput": "Entrée invalide.",
         "roleNotFound": "Le rôle sélectionné n'existe pas.",
         "emailExists": "Un utilisateur avec cette adresse e-mail existe déjà.",
-        "createFailed": "Impossible de créer l'utilisateur. Veuillez réessayer."
+        "createFailed": "Impossible de créer l'utilisateur. Veuillez réessayer.",
+        "forbidden": "Vous n'avez pas la permission de modifier cet utilisateur.",
+        "lastAdmin": "Au moins un administrateur actif doit être conservé.",
+        "userNotFound": "Utilisateur introuvable."
       },
       "user": "Utilisateur",
       "status": "Statut",

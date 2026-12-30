@@ -21,6 +21,12 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string): never => {
+    throw new Error(`REDIRECT:${url}`);
+  }),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
@@ -73,6 +79,10 @@ function formDataWith(fields: Record<string, string | string[]>): FormData {
     }
   }
   return formData;
+}
+
+async function expectUserErrorRedirect(promise: Promise<unknown>) {
+  await expect(promise).rejects.toThrow(/^REDIRECT:\/admin\/users\?/);
 }
 
 beforeAll(async () => {
@@ -157,8 +167,10 @@ afterAll(async () => {
 
 describe("delegated administration containment", () => {
   it("prevents a delegated manager from changing their own role", async () => {
-    await changeRoleAction(
-      formDataWith({ userId: delegatedUserId, roleId: adminRoleId }),
+    await expectUserErrorRedirect(
+      changeRoleAction(
+        formDataWith({ userId: delegatedUserId, roleId: adminRoleId }),
+      ),
     );
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: delegatedUserId },
@@ -168,8 +180,10 @@ describe("delegated administration containment", () => {
   });
 
   it("prevents assigning a role that holds permissions the actor lacks", async () => {
-    await changeRoleAction(
-      formDataWith({ userId: reviewerUserId, roleId: adminRoleId }),
+    await expectUserErrorRedirect(
+      changeRoleAction(
+        formDataWith({ userId: reviewerUserId, roleId: adminRoleId }),
+      ),
     );
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: reviewerUserId },
@@ -190,8 +204,10 @@ describe("delegated administration containment", () => {
   });
 
   it("prevents a manager from disabling their own account", async () => {
-    await toggleUserAction(
-      formDataWith({ userId: delegatedUserId, disabled: "true" }),
+    await expectUserErrorRedirect(
+      toggleUserAction(
+        formDataWith({ userId: delegatedUserId, disabled: "true" }),
+      ),
     );
     const user = await prisma.user.findUniqueOrThrow({
       where: { id: delegatedUserId },
@@ -223,11 +239,13 @@ describe("delegated administration containment", () => {
       where: { id: adminUserId },
       select: { passwordHash: true },
     });
-    await resetPasswordAction(
-      formDataWith({
-        userId: adminUserId,
-        password: "attacker-password-12345",
-      }),
+    await expectUserErrorRedirect(
+      resetPasswordAction(
+        formDataWith({
+          userId: adminUserId,
+          password: "attacker-password-12345",
+        }),
+      ),
     );
     const after = await prisma.user.findUniqueOrThrow({
       where: { id: adminUserId },
@@ -241,11 +259,13 @@ describe("delegated administration containment", () => {
       where: { id: delegatedUserId },
       select: { passwordHash: true },
     });
-    await resetPasswordAction(
-      formDataWith({
-        userId: delegatedUserId,
-        password: "self-reset-password-12345",
-      }),
+    await expectUserErrorRedirect(
+      resetPasswordAction(
+        formDataWith({
+          userId: delegatedUserId,
+          password: "self-reset-password-12345",
+        }),
+      ),
     );
     const after = await prisma.user.findUniqueOrThrow({
       where: { id: delegatedUserId },
@@ -264,11 +284,13 @@ describe("delegated administration containment", () => {
       },
       select: { id: true },
     });
-    await resetPasswordAction(
-      formDataWith({
-        userId: ssoUser.id,
-        password: "sso-reset-password-12345",
-      }),
+    await expectUserErrorRedirect(
+      resetPasswordAction(
+        formDataWith({
+          userId: ssoUser.id,
+          password: "sso-reset-password-12345",
+        }),
+      ),
     );
     const after = await prisma.user.findUniqueOrThrow({
       where: { id: ssoUser.id },
@@ -278,8 +300,8 @@ describe("delegated administration containment", () => {
   });
 
   it("prevents disabling or deleting a more privileged account", async () => {
-    await toggleUserAction(
-      formDataWith({ userId: adminUserId, disabled: "true" }),
+    await expectUserErrorRedirect(
+      toggleUserAction(formDataWith({ userId: adminUserId, disabled: "true" })),
     );
     const disabled = await prisma.user.findUniqueOrThrow({
       where: { id: adminUserId },
@@ -287,7 +309,9 @@ describe("delegated administration containment", () => {
     });
     expect(disabled.disabled).toBe(false);
 
-    await deleteUserAction(formDataWith({ userId: adminUserId }));
+    await expectUserErrorRedirect(
+      deleteUserAction(formDataWith({ userId: adminUserId })),
+    );
     expect(
       await prisma.user.findUnique({ where: { id: adminUserId } }),
     ).not.toBeNull();

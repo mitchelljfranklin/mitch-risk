@@ -2234,7 +2234,10 @@
         "invalidInput": "Invalid input.",
         "roleNotFound": "Selected role does not exist.",
         "emailExists": "A user with this email already exists.",
-        "createFailed": "Could not create the user. Please try again."
+        "createFailed": "Could not create the user. Please try again.",
+        "forbidden": "You do not have permission to change this user.",
+        "lastAdmin": "At least one active administrator must remain.",
+        "userNotFound": "User not found."
       },
       "user": "User",
       "status": "Status",

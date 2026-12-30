@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, arePermissionsSubset } from "@/lib/permissions";
 import { listStaffAccounts } from "@/lib/db/users";
 import { listRoles } from "@/lib/db/roles";
+import { FlashToast } from "@/components/flash-toast";
 import { UsersManager } from "../users-manager";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,15 @@ export async function generateMetadata() {
   return { title: translations("metaTitle") };
 }
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const user = await requirePermission(PERMISSIONS.USERS_MANAGE);
   const translations = await getTranslations("Admin.users");
   const dateFormatter = await getFormatter();
+  const sp = await searchParams;
   const [staffAccounts, roles] = await Promise.all([
     listStaffAccounts(),
     listRoles(),
@@ -71,6 +77,15 @@ export default async function AdminUsersPage() {
         title={translations("title")}
         description={translations("subtitle")}
       />
+
+      {sp.userError ? (
+        <FlashToast
+          key={sp.userErrorId ?? sp.userError}
+          variant="error"
+          message={sp.userError}
+          clearQueryParams={["userError", "userErrorId"]}
+        />
+      ) : null}
 
       <SettingsSection
         icon={Users}

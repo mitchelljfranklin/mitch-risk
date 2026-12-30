@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { requirePermission } from "@/lib/auth";
@@ -14,12 +15,14 @@ import {
   hasLocalPassword,
   resetUserPassword,
   toggleUserDisabledWithAdminGuard,
+  type UserAdminMutationOutcome,
 } from "@/lib/db/users";
 import { getRole } from "@/lib/db/roles";
 import { logAudit, AUDIT_ACTIONS } from "@/lib/db/audit";
 import { getField } from "@/lib/utils";
 import { isPasswordWithinMaxBytes, userCreateSchema } from "@/lib/schemas/auth";
 import { prisma } from "@/lib/prisma";
+import { createUserErrorRedirect } from "@/lib/user-error-redirect";
 import { Prisma } from "../../prisma/generated/prisma/client";
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -31,6 +34,19 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 export type UserActionState =
   { ok: boolean; message: string; field?: string } | undefined;
+
+function userOutcomeErrorKey(
+  outcome: Exclude<UserAdminMutationOutcome, "updated">,
+): string {
+  switch (outcome) {
+    case "notFound":
+      return "errors.userNotFound";
+    case "forbidden":
+      return "errors.forbidden";
+    case "lastAdmin":
+      return "errors.lastAdmin";
+  }
+}
 
 export async function addUserAction(
   previousState: UserActionState,
@@ -110,9 +126,10 @@ export async function addUserAction(
 
 export async function toggleUserAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const translations = await getTranslations("Admin.users");
   const userId = getField(formData, "userId");
   if (!userId || userId === actor.id) {
-    return;
+    redirect(createUserErrorRedirect(translations("errors.forbidden")));
   }
   const disabled = getField(formData, "disabled") === "true";
   const outcome = await toggleUserDisabledWithAdminGuard({
@@ -121,7 +138,11 @@ export async function toggleUserAction(formData: FormData) {
     actorPermissions: actor.permissions,
     adminPermission: PERMISSIONS.SETTINGS_MANAGE,
   });
-  if (outcome !== "updated") return;
+  if (outcome !== "updated") {
+    redirect(
+      createUserErrorRedirect(translations(userOutcomeErrorKey(outcome))),
+    );
+  }
   await logAudit(
     actor.id,
     disabled ? AUDIT_ACTIONS.DISABLE_USER : AUDIT_ACTIONS.ENABLE_USER,
@@ -133,24 +154,25 @@ export async function toggleUserAction(formData: FormData) {
 
 export async function changeRoleAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const translations = await getTranslations("Admin.users");
   const userId = getField(formData, "userId");
   const roleId = getField(formData, "roleId");
 
   if (!userId || userId === actor.id) {
-    return;
+    redirect(createUserErrorRedirect(translations("errors.forbidden")));
   }
 
   const role = await getRole(roleId);
   if (!role || !arePermissionsSubset(role.permissions, actor.permissions)) {
-    return;
+    redirect(createUserErrorRedirect(translations("errors.forbidden")));
   }
 
   const target = await getUserRoleSummary(userId);
-  if (
-    !target ||
-    !arePermissionsSubset(target.role.permissions, actor.permissions)
-  ) {
-    return;
+  if (!target) {
+    redirect(createUserErrorRedirect(translations("errors.userNotFound")));
+  }
+  if (!arePermissionsSubset(target.role.permissions, actor.permissions)) {
+    redirect(createUserErrorRedirect(translations("errors.forbidden")));
   }
 
   const outcome = await changeUserRoleWithAdminGuard({
@@ -159,7 +181,11 @@ export async function changeRoleAction(formData: FormData) {
     actorPermissions: actor.permissions,
     adminPermission: PERMISSIONS.SETTINGS_MANAGE,
   });
-  if (outcome !== "updated") return;
+  if (outcome !== "updated") {
+    redirect(
+      createUserErrorRedirect(translations(userOutcomeErrorKey(outcome))),
+    );
+  }
 
   await logAudit(actor.id, AUDIT_ACTIONS.CHANGE_ROLE, "User", userId, {
     newRoleId: roleId,
@@ -170,9 +196,10 @@ export async function changeRoleAction(formData: FormData) {
 
 export async function deleteUserAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const translations = await getTranslations("Admin.users");
   const userId = getField(formData, "userId");
   if (!userId || actor.id === userId) {
-    return;
+    redirect(createUserErrorRedirect(translations("errors.forbidden")));
   }
 
   const outcome = await deleteUserWithAdminGuard({
@@ -181,7 +208,11 @@ export async function deleteUserAction(formData: FormData) {
     adminPermission: PERMISSIONS.SETTINGS_MANAGE,
     audit: { actorId: actor.id },
   });
-  if (outcome !== "updated") return;
+  if (outcome !== "updated") {
+    redirect(
+      createUserErrorRedirect(translations(userOutcomeErrorKey(outcome))),
+    );
+  }
 
   revalidatePath("/admin/users");
 }
@@ -202,6 +233,7 @@ export async function getUserDeletionImpactAction(formData: FormData) {
 
 export async function resetPasswordAction(formData: FormData) {
   const actor = await requirePermission(PERMISSIONS.USERS_MANAGE);
+  const translations = await getTranslations("Admin.users");
   const userId = getField(formData, "userId");
   const password = getField(formData, "password");
   if (
@@ -211,15 +243,27 @@ export async function resetPasswordAction(formData: FormData) {
     password.length < 12 ||
     !isPasswordWithinMaxBytes(password)
   ) {
-    return;
+    redirect(
+      createUserErrorRedirect(
+        translations(
+          !password ||
+            password.length < 12 ||
+            !isPasswordWithinMaxBytes(password)
+            ? "errors.invalidInput"
+            : "errors.forbidden",
+        ),
+      ),
+    );
   }
   const target = await getUserRoleSummary(userId);
+  if (!target) {
+    redirect(createUserErrorRedirect(translations("errors.userNotFound")));
+  }
   if (
-    !target ||
     !arePermissionsSubset(target.role.permissions, actor.permissions) ||
     !hasLocalPassword(target.passwordHash)
   ) {
-    return;
+    redirect(createUserErrorRedirect(translations("errors.forbidden")));
   }
   await resetUserPassword(userId, password);
   await logAudit(actor.id, AUDIT_ACTIONS.RESET_PASSWORD, "User", userId);

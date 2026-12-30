@@ -2234,7 +2234,10 @@
         "invalidInput": "Entrada inválida.",
         "roleNotFound": "A função selecionada não existe.",
         "emailExists": "Já existe um usuário com este e-mail.",
-        "createFailed": "Não foi possível criar o usuário. Por favor, tente novamente."
+        "createFailed": "Não foi possível criar o usuário. Por favor, tente novamente.",
+        "forbidden": "Você não tem permissão para alterar este usuário.",
+        "lastAdmin": "Pelo menos um administrador ativo deve permanecer.",
+        "userNotFound": "Usuário não encontrado."
       },
       "user": "Usuário",
       "status": "Status",

@@ -2234,7 +2234,10 @@
         "invalidInput": "输入无效。",
         "roleNotFound": "所选角色不存在。",
         "emailExists": "使用此电子邮件的用户已存在。",
-        "createFailed": "无法创建用户。请再试一次。"
+        "createFailed": "无法创建用户。请再试一次。",
+        "forbidden": "您无权更改此用户。",
+        "lastAdmin": "必须至少保留一位活动管理员。",
+        "userNotFound": "未找到用户。"
       },
       "user": "用户",
       "status": "状态",
