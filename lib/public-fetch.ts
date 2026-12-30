@@ -410,6 +410,13 @@ function isBlockedIpv6(address: string): boolean {
   if (allZeroPrefix && fifth === 0xffff) {
     return isBlockedIpv4(ipv4FromHextets(sixth!, seventh!));
   }
+  if (
+    groups.slice(0, 4).every((group) => group === 0) &&
+    groups[4] === 0xffff &&
+    fifth === 0
+  ) {
+    return true;
+  }
   if (groups.slice(0, 6).every((group) => group === 0)) {
     return isBlockedIpv4(ipv4FromHextets(sixth!, seventh!));
   }

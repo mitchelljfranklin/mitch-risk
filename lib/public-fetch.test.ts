@@ -238,9 +238,11 @@ describe("public HTTPS fetch", () => {
     expect(capturedResponse?.destroy).toHaveBeenCalled();
   });
 
-  it("rejects mapped, 6to4, Teredo, and site-local IPv6 resolver results", async () => {
+  it("rejects mapped, translated, 6to4, Teredo, and site-local IPv6 resolver results", async () => {
     for (const address of [
       "0:0:0:0:0:ffff:7f00:1",
+      "::ffff:0:7f00:1",
+      "::ffff:0:0808:0808",
       "::7f00:1",
       "2002:c0a8:0101::1",
       "2001:0000:4136:e378:8000:63bf:3fff:fdd2",
