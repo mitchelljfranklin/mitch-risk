@@ -1,3 +1,4 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
 import en from "../../messages/en.json";
@@ -97,6 +98,27 @@ describe("message catalogs", () => {
           placeholders(readMessage(CATALOGS[locale], key)),
           `${locale}.${key}`,
         ).toEqual(placeholders(readMessage(CATALOGS.en, key)));
+      }
+    }
+  });
+
+  it("compiles every message as valid ICU syntax", () => {
+    for (const locale of LOCALES) {
+      const translator = createTranslator({
+        locale,
+        messages: CATALOGS[locale] as never,
+      });
+      for (const key of flattenKeys(CATALOGS[locale])) {
+        const values = Object.fromEntries(
+          placeholders(readMessage(CATALOGS[locale], key)).map((name) => [
+            name,
+            1,
+          ]),
+        );
+        expect(
+          () => translator(key as never, values as never),
+          `${locale}.${key}`,
+        ).not.toThrow();
       }
     }
   });

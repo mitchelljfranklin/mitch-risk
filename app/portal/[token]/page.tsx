@@ -9,7 +9,7 @@ import {
   portalAuthCookieName,
 } from "@/lib/portal-access";
 import { rateLimit } from "@/lib/rate-limit";
-import { isNoteVisibleToVendor } from "@/lib/portal";
+import { computeVisibleQuestionIds, isNoteVisibleToVendor } from "@/lib/portal";
 import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { formatResponseValue } from "@/lib/utils";
 import {
@@ -220,11 +220,16 @@ export default async function PortalPage({ params }: PortalPageProps) {
         response,
       ]),
     );
+    const visibleQuestionIds = computeVisibleQuestionIds(
+      assessment.questions,
+      assessment.responses,
+    );
     const submittedSections = new Map<
       string,
       (typeof assessment.questions)[number][]
     >();
     for (const question of assessment.questions) {
+      if (!visibleQuestionIds.has(question.id)) continue;
       const sectionQuestions =
         submittedSections.get(question.sectionTitle) ?? [];
       sectionQuestions.push(question);

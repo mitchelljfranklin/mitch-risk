@@ -639,6 +639,7 @@ export async function runScheduledJobs(
         assessmentId: assessment.id,
         type: "ESCALATION",
         sentTo: reviewer.email,
+        status: "SENT",
       }));
       const sentEscalationKeys = await findSentNotificationKeys(escalationKeys);
 
@@ -658,14 +659,27 @@ export async function runScheduledJobs(
           },
           { assessmentId: assessment.id },
         );
-        await prisma.notificationDedupe.create({
-          data: {
+        await prisma.notificationDedupe.upsert({
+          where: {
+            assessmentId_type_sentTo_dedupeKey: {
+              assessmentId: assessment.id,
+              type: "ESCALATION",
+              sentTo: reviewer.email,
+              dedupeKey: "",
+            },
+          },
+          update: {
+            status: sent.ok ? "SENT" : "FAILED",
+            sentAt: now,
+          },
+          create: {
             assessmentId: assessment.id,
             type: "ESCALATION",
             sentTo: reviewer.email,
             subject: null,
             dedupeKey: "",
             status: sent.ok ? "SENT" : "FAILED",
+            sentAt: now,
           },
         });
         if (!sent.ok) {

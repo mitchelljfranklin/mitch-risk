@@ -1,4 +1,5 @@
 import { formatPercent, formatResponseValue } from "@/lib/utils";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { getCustomerResponsibilityCompliance } from "@/lib/db/customer-responsibility";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
 import { type PdfFontFamily } from "@/lib/pdf/fonts";
@@ -450,39 +451,45 @@ export async function generateAssessmentPdf(
   }
 
   const translations = runtime.translations;
-  const questions = assessment.questions.map((question) => {
-    const response = assessment.responses.find(
-      (item) => item.assessmentQuestionId === question.id,
-    );
-    const rawAnswer = response?.value;
-    const formattedAnswer =
-      rawAnswer === null ||
-      rawAnswer === undefined ||
-      rawAnswer === "" ||
-      (Array.isArray(rawAnswer) && rawAnswer.length === 0)
-        ? translations("common.none")
-        : formatResponseValue(rawAnswer);
-    const maxScore = response?.maxScore ?? 0;
-    const scorePercent =
-      response?.isNotApplicable ||
-      response?.isCompliant === null ||
-      response?.isCompliant === undefined ||
-      maxScore <= 0
-        ? null
-        : (response?.weightedScore ?? 0) / maxScore;
+  const visibleQuestionIds = computeVisibleQuestionIds(
+    assessment.questions,
+    assessment.responses,
+  );
+  const questions = assessment.questions
+    .filter((question) => visibleQuestionIds.has(question.id))
+    .map((question) => {
+      const response = assessment.responses.find(
+        (item) => item.assessmentQuestionId === question.id,
+      );
+      const rawAnswer = response?.value;
+      const formattedAnswer =
+        rawAnswer === null ||
+        rawAnswer === undefined ||
+        rawAnswer === "" ||
+        (Array.isArray(rawAnswer) && rawAnswer.length === 0)
+          ? translations("common.none")
+          : formatResponseValue(rawAnswer);
+      const maxScore = response?.maxScore ?? 0;
+      const scorePercent =
+        response?.isNotApplicable ||
+        response?.isCompliant === null ||
+        response?.isCompliant === undefined ||
+        maxScore <= 0
+          ? null
+          : (response?.weightedScore ?? 0) / maxScore;
 
-    return {
-      id: question.id,
-      sectionTitle: question.sectionTitle,
-      text: question.text,
-      type: question.type,
-      riskWeight: question.riskWeight,
-      answer: formattedAnswer,
-      isNa: response?.isNotApplicable ?? false,
-      isCompliant: response?.isCompliant ?? null,
-      scorePercent,
-    };
-  });
+      return {
+        id: question.id,
+        sectionTitle: question.sectionTitle,
+        text: question.text,
+        type: question.type,
+        riskWeight: question.riskWeight,
+        answer: formattedAnswer,
+        isNa: response?.isNotApplicable ?? false,
+        isCompliant: response?.isCompliant ?? null,
+        scorePercent,
+      };
+    });
 
   const findings = assessment.findings.map((finding) => ({
     id: finding.id,

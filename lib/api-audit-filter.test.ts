@@ -52,7 +52,7 @@ describe("GET /api/v1/audit filter validation", () => {
       fromDate: undefined,
       toDate: "2026-06-01",
       page: 10_000,
-      pageSize: 10,
+      pageSize: 37,
     });
   });
 

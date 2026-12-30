@@ -22,6 +22,7 @@ type CapturedConfig = {
       ) => Promise<unknown>;
       issuer?: string;
     };
+    [key: symbol]: unknown;
   }[];
 };
 
@@ -31,6 +32,7 @@ const captured = vi.hoisted(() => ({
   redirect: vi.fn((url: string): never => {
     throw new Error(`REDIRECT:${url}`);
   }),
+  customFetch: Symbol("custom-fetch"),
 }));
 
 const defaultSsoSettings = {
@@ -54,6 +56,7 @@ const defaultSecretStatus = {
 };
 
 vi.mock("next-auth", () => ({
+  customFetch: captured.customFetch,
   default: (factory: typeof captured.configFactory) => {
     captured.configFactory = factory;
     return {
@@ -601,9 +604,15 @@ describe("auth callbacks and gates", () => {
       oidcName: "Custom SSO",
     });
     const valid = await getConfig();
-    expect(
-      valid.providers.find((provider) => provider.id === "oidc")?.issuer,
-    ).toBe("https://idp.example.test/realms/main");
+    const oidcProvider = valid.providers.find(
+      (provider) => provider.id === "oidc",
+    );
+    expect(oidcProvider?.issuer).toBe("https://idp.example.test/realms/main");
+    const guardedFetch = oidcProvider?.[captured.customFetch];
+    expect(guardedFetch).toBeTypeOf("function");
+    await expect(
+      (guardedFetch as typeof fetch)("https://127.0.0.1/discovery"),
+    ).rejects.toThrow("publicOnly");
 
     vi.mocked(getSsoSettings).mockResolvedValue({
       ...defaultSsoSettings,

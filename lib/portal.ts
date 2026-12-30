@@ -410,6 +410,29 @@ export function toPortalAnswerValue(
   return String(value);
 }
 
+export function computeVisibleQuestionIds(
+  questions: readonly QuestionVisibilityInput[],
+  responses: readonly {
+    assessmentQuestionId: string;
+    value: unknown;
+    isNotApplicable: boolean;
+  }[],
+): Set<string> {
+  const answers: PortalAnswers = {};
+  for (const response of responses) {
+    answers[response.assessmentQuestionId] = {
+      value: toPortalAnswerValue(response.value),
+      isNotApplicable: response.isNotApplicable,
+    };
+  }
+  const visibility = computeQuestionVisibility(questions, answers);
+  return new Set(
+    questions
+      .filter((question) => visibility.get(question.id) !== false)
+      .map((question) => question.id),
+  );
+}
+
 export function hasAnswer(answer: PortalAnswerValue | undefined): boolean {
   if (!answer) {
     return false;

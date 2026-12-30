@@ -6,7 +6,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { AUDIT_ACTION_LABELS, listAuditLogs } from "@/lib/db/audit";
 import { buildAuditCsv, type AuditMetaTranslator } from "@/lib/audit-meta";
 import { loadMessages } from "@/lib/i18n/messages";
-import { parseAuditLogFilters } from "@/lib/schemas/list-filters";
+import { parseAuditLogApiFilters } from "@/lib/schemas/list-filters";
 import { CSV_BOM } from "@/lib/utils";
 
 export async function GET(request: Request) {
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const filters = parseAuditLogFilters({
+    const filters = parseAuditLogApiFilters({
       action: searchParams.get("action"),
       userId: searchParams.get("userId"),
       fromDate: searchParams.get("fromDate"),

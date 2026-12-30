@@ -13,7 +13,7 @@ vi.mock("node:https", () => ({
   request: httpsRequestMock,
 }));
 
-import { fetchPublicHttps } from "@/lib/public-fetch";
+import { createPublicHttpsFetch, fetchPublicHttps } from "@/lib/public-fetch";
 
 let capturedRequestOptions:
   | {
@@ -268,5 +268,63 @@ describe("public HTTPS fetch", () => {
     );
     expect(publicResult).toMatchObject({ ok: true });
     expect(capturedRequestOptions?.hostname).toBe("2606:4700:4700::1111");
+  });
+});
+
+describe("guarded public HTTPS fetch", () => {
+  it("blocks non-HTTPS, private, and rebinding targets", async () => {
+    const guardedFetch = createPublicHttpsFetch();
+    await expect(
+      guardedFetch("http://issuer.example.com/discovery"),
+    ).rejects.toThrow("httpsRequired");
+    await expect(guardedFetch("https://127.0.0.1/discovery")).rejects.toThrow(
+      "publicOnly",
+    );
+
+    dnsLookupMock.mockResolvedValue([{ address: "10.0.0.8", family: 4 }]);
+    await expect(
+      guardedFetch("https://issuer.example.com/discovery"),
+    ).rejects.toThrow("publicOnly");
+    expect(httpsRequestMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects redirects instead of following them", async () => {
+    dnsLookupMock.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    configureHttpsResponse({
+      status: 302,
+      headers: { location: "https://127.0.0.1/token" },
+    });
+    await expect(
+      createPublicHttpsFetch()("https://issuer.example.com/discovery"),
+    ).rejects.toThrow("redirects are not allowed");
+  });
+
+  it("pins DNS and forwards method, headers, and form body", async () => {
+    dnsLookupMock.mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    configureHttpsResponse({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      chunks: [Buffer.from('{"ok":true}')],
+    });
+    const response = await createPublicHttpsFetch()(
+      "https://issuer.example.com/token",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          authorization: "Basic abc",
+        },
+        body: new URLSearchParams({ grant_type: "authorization_code" }),
+      },
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ ok: true });
+    expect(dnsLookupMock).toHaveBeenCalledTimes(1);
+    expect(capturedRequestOptions?.hostname).toBe("8.8.8.8");
+    expect(capturedRequestOptions?.servername).toBe("issuer.example.com");
+    expect(capturedRequestOptions?.method).toBe("POST");
+    expect(capturedRequestOptions?.headers?.authorization).toBe("Basic abc");
+    expect(capturedWrittenBody).toBe("grant_type=authorization_code");
   });
 });

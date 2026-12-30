@@ -49,17 +49,40 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
       reviewer: { name: "Alex" },
       questions: [
         {
+          id: "q1",
           sectionTitle: "Access",
           text: "Which clouds?",
           type: "MULTI_SELECT",
           riskWeight: "HIGH",
           required: true,
+          conditionalLogic: null,
           response: {
+            assessmentQuestionId: "q1",
             value: ["AWS", "GCP"],
             isNotApplicable: false,
             isCompliant: true,
             weightedScore: 6,
             maxScore: 6,
+          },
+        },
+        {
+          id: "q2",
+          sectionTitle: "Access",
+          text: "Hidden follow-up",
+          type: "FREE_TEXT",
+          riskWeight: "LOW",
+          required: false,
+          conditionalLogic: {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "NO" }],
+          },
+          response: {
+            assessmentQuestionId: "q2",
+            value: "stale hidden answer",
+            isNotApplicable: false,
+            isCompliant: null,
+            weightedScore: 0,
+            maxScore: 0,
           },
         },
       ],
@@ -95,6 +118,8 @@ describe("GET /api/assessments/{assessmentId}/export", () => {
     expect(text).toContain('Recurrence:,"Annual"');
     expect(text).toContain('Next run:,"2027-06-15"');
     expect(text).toContain('"AWS, GCP"');
+    expect(text).not.toContain("Hidden follow-up");
+    expect(text).not.toContain("stale hidden answer");
     expect(text).toContain(
       '"Findings","Severity","Status","Controls","Description","Created","Resolved","Resolved By","Resolution Note"',
     );

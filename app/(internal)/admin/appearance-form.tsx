@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   Select,
   SelectContent,
@@ -118,6 +119,7 @@ export function AppearanceForm({
     undefined,
   );
 
+  const handleSubmit = usePreservedFormSubmit(action);
   useActionFeedback(state);
 
   function setRemoveLogoFlag(remove: boolean) {
@@ -132,7 +134,7 @@ export function AppearanceForm({
   }
 
   return (
-    <form id="appearance-form" action={action} className="grid gap-6">
+    <form id="appearance-form" onSubmit={handleSubmit} className="grid gap-6">
       <input
         ref={removeLogoInputRef}
         id="removeLogoInput"

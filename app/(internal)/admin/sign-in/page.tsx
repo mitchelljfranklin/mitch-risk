@@ -34,6 +34,16 @@ export default async function AdminSignInPage() {
   const roleOptions = roles
     .filter((role) => arePermissionsSubset(role.permissions, user.permissions))
     .map((role) => ({ id: role.id, name: role.name }));
+  const storedAutoProvisionRole = roles.find(
+    (role) => role.id === sso.autoProvisionRoleId,
+  );
+  const autoProvisionRoleLocked = Boolean(
+    storedAutoProvisionRole &&
+    !arePermissionsSubset(
+      storedAutoProvisionRole.permissions,
+      user.permissions,
+    ),
+  );
   const selectableAutoProvisionRoleId = roleOptions.some(
     (role) => role.id === sso.autoProvisionRoleId,
   )
@@ -67,6 +77,8 @@ export default async function AdminSignInPage() {
           oidcClientId={sso.oidcClientId}
           oidcSecretConfigured={ssoSecrets.oidc}
           autoProvisionRoleId={selectableAutoProvisionRoleId}
+          autoProvisionRoleLocked={autoProvisionRoleLocked}
+          autoProvisionRoleName={storedAutoProvisionRole?.name ?? ""}
           roles={roleOptions}
           allowedDomain={sso.allowedDomain}
           disableLocalAuth={sso.disableLocalAuth}

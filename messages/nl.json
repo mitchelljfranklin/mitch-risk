@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "De inlogsnelheidslimiet moet minimaal 1 per minuut zijn.",
         "autoLogoutInvalid": "Automatisch uitloggen moet 0 zijn (uitgeschakeld) of minimaal 5 minuten duren.",
         "disableLocalAuthRequiresSso": "Configureer ten minste één SSO-provider met een geldig clientgeheim voordat u aanmelden met e-mail/wachtwoord uitschakelt.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID vereist een vastgezette tenant-issuer. Stel AUTH_MICROSOFT_ENTRA_ID_ISSUER in op https://login.microsoftonline.com/<tenant-id>/v2.0 voordat je het inschakelt.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID vereist een vastgezette tenant-issuer. Stel AUTH_MICROSOFT_ENTRA_ID_ISSUER in op https://login.microsoftonline.com/[tenant-id]/v2.0 voordat je het inschakelt.",
         "oidcIssuerInvalid": "Voer een geldige openbare HTTPS-uitgever-URL in zonder inloggegevens, queryparameters of fragment."
       }
     },

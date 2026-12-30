@@ -388,6 +388,23 @@ export function parseAuditLogFilters(input: unknown): AuditLogFilterInput {
   return auditLogFilterShape.parse(asRecord(input));
 }
 
+const auditLogApiFilterShape = z.object({
+  action: boundedText(100),
+  userId: boundedText(100),
+  fromDate: dateOnlyValue(),
+  toDate: dateOnlyValue(),
+  page: pageValue(),
+  pageSize: apiPageSizeValue(10, 100),
+});
+
+export type AuditLogApiFilterInput = z.infer<typeof auditLogApiFilterShape>;
+
+export function parseAuditLogApiFilters(
+  input: unknown,
+): AuditLogApiFilterInput {
+  return auditLogApiFilterShape.parse(asRecord(input));
+}
+
 const emailLogFilterShape = z.object({
   status: choice(["", ...EMAIL_LOG_STATUSES] as const, ""),
   type: choice(["", ...EMAIL_LOG_TYPES] as const, ""),

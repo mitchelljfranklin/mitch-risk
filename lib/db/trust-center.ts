@@ -271,18 +271,22 @@ export function updateTrustDocument(
 }
 
 export async function deleteTrustDocument(id: string): Promise<void> {
-  const attachments = await prisma.attachment.findMany({
-    where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: id },
-    select: { storageKey: true },
-  });
-  await prisma.$transaction([
-    prisma.attachment.deleteMany({
+  const storageKeys = await prisma.$transaction(async (transaction) => {
+    await transaction.$queryRaw`
+      SELECT id FROM "trust_center_documents" WHERE id = ${id} FOR UPDATE
+    `;
+    const attachments = await transaction.attachment.findMany({
       where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: id },
-    }),
-    prisma.trustCenterDocument.delete({ where: { id } }),
-  ]);
-  for (const attachment of attachments) {
-    await storage.delete(attachment.storageKey).catch(() => {
+      select: { storageKey: true },
+    });
+    await transaction.attachment.deleteMany({
+      where: { entityType: DOCUMENT_ENTITY_TYPE, entityId: id },
+    });
+    await transaction.trustCenterDocument.delete({ where: { id } });
+    return attachments.map((attachment) => attachment.storageKey);
+  });
+  for (const storageKey of storageKeys) {
+    await storage.delete(storageKey).catch(() => {
       // Best-effort; the orphan sweep is the backstop.
     });
   }

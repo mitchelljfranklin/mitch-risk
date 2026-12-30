@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 
 import { type SettingsActionState, saveScoringSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type ScoringFormProps = {
   riskWeightCritical: number;
@@ -43,6 +44,7 @@ export function ScoringForm({
     saveScoringSettings,
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
   const [amberInput, setAmberInput] = useState(String(ragAmber));
   const [greenInput, setGreenInput] = useState(String(ragGreen));
@@ -82,7 +84,7 @@ export function ScoringForm({
   const previewGreen = Math.max(previewAmber, Math.min(100, greenPercent));
 
   return (
-    <form action={formAction} className="grid gap-6">
+    <form onSubmit={handleSubmit} className="grid gap-6">
       <fieldset className="grid gap-3">
         <legend className="text-sm font-medium">
           {translations("riskWeights")}

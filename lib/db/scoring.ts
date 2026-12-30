@@ -6,7 +6,7 @@ import {
   compareAssessmentsByLatest,
 } from "@/lib/latest-assessment";
 import { AUTOMATED_FINDING_DESCRIPTION } from "@/lib/schemas/findings";
-import { getScoringSettings } from "@/lib/settings";
+import { scoringSettingsSchema } from "@/lib/settings/schema";
 import { dispatchWebhook } from "@/lib/webhooks";
 import {
   type Prisma,
@@ -41,104 +41,143 @@ export async function refreshVendorScore(
   });
 }
 
-export async function scoreAssessment(
-  assessmentId: string,
-  options: {
-    riskWeights?: Record<RiskWeight, number>;
-    notifyWebhooks?: boolean;
-    preserveUpdatedAt?: boolean;
-  } = {},
-): Promise<void> {
-  const assessment = await prisma.assessment.findUnique({
-    where: { id: assessmentId },
-    include: {
-      questions: {
-        select: {
-          id: true,
-          type: true,
-          riskWeight: true,
-          expectedAnswer: true,
-          conditionalLogic: true,
-          controlIds: true,
-          text: true,
-        },
-      },
-      responses: {
-        select: {
-          id: true,
-          assessmentQuestionId: true,
-          value: true,
-          isNotApplicable: true,
-          isCompliant: true,
-        },
-      },
-    },
+async function readCurrentRiskWeights(
+  client: Prisma.TransactionClient,
+): Promise<Record<RiskWeight, number>> {
+  const row = await client.appSetting.findUnique({
+    where: { key: "scoring.riskWeights" },
+    select: { value: true },
   });
-  if (!assessment) {
-    throw new Error("Assessment not found");
-  }
+  return scoringSettingsSchema.parse({ riskWeights: row?.value }).riskWeights;
+}
 
-  const riskWeights =
-    options.riskWeights ?? (await getScoringSettings()).riskWeights;
+function sameRiskWeights(
+  first: Record<RiskWeight, number>,
+  second: Record<RiskWeight, number>,
+): boolean {
+  return (
+    first.CRITICAL === second.CRITICAL &&
+    first.HIGH === second.HIGH &&
+    first.MEDIUM === second.MEDIUM &&
+    first.LOW === second.LOW
+  );
+}
 
-  const answers: Record<
-    string,
-    { value: ReturnType<typeof toPortalAnswerValue>; isNotApplicable: boolean }
-  > = {};
-  for (const response of assessment.responses) {
-    answers[response.assessmentQuestionId] = {
-      value: toPortalAnswerValue(response.value),
-      isNotApplicable: response.isNotApplicable,
-    };
-  }
-  const questionVisibility = computeQuestionVisibility(
-    assessment.questions,
-    answers,
-  );
-  const visibleQuestions = assessment.questions.filter(
-    (question) => questionVisibility.get(question.id) !== false,
-  );
-  const visibleQuestionIds = new Set(
-    visibleQuestions.map((question) => question.id),
-  );
-  const visibleResponses = assessment.responses.filter((response) =>
-    visibleQuestionIds.has(response.assessmentQuestionId),
-  );
-  const hiddenResponses = assessment.responses.filter(
-    (response) => !visibleQuestionIds.has(response.assessmentQuestionId),
-  );
-  const visibleScored = scoreResponses(
-    visibleQuestions,
-    visibleResponses,
-    riskWeights,
-  );
-  const hiddenScored = hiddenResponses.map((response) => ({
-    id: response.id,
-    isCompliant: null,
-    weightedScore: 0,
-    maxScore: 0,
-  }));
-  const scoredForPersistence = [...visibleScored, ...hiddenScored];
-  const totalScore = computeTotalScore(visibleScored);
+type ScoreAssessmentOptions = {
+  riskWeights?: Record<RiskWeight, number>;
+  expectedRiskWeights?: Record<RiskWeight, number>;
+  notifyWebhooks?: boolean;
+  preserveUpdatedAt?: boolean;
+};
 
-  // Resolve every referenced control code in one query up front, rather than
-  // one query per non-compliant response inside the transaction (N+1).
-  const referencedControlIds = [
-    ...new Set(visibleQuestions.flatMap((question) => question.controlIds)),
-  ];
-  const controls =
-    referencedControlIds.length > 0
-      ? await prisma.control.findMany({
-          where: { id: { in: referencedControlIds } },
-          select: { id: true, code: true },
-        })
-      : [];
-  const controlCodeById = new Map(
-    controls.map((control) => [control.id, control.code]),
-  );
+async function scoreAssessmentInternal(
+  assessmentId: string,
+  options: ScoreAssessmentOptions = {},
+): Promise<boolean> {
   const newFindingIds: string[] = [];
+  const scored = await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "assessments" WHERE id = ${assessmentId} FOR UPDATE
+    `;
+    if (locked.length === 0) {
+      throw new Error("Assessment not found");
+    }
+    const assessment = await tx.assessment.findUnique({
+      where: { id: assessmentId },
+      include: {
+        questions: {
+          select: {
+            id: true,
+            type: true,
+            riskWeight: true,
+            expectedAnswer: true,
+            conditionalLogic: true,
+            controlIds: true,
+            text: true,
+          },
+        },
+        responses: {
+          select: {
+            id: true,
+            assessmentQuestionId: true,
+            value: true,
+            isNotApplicable: true,
+            isCompliant: true,
+          },
+        },
+      },
+    });
+    if (!assessment) {
+      throw new Error("Assessment not found");
+    }
+    if (options.expectedRiskWeights) {
+      const currentWeights = await readCurrentRiskWeights(tx);
+      if (!sameRiskWeights(currentWeights, options.expectedRiskWeights)) {
+        return false;
+      }
+    }
+    const riskWeights =
+      options.riskWeights ?? (await readCurrentRiskWeights(tx));
 
-  await prisma.$transaction(async (tx) => {
+    const answers: Record<
+      string,
+      {
+        value: ReturnType<typeof toPortalAnswerValue>;
+        isNotApplicable: boolean;
+      }
+    > = {};
+    for (const response of assessment.responses) {
+      answers[response.assessmentQuestionId] = {
+        value: toPortalAnswerValue(response.value),
+        isNotApplicable: response.isNotApplicable,
+      };
+    }
+    const questionVisibility = computeQuestionVisibility(
+      assessment.questions,
+      answers,
+    );
+    const visibleQuestions = assessment.questions.filter(
+      (question) => questionVisibility.get(question.id) !== false,
+    );
+    const visibleQuestionIds = new Set(
+      visibleQuestions.map((question) => question.id),
+    );
+    const visibleResponses = assessment.responses.filter((response) =>
+      visibleQuestionIds.has(response.assessmentQuestionId),
+    );
+    const hiddenResponses = assessment.responses.filter(
+      (response) => !visibleQuestionIds.has(response.assessmentQuestionId),
+    );
+    const visibleScored = scoreResponses(
+      visibleQuestions,
+      visibleResponses,
+      riskWeights,
+    );
+    const hiddenScored = hiddenResponses.map((response) => ({
+      id: response.id,
+      isCompliant: null,
+      weightedScore: 0,
+      maxScore: 0,
+    }));
+    const scoredForPersistence = [...visibleScored, ...hiddenScored];
+    const totalScore = computeTotalScore(visibleScored);
+
+    // Resolve every referenced control code in one query up front, rather than
+    // one query per non-compliant response inside the transaction (N+1).
+    const referencedControlIds = [
+      ...new Set(visibleQuestions.flatMap((question) => question.controlIds)),
+    ];
+    const controls =
+      referencedControlIds.length > 0
+        ? await tx.control.findMany({
+            where: { id: { in: referencedControlIds } },
+            select: { id: true, code: true },
+          })
+        : [];
+    const controlCodeById = new Map(
+      controls.map((control) => [control.id, control.code]),
+    );
+
     // Group responses by their identical result tuple so a whole assessment
     // is reconciled in a handful of updateMany statements instead of one
     // round-trip per answer (129+ on the full NIST questionnaire).
@@ -301,7 +340,11 @@ export async function scoreAssessment(
     if (assessment.vendorId) {
       await refreshVendorScore(tx, assessment.vendorId);
     }
+    return true;
   });
+  if (!scored) {
+    return false;
+  }
 
   if (options.notifyWebhooks !== false && newFindingIds.length > 0) {
     try {
@@ -343,11 +386,26 @@ export async function scoreAssessment(
       );
     }
   }
+  return true;
+}
+
+export async function scoreAssessment(
+  assessmentId: string,
+  options: {
+    riskWeights?: Record<RiskWeight, number>;
+    notifyWebhooks?: boolean;
+    preserveUpdatedAt?: boolean;
+  } = {},
+): Promise<void> {
+  await scoreAssessmentInternal(assessmentId, options);
 }
 
 export async function rescoreScoredAssessments(
   riskWeights: Record<RiskWeight, number>,
-  options: { assessmentIds?: readonly string[] } = {},
+  options: {
+    assessmentIds?: readonly string[];
+    requireCurrentWeights?: boolean;
+  } = {},
 ): Promise<number> {
   const assessments = await prisma.assessment.findMany({
     where: {
@@ -358,12 +416,19 @@ export async function rescoreScoredAssessments(
     },
     select: { id: true },
   });
+  let scoredCount = 0;
   for (const assessment of assessments) {
-    await scoreAssessment(assessment.id, {
+    const scored = await scoreAssessmentInternal(assessment.id, {
       riskWeights,
+      ...(options.requireCurrentWeights === false
+        ? {}
+        : { expectedRiskWeights: riskWeights }),
       notifyWebhooks: false,
       preserveUpdatedAt: true,
     });
+    if (scored) {
+      scoredCount += 1;
+    }
   }
-  return assessments.length;
+  return scoredCount;
 }

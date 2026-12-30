@@ -101,7 +101,13 @@ export async function saveCertificationWithAttachment(params: {
 }
 
 export async function deleteCertification(id: string): Promise<string[]> {
+  const initial = await prisma.vendorCertification.findUnique({
+    where: { id },
+    select: { vendorId: true },
+  });
+  if (!initial) return [];
   return prisma.$transaction(async (tx) => {
+    if (!(await lockVendorRow(tx, initial.vendorId))) return [];
     const certification = await tx.vendorCertification.findUnique({
       where: { id },
       select: { id: true },

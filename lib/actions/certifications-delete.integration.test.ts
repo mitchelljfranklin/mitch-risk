@@ -140,6 +140,72 @@ describe("certification responsibility cleanup (integration)", () => {
     ).toBe(sharedControls);
   });
 
+  it("deleteCertificationAction waits for concurrent vendor-scoped attachment writers", async () => {
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Concurrent Vendor`,
+        contactEmail: "concurrent-cert@example.test",
+      },
+    });
+    const certification = await prisma.vendorCertification.create({
+      data: {
+        vendorId: vendor.id,
+        name: "SOC 2",
+        expiresDate: new Date(Date.UTC(2030, 0, 1)),
+      },
+    });
+    const storageKey = `mitch-risk/test/${PREFIX.replace(/\s+/g, "-")}-concurrent.pdf`;
+    await storage.save(storageKey, Buffer.from("evidence"));
+    let signalWriterReady: (() => void) | undefined;
+    const writerReady = new Promise<void>((resolve) => {
+      signalWriterReady = resolve;
+    });
+    let releaseWriter: (() => void) | undefined;
+    const writerGate = new Promise<void>((resolve) => {
+      releaseWriter = resolve;
+    });
+    const writer = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM "vendors" WHERE id = ${vendor.id} FOR UPDATE
+      `;
+      signalWriterReady!();
+      await writerGate;
+      await tx.attachment.create({
+        data: {
+          entityType: "VendorCertification",
+          entityId: certification.id,
+          fileName: "concurrent.pdf",
+          storageKey,
+          mimeType: "application/pdf",
+          sizeBytes: 8,
+        },
+      });
+    });
+    await writerReady;
+
+    const formData = new FormData();
+    formData.set("certificationId", certification.id);
+    const deletion = deleteCertificationAction(formData);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    releaseWriter!();
+    await Promise.all([writer, deletion]);
+
+    expect(
+      await prisma.vendorCertification.findUnique({
+        where: { id: certification.id },
+      }),
+    ).toBeNull();
+    expect(
+      await prisma.attachment.count({
+        where: {
+          entityType: "VendorCertification",
+          entityId: certification.id,
+        },
+      }),
+    ).toBe(0);
+    await expect(storage.read(storageKey)).rejects.toThrow();
+  });
+
   it("reuses a legacy null-certification action instead of creating a duplicate", async () => {
     const vendor = await prisma.vendor.create({
       data: {
@@ -316,6 +382,142 @@ describe("certification responsibility cleanup (integration)", () => {
         where: { vendorId: vendor.id, certificationId: certification.id },
       }),
     ).toBe(1);
+  });
+
+  it("removes stale cert-scoped actions when a newer framework version drops or toggles off shared controls", async () => {
+    const frameworkName = `${PREFIX} Versioned`;
+    const v1 = await prisma.framework.create({
+      data: {
+        name: frameworkName,
+        version: "1.0",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    });
+    await prisma.control.createMany({
+      data: [
+        {
+          frameworkId: v1.id,
+          domain: "General",
+          code: "V-1",
+          title: "Version 1 control one",
+          guidance: "",
+          order: 0,
+          isSharedResponsibility: true,
+        },
+        {
+          frameworkId: v1.id,
+          domain: "General",
+          code: "V-2",
+          title: "Version 1 control two",
+          guidance: "",
+          order: 1,
+          isSharedResponsibility: true,
+        },
+      ],
+    });
+    const vendor = await prisma.vendor.create({
+      data: {
+        name: `${PREFIX} Versioned Vendor`,
+        contactEmail: "versioned@example.test",
+      },
+    });
+    const certification = await prisma.vendorCertification.create({
+      data: {
+        vendorId: vendor.id,
+        name: "SOC 2",
+        expiresDate: new Date(Date.UTC(2030, 0, 1)),
+      },
+    });
+
+    await applySharedResponsibilityActions(
+      vendor.id,
+      certification.id,
+      frameworkName,
+    );
+    expect(
+      (
+        await prisma.customerResponsibilityAction.findMany({
+          where: { certificationId: certification.id },
+          select: { controlCode: true },
+          orderBy: { controlCode: "asc" },
+        })
+      ).map((action) => action.controlCode),
+    ).toEqual(["V-1", "V-2"]);
+
+    const v2 = await prisma.framework.create({
+      data: {
+        name: frameworkName,
+        version: "2.0",
+        createdAt: new Date("2026-01-02T00:00:00.000Z"),
+      },
+    });
+    await prisma.control.createMany({
+      data: [
+        {
+          frameworkId: v2.id,
+          domain: "General",
+          code: "V-1",
+          title: "Version 2 control one",
+          guidance: "",
+          order: 0,
+          isSharedResponsibility: true,
+        },
+        {
+          frameworkId: v2.id,
+          domain: "General",
+          code: "V-3",
+          title: "Version 2 control three",
+          guidance: "",
+          order: 1,
+          isSharedResponsibility: true,
+        },
+      ],
+    });
+    await applySharedResponsibilityActions(
+      vendor.id,
+      certification.id,
+      frameworkName,
+    );
+    const v2Actions = await prisma.customerResponsibilityAction.findMany({
+      where: { certificationId: certification.id },
+      select: { controlCode: true, controlTitle: true },
+      orderBy: { controlCode: "asc" },
+    });
+    expect(v2Actions).toEqual([
+      { controlCode: "V-1", controlTitle: "Version 2 control one" },
+      { controlCode: "V-3", controlTitle: "Version 2 control three" },
+    ]);
+
+    await prisma.control.updateMany({
+      where: { frameworkId: v2.id, code: "V-3" },
+      data: { isSharedResponsibility: false },
+    });
+    await applySharedResponsibilityActions(
+      vendor.id,
+      certification.id,
+      frameworkName,
+    );
+    const toggledActions = await prisma.customerResponsibilityAction.findMany({
+      where: { certificationId: certification.id },
+      select: { controlCode: true },
+      orderBy: { controlCode: "asc" },
+    });
+    expect(toggledActions).toEqual([{ controlCode: "V-1" }]);
+
+    await prisma.control.updateMany({
+      where: { frameworkId: v2.id, code: "V-1" },
+      data: { isSharedResponsibility: false },
+    });
+    await applySharedResponsibilityActions(
+      vendor.id,
+      certification.id,
+      frameworkName,
+    );
+    expect(
+      await prisma.customerResponsibilityAction.count({
+        where: { certificationId: certification.id },
+      }),
+    ).toBe(0);
   });
 
   it("keeps the cert-scoped action and retires a coexisting legacy null action", async () => {

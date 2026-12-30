@@ -80,6 +80,9 @@ test.describe("settings hardening regression", () => {
     await expect(page.getByText("Storage settings saved.")).toBeVisible({
       timeout: 15000,
     });
+    await expect(page.locator('input[name="s3SecretAccessKey"]')).toHaveValue(
+      "",
+    );
 
     // Reload and inspect the actual HTML payload for the secret string.
     let documentBody = "";
@@ -347,7 +350,7 @@ test.describe("settings hardening regression", () => {
       await editorPage.getByLabel("Email").fill(editorEmail);
       await editorPage.getByLabel("Password").fill("editor-password-12345");
       await editorPage.getByRole("button", { name: "Sign in" }).click();
-      await editorPage.waitForURL("**/profile");
+      await editorPage.waitForURL("**/dashboard");
 
       await editorPage.goto("/vendors");
       await expect(
@@ -570,6 +573,36 @@ test.describe("settings hardening regression", () => {
       where: { key: "sso.autoProvisionRoleId" },
     });
     expect(savedRole?.value).toBe("");
+
+    const entraEnabled = page
+      .getByRole("checkbox", { name: "Enabled" })
+      .first();
+    if ((await entraEnabled.getAttribute("aria-checked")) !== "true") {
+      await entraEnabled.click();
+    }
+    await page.getByLabel("Client ID").first().fill("entra-client-e2e");
+    await page.getByLabel("Client secret").first().fill("entra-secret-e2e");
+    await page.locator('input[name="allowedDomain"]').fill("example.test");
+    await page.getByRole("button", { name: "Save SSO" }).click();
+    await expect(page.getByText("SSO settings saved.")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator('input[name="entraIdClientSecret"]')).toHaveValue(
+      "",
+    );
+  });
+
+  test("saved SMTP passwords are cleared from the input after success", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/email");
+    await page.locator('input[name="smtpPassword"]').fill("smtp-secret-e2e");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Email settings saved.")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.locator('input[name="smtpPassword"]')).toHaveValue("");
   });
 
   test("health exposes update status and controls", async ({ page }) => {

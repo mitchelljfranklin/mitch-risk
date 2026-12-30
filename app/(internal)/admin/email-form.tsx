@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
@@ -14,6 +14,7 @@ import {
   type SettingsActionState,
 } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type EmailFormProps = {
   smtpHost: string;
@@ -35,10 +36,21 @@ export function EmailForm({
   smtpPasswordConfigured,
 }: EmailFormProps) {
   const translations = useTranslations("Admin.email.form");
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const [state, formAction, isPending] = useActionState(
-    saveEmailSettings,
+    async (
+      previousState: Parameters<typeof saveEmailSettings>[0],
+      formData: FormData,
+    ) => {
+      const result = await saveEmailSettings(previousState, formData);
+      if (result?.ok && passwordInputRef.current) {
+        passwordInputRef.current.value = "";
+      }
+      return result;
+    },
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
@@ -47,7 +59,7 @@ export function EmailForm({
   }
 
   return (
-    <form action={formAction} className="grid max-w-md gap-4">
+    <form onSubmit={handleSubmit} className="grid max-w-md gap-4">
       <FormField
         label={translations("host")}
         htmlFor="smtp-host"
@@ -83,6 +95,7 @@ export function EmailForm({
         error={fieldError("smtpPassword")}
       >
         <Input
+          ref={passwordInputRef}
           id="smtp-password"
           name="smtpPassword"
           type="password"
@@ -133,6 +146,7 @@ export function SmtpTestForm({
     sendSmtpTestAction,
     initialState,
   );
+  const handleTestSubmit = usePreservedFormSubmit(testAction);
   useActionFeedback(testState);
   const error =
     testState && !testState.ok && testState.field === "recipient"
@@ -140,7 +154,7 @@ export function SmtpTestForm({
       : undefined;
 
   return (
-    <form action={testAction} className="grid max-w-md gap-2">
+    <form onSubmit={handleTestSubmit} className="grid max-w-md gap-2">
       <FormField
         label={translations("label")}
         htmlFor="test-recipient"

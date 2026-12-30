@@ -121,7 +121,7 @@ describe("findSentNotificationKeys (integration)", () => {
     expect(otherWindow).toBeUndefined();
   });
 
-  it("suppresses retries of escalation attempts including failed sends", async () => {
+  it("does not suppress escalation retries after a failed send", async () => {
     const escalationRecipient = "escalation-failed@dedupe.test";
     await prisma.notificationLog.create({
       data: {
@@ -138,22 +138,11 @@ describe("findSentNotificationKeys (integration)", () => {
         assessmentId,
         type: "ESCALATION",
         sentTo: escalationRecipient,
+        status: "SENT",
       },
     ]);
 
-    expect(sent.size).toBe(1);
-    expect(
-      sent.has(
-        JSON.stringify([
-          assessmentId,
-          "ESCALATION",
-          escalationRecipient,
-          null,
-          null,
-          null,
-        ]),
-      ),
-    ).toBe(true);
+    expect(sent.size).toBe(0);
   });
 
   it("suppresses escalation keys persisted in the dedupe table", async () => {
@@ -173,6 +162,7 @@ describe("findSentNotificationKeys (integration)", () => {
         assessmentId,
         type: "ESCALATION",
         sentTo: dedupeRecipient,
+        status: "SENT",
       },
     ]);
 

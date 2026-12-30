@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { customFetch } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
@@ -18,6 +18,7 @@ import {
   verifyUserCredentials,
 } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
+import { createPublicHttpsFetch } from "@/lib/public-fetch";
 import { rateLimit } from "@/lib/rate-limit";
 import { Prisma } from "../prisma/generated/prisma/client";
 import { credentialsSchema } from "@/lib/schemas/auth";
@@ -140,6 +141,7 @@ async function buildSsoProviders(): Promise<Provider[]> {
       issuer: ssoSettings.oidcIssuer.trim(),
       clientId: ssoSettings.oidcClientId.trim(),
       clientSecret: ssoSecrets.oidc,
+      [customFetch]: createPublicHttpsFetch(),
       profile: (profile: Record<string, unknown>) => ({
         id: String(profile.sub ?? ""),
         name: String(profile.name ?? profile.preferred_username ?? ""),

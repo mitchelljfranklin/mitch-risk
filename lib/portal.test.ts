@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeQuestionVisibility,
+  computeVisibleQuestionIds,
   findMissingRequiredQuestions,
   hasAnswer,
   isNoteVisibleToVendor,
@@ -11,6 +12,34 @@ import {
   summarizeConditionalLogic,
   type PortalAnswers,
 } from "@/lib/portal";
+
+describe("computeVisibleQuestionIds", () => {
+  it("derives visible ids from stored response values", () => {
+    const questions = [
+      { id: "q1", conditionalLogic: null },
+      {
+        id: "q2",
+        conditionalLogic: {
+          match: "all",
+          rules: [{ questionId: "q1", operator: "equals", value: "YES" }],
+        },
+      },
+    ];
+    const visible = computeVisibleQuestionIds(questions, [
+      {
+        assessmentQuestionId: "q1",
+        value: "NO",
+        isNotApplicable: false,
+      },
+      {
+        assessmentQuestionId: "q2",
+        value: "stale answer",
+        isNotApplicable: false,
+      },
+    ]);
+    expect([...visible]).toEqual(["q1"]);
+  });
+});
 
 describe("isQuestionVisible", () => {
   it("shows questions with no conditional logic", () => {

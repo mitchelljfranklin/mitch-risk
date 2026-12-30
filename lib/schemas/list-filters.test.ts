@@ -5,6 +5,7 @@ import {
   parseAssessmentApiFilters,
   parseAssessmentFilterInput,
   parseAssessmentListFilters,
+  parseAuditLogApiFilters,
   parseAuditLogFilters,
   parseEmailLogFilters,
   parseRegisterFilters,
@@ -55,6 +56,24 @@ describe("parseAuditLogFilters", () => {
     expect(parsed.page).toBe(1);
     expect(parsed.pageSize).toBe(10);
     expect(parsed.fromDate).toBe("");
+  });
+});
+
+describe("parseAuditLogApiFilters", () => {
+  it("preserves valid arbitrary API page sizes and clamps the maximum", () => {
+    expect(
+      parseAuditLogApiFilters({
+        action: "LOGIN",
+        page: "3",
+        pageSize: "37",
+      }),
+    ).toMatchObject({
+      action: "LOGIN",
+      page: 3,
+      pageSize: 37,
+    });
+    expect(parseAuditLogApiFilters({ pageSize: "500" }).pageSize).toBe(100);
+    expect(parseAuditLogApiFilters(null).pageSize).toBe(10);
   });
 });
 

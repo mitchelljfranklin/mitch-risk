@@ -234,29 +234,58 @@ describe("authenticateRequest", () => {
     });
   });
 
-  it("isolates failed-attempt buckets by key prefix on a shared or unknown IP", async () => {
-    mocks.getClientIp.mockReturnValue("unknown");
-    for (let attempt = 0; attempt < 30; attempt++) {
-      await expect(
-        authenticateRequest(bearerRequest("short")),
-      ).resolves.toBeNull();
+  it("enforces a per-IP ceiling across rotating well-formed key prefixes", async () => {
+    mocks.getClientIp.mockReturnValue("203.0.113.20");
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    for (let index = 0; index < 30; index++) {
+      const prefix = `mrk_${index.toString(16).padStart(8, "0")}`;
+      const key = `${prefix}.${"b".repeat(48)}`;
+      await expect(authenticateRequest(bearerRequest(key))).resolves.toBeNull();
     }
-    await expect(
-      authenticateRequest(bearerRequest("short")),
-    ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(30);
+    mocks.apiKeyFindMany.mockClear();
 
-    const otherKey = `mrk_deadbeef.${"b".repeat(48)}`;
+    const nextKey = `mrk_ffffffff.${"b".repeat(48)}`;
+    await expect(
+      authenticateRequest(bearerRequest(nextKey)),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+    expect(mocks.apiKeyFindMany).not.toHaveBeenCalled();
+  });
+
+  it("keeps per-prefix failed-attempt limits isolated by client IP", async () => {
     mocks.apiKeyFindMany.mockResolvedValue([]);
     for (let attempt = 0; attempt < 30; attempt++) {
-      await expect(
-        authenticateRequest(bearerRequest(otherKey)),
-      ).resolves.toBeNull();
+      await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    }
+    await expect(authenticateRequest(bearerRequest())).rejects.toBeInstanceOf(
+      RateLimitedError,
+    );
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(30);
+    mocks.apiKeyFindMany.mockClear();
+
+    mocks.getClientIp.mockReturnValue("203.0.113.21");
+    await expect(authenticateRequest(bearerRequest())).resolves.toBeNull();
+    expect(mocks.apiKeyFindMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a cached valid key bypass the per-IP failed-attempt ceiling", async () => {
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
+    await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
+      method: "apikey",
+      apiKeyId: "key-1",
+    });
+
+    mocks.apiKeyFindMany.mockResolvedValue([]);
+    for (let index = 0; index < 30; index++) {
+      const prefix = `mrk_${index.toString(16).padStart(8, "0")}`;
+      const key = `${prefix}.${"c".repeat(48)}`;
+      await expect(authenticateRequest(bearerRequest(key))).resolves.toBeNull();
     }
     await expect(
-      authenticateRequest(bearerRequest(otherKey)),
+      authenticateRequest(bearerRequest(`mrk_ffffffff.${"c".repeat(48)}`)),
     ).rejects.toBeInstanceOf(RateLimitedError);
 
-    mocks.apiKeyFindMany.mockResolvedValue([apiKey()]);
+    mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
     await expect(authenticateRequest(bearerRequest())).resolves.toMatchObject({
       method: "apikey",
       apiKeyId: "key-1",
@@ -304,7 +333,7 @@ describe("authenticateRequest", () => {
     ).toBe(false);
   });
 
-  it("omits a global IP cap so one valid key's custom limit is not reduced", async () => {
+  it("allows a valid key's custom limit above the failed-attempt ceiling", async () => {
     mocks.apiKeyFindMany.mockResolvedValue([apiKey({ rateLimitPerMin: 100 })]);
     for (let request = 0; request < 40; request++) {
       await expect(

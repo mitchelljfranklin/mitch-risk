@@ -83,6 +83,7 @@ import {
 import { webhookEndpointDisplayName } from "@/lib/webhook-redaction";
 import {
   NO_AUTO_PROVISION_ROLE_VALUE,
+  PRESERVE_AUTO_PROVISION_ROLE_VALUE,
   countConfiguredSsoProviders,
   getEntraIdTenantIssuerFromEnv,
   isValidOidcIssuer,
@@ -518,10 +519,14 @@ export async function saveSsoSettings(
   const rawAutoProvisionRoleId = formData.get("autoProvisionRoleId");
   let autoProvisionRoleId = before.autoProvisionRoleId;
   if (rawAutoProvisionRoleId !== null) {
-    autoProvisionRoleId =
-      String(rawAutoProvisionRoleId) === NO_AUTO_PROVISION_ROLE_VALUE
-        ? ""
-        : String(rawAutoProvisionRoleId);
+    const submittedRoleId = String(rawAutoProvisionRoleId);
+    if (submittedRoleId === PRESERVE_AUTO_PROVISION_ROLE_VALUE) {
+      autoProvisionRoleId = before.autoProvisionRoleId;
+    } else if (submittedRoleId === NO_AUTO_PROVISION_ROLE_VALUE) {
+      autoProvisionRoleId = "";
+    } else {
+      autoProvisionRoleId = submittedRoleId;
+    }
   }
   const parsed = ssoSettingsSchema.safeParse({
     entraIdEnabled,

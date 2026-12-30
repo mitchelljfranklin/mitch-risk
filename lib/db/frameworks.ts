@@ -86,10 +86,7 @@ export async function listSharedResponsibilityControlIds(
 
 export function getLatestFrameworkWithSharedControls(frameworkName: string) {
   return prisma.framework.findFirst({
-    where: {
-      name: frameworkName,
-      controls: { some: { isSharedResponsibility: true } },
-    },
+    where: { name: frameworkName },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: { id: true },
   });

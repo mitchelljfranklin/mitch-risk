@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "O limite de taxa de login deve ser de pelo menos 1 por minuto.",
         "autoLogoutInvalid": "O logout automático deve ser 0 (desativado) ou pelo menos 5 minutos.",
         "disableLocalAuthRequiresSso": "Configure pelo menos um provedor SSO com um segredo de cliente válido antes de desativar o login por e-mail/senha.",
-        "entraTenantIssuerRequired": "O Microsoft Entra ID exige um emissor de tenant fixado. Defina AUTH_MICROSOFT_ENTRA_ID_ISSUER como https://login.microsoftonline.com/<tenant-id>/v2.0 antes de ativá-lo.",
+        "entraTenantIssuerRequired": "O Microsoft Entra ID exige um emissor de tenant fixado. Defina AUTH_MICROSOFT_ENTRA_ID_ISSUER como https://login.microsoftonline.com/[tenant-id]/v2.0 antes de ativá-lo.",
         "oidcIssuerInvalid": "Informe uma URL de emissor HTTPS pública válida, sem credenciais, parâmetros de consulta ou fragmento."
       }
     },

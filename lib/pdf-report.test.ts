@@ -181,6 +181,44 @@ describe("generateAssessmentPdf", () => {
     });
   });
 
+  it("excludes conditionally hidden questions from the report", async () => {
+    mocks.getAssessment.mockResolvedValueOnce({
+      ...assessmentFixture(),
+      questions: [
+        ...assessmentFixture().questions,
+        {
+          id: "q2",
+          sectionTitle: "Access",
+          text: "Hidden follow-up",
+          type: "FREE_TEXT",
+          riskWeight: "LOW",
+          required: false,
+          conditionalLogic: {
+            match: "all",
+            rules: [{ questionId: "q1", operator: "equals", value: "NO" }],
+          },
+        },
+      ],
+      responses: [
+        ...assessmentFixture().responses,
+        {
+          assessmentQuestionId: "q2",
+          value: "stale hidden answer",
+          isNotApplicable: false,
+          isCompliant: null,
+          weightedScore: 0,
+          maxScore: 0,
+        },
+      ],
+    });
+
+    await generateAssessmentPdf("a1");
+    const data = mocks.captured.props?.data as {
+      questions: { id: string; text: string }[];
+    };
+    expect(data.questions.map((question) => question.id)).toEqual(["q1"]);
+  });
+
   it("normalises empty answers and keeps the resolver when there is no resolution note", async () => {
     mocks.getAssessment.mockResolvedValueOnce({
       ...assessmentFixture(),

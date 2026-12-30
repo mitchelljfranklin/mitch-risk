@@ -24,6 +24,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { getVendor } from "@/lib/db/vendors";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { formatResponseValue } from "@/lib/utils";
 import {
   alignComparisonQuestions,
@@ -152,19 +153,36 @@ export default async function ComparePage({
   if (!left || left.vendorId !== vendorId) notFound();
   if (!right || right.vendorId !== vendorId) notFound();
 
-  const questionPairs = alignComparisonQuestions(
+  const visibleLeftQuestionIds = computeVisibleQuestionIds(
     left.questions,
+    left.responses,
+  );
+  const visibleRightQuestionIds = computeVisibleQuestionIds(
     right.questions,
+    right.responses,
+  );
+  const questionPairs = alignComparisonQuestions(
+    left.questions.filter((question) =>
+      visibleLeftQuestionIds.has(question.id),
+    ),
+    right.questions.filter((question) =>
+      visibleRightQuestionIds.has(question.id),
+    ),
   );
 
   const leftResponseMap = new Map(
-    left.responses.map((response) => [response.assessmentQuestionId, response]),
+    left.responses
+      .filter((response) =>
+        visibleLeftQuestionIds.has(response.assessmentQuestionId),
+      )
+      .map((response) => [response.assessmentQuestionId, response]),
   );
   const rightResponseMap = new Map(
-    right.responses.map((response) => [
-      response.assessmentQuestionId,
-      response,
-    ]),
+    right.responses
+      .filter((response) =>
+        visibleRightQuestionIds.has(response.assessmentQuestionId),
+      )
+      .map((response) => [response.assessmentQuestionId, response]),
   );
 
   return (

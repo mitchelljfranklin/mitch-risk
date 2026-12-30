@@ -35,6 +35,7 @@ import {
   saveTrustSectionAction,
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import {
   TRUST_CENTER_DELETE_BUTTON_CLASSES,
   trustCenterFieldError,
@@ -205,6 +206,7 @@ function SectionEditor({
     saveTrustSectionAction,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   useEffect(() => {
@@ -226,7 +228,7 @@ function SectionEditor({
       </SheetHeader>
       <form
         id={formId}
-        action={formAction}
+        onSubmit={handleSubmit}
         className="flex flex-1 flex-col gap-4 px-4"
       >
         {section ? <input type="hidden" name="id" value={section.id} /> : null}

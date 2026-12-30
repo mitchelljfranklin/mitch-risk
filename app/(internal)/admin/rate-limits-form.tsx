@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { saveRateLimitSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type RateLimitsFormProps = {
   portalPageLoadsPerMin: number;
@@ -44,6 +45,7 @@ export function RateLimitsForm({
     saveRateLimitSettings,
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(action);
   useActionFeedback(state);
 
   const rateLimitValues: Record<string, number> = {
@@ -62,7 +64,7 @@ export function RateLimitsForm({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
         {RATE_LIMIT_FIELDS.map((field) => (
           <FormField

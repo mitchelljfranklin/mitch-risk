@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
@@ -17,6 +17,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { saveStorageSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import type { StorageSettingsView } from "@/lib/settings";
 
 type StorageFormProps = {
@@ -30,10 +31,25 @@ type StorageProvider = StorageSettingsView["provider"];
 
 export function StorageForm({ defaults }: StorageFormProps) {
   const translations = useTranslations("Admin.storage.form");
+  const s3SecretRef = useRef<HTMLInputElement>(null);
+  const azureConnectionStringRef = useRef<HTMLInputElement>(null);
   const [state, formAction, isPending] = useActionState(
-    saveStorageSettings,
+    async (
+      previousState: Parameters<typeof saveStorageSettings>[0],
+      formData: FormData,
+    ) => {
+      const result = await saveStorageSettings(previousState, formData);
+      if (result?.ok) {
+        if (s3SecretRef.current) s3SecretRef.current.value = "";
+        if (azureConnectionStringRef.current) {
+          azureConnectionStringRef.current.value = "";
+        }
+      }
+      return result;
+    },
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
   const [provider, setProvider] = useState<StorageProvider>(defaults.provider);
 
@@ -43,7 +59,7 @@ export function StorageForm({ defaults }: StorageFormProps) {
   }
 
   return (
-    <form action={formAction} className="grid gap-6">
+    <form onSubmit={handleSubmit} className="grid gap-6">
       <div className="grid gap-4 sm:max-w-md">
         <FormField
           label={translations("provider")}
@@ -125,6 +141,7 @@ export function StorageForm({ defaults }: StorageFormProps) {
             error={fieldError("s3SecretAccessKey")}
           >
             <Input
+              ref={s3SecretRef}
               id="s3-secretAccessKey"
               name="s3SecretAccessKey"
               type="password"
@@ -162,6 +179,7 @@ export function StorageForm({ defaults }: StorageFormProps) {
             error={fieldError("azureConnectionString")}
           >
             <Input
+              ref={azureConnectionStringRef}
               id="azure-connectionString"
               name="azureConnectionString"
               type="password"

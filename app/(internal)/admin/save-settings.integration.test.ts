@@ -1235,6 +1235,49 @@ describe("settings save isolation (integration)", () => {
     }
   });
 
+  it("rejects preserving a locked out-of-scope auto-provision role when saving SSO settings", async () => {
+    const broadRole = await prisma.role.create({
+      data: {
+        name: `Locked SSO role ${Date.now()}`,
+        permissions: ["users:manage"],
+      },
+    });
+    try {
+      await updateSsoSettings({
+        entraIdEnabled: false,
+        entraIdClientId: "",
+        googleEnabled: false,
+        googleClientId: "",
+        oidcEnabled: false,
+        oidcName: "",
+        oidcIssuer: "",
+        oidcClientId: "",
+        autoProvisionRoleId: broadRole.id,
+        allowedDomain: "",
+        disableLocalAuth: false,
+      });
+      const formData = new FormData();
+      formData.set("autoProvisionRoleId", "__preserve__");
+      formData.set("allowedDomain", "example.com");
+      vi.mocked(requirePermission).mockResolvedValueOnce({
+        id: settingsTestUserId,
+        permissions: ["settings:manage"],
+      } as never);
+
+      const result = await saveSsoSettings(undefined, formData);
+      expect(result).toEqual({
+        ok: false,
+        message: "errors.invalidInput",
+        field: "autoProvisionRoleId",
+      });
+      const sso = await getSsoSettings();
+      expect(sso.autoProvisionRoleId).toBe(broadRole.id);
+      expect(sso.allowedDomain).toBe("");
+    } finally {
+      await prisma.role.deleteMany({ where: { id: broadRole.id } });
+    }
+  });
+
   it("rejects malformed allowedDomain values when saving SSO settings", async () => {
     const formData = new FormData();
     formData.set("autoProvisionRoleId", "__none__");

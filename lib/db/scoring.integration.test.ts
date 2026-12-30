@@ -17,6 +17,13 @@ import {
 import { refreshVendorScore, rescoreScoredAssessments } from "@/lib/db/scoring";
 import { createVendor } from "@/lib/db/vendors";
 import { prisma } from "@/lib/prisma";
+import {
+  completeScoringRescore,
+  getScoringRescorePending,
+  getScoringSettings,
+  updateScoringSettings,
+  updateScoringSettingsWithRescoreState,
+} from "@/lib/settings";
 import { type QuestionInput } from "@/lib/schemas/template";
 
 const VENDOR = "P4 Findings Vendor";
@@ -126,6 +133,7 @@ describe("scoring and findings (integration)", () => {
 
   it("rescores with new weights without changing the assessment activity timestamp", async () => {
     const suffix = Date.now();
+    const originalScoring = await getScoringSettings();
     const template = await createTemplate({
       name: `${TEMPLATE} Rescore ${suffix}`,
       description: "",
@@ -196,10 +204,16 @@ describe("scoring and findings (integration)", () => {
         where: { id: assessment.id },
         select: { score: true, updatedAt: true },
       });
-      const rescored = await rescoreScoredAssessments(
-        { CRITICAL: 10, HIGH: 2, MEDIUM: 3, LOW: 10 },
-        { assessmentIds: [assessment.id] },
-      );
+      const rescoreWeights = {
+        CRITICAL: 10,
+        HIGH: 2,
+        MEDIUM: 3,
+        LOW: 10,
+      };
+      const rescored = await rescoreScoredAssessments(rescoreWeights, {
+        assessmentIds: [assessment.id],
+        requireCurrentWeights: false,
+      });
       expect(rescored).toBe(1);
       const after = await prisma.assessment.findUniqueOrThrow({
         where: { id: assessment.id },
@@ -213,7 +227,58 @@ describe("scoring and findings (integration)", () => {
         select: { overallScore: true },
       });
       expect(vendorAfter.overallScore).toBeCloseTo(2 / 12, 5);
+
+      const equalWeights = { CRITICAL: 1, HIGH: 1, MEDIUM: 1, LOW: 1 };
+      await updateScoringSettings({
+        riskWeights: equalWeights,
+        ragThresholds: originalScoring.ragThresholds,
+      });
+      const staleRescore = await rescoreScoredAssessments(rescoreWeights, {
+        assessmentIds: [assessment.id],
+      });
+      expect(staleRescore).toBe(0);
+      const afterStale = await prisma.assessment.findUniqueOrThrow({
+        where: { id: assessment.id },
+        select: { score: true },
+      });
+      expect(afterStale.score).toBeCloseTo(2 / 12, 5);
+
+      const restWeights = { CRITICAL: 10, HIGH: 10, MEDIUM: 3, LOW: 1 };
+      const alternateWeights = { CRITICAL: 10, HIGH: 2, MEDIUM: 3, LOW: 10 };
+      const saveWeights = async (weights: typeof restWeights) => {
+        await updateScoringSettingsWithRescoreState({
+          riskWeights: weights,
+          ragThresholds: originalScoring.ragThresholds,
+        });
+        try {
+          await rescoreScoredAssessments(weights, {
+            assessmentIds: [assessment.id],
+          });
+          await completeScoringRescore(weights, true);
+        } catch (error: unknown) {
+          await completeScoringRescore(weights, false).catch(() => undefined);
+          throw error;
+        }
+      };
+      await Promise.all([
+        saveWeights(restWeights),
+        saveWeights(alternateWeights),
+      ]);
+      const finalSettings = await getScoringSettings();
+      const finalAssessment = await prisma.assessment.findUniqueOrThrow({
+        where: { id: assessment.id },
+        select: { score: true },
+      });
+      const finalWeights = finalSettings.riskWeights;
+      expect(finalAssessment.score).toBeCloseTo(
+        finalWeights.HIGH / (finalWeights.HIGH + finalWeights.LOW),
+        5,
+      );
+      await expect(getScoringRescorePending()).resolves.toEqual(
+        expect.any(Boolean),
+      );
     } finally {
+      await updateScoringSettings(originalScoring);
       if (vendorId) {
         await prisma.vendor.deleteMany({ where: { id: vendorId } });
       }

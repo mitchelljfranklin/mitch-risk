@@ -21,6 +21,7 @@ import { InfoCallout } from "@/components/info-callout";
 import { parseSchedulerTimestamp } from "@/lib/scheduler-status";
 import { saveSchedulingSettings } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 
 type BoardPackFormValues = {
   enabled: boolean;
@@ -92,6 +93,7 @@ export function SchedulingForm({
     },
     undefined,
   );
+  const handleSubmit = usePreservedFormSubmit(action);
   useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
@@ -100,7 +102,7 @@ export function SchedulingForm({
   }
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       <input
         type="hidden"
         name="reminderDays"

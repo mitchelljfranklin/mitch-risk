@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "Il limite della velocità di accesso deve essere almeno 1 al minuto.",
         "autoLogoutInvalid": "Il logout automatico deve essere 0 (disabilitato) o almeno 5 minuti.",
         "disableLocalAuthRequiresSso": "Configura almeno un provider SSO con un client secret valido prima di disabilitare l'accesso con email/password.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID richiede un issuer tenant fissato. Imposta AUTH_MICROSOFT_ENTRA_ID_ISSUER su https://login.microsoftonline.com/<tenant-id>/v2.0 prima di abilitarlo.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID richiede un issuer tenant fissato. Imposta AUTH_MICROSOFT_ENTRA_ID_ISSUER su https://login.microsoftonline.com/[tenant-id]/v2.0 prima di abilitarlo.",
         "oidcIssuerInvalid": "Inserisci un URL dell'emittente HTTPS pubblico valido, senza credenziali, parametri di query o frammento."
       }
     },

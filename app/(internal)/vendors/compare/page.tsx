@@ -22,6 +22,7 @@ import { getAssessment } from "@/lib/db/assessments";
 import { getVendor, listVendorOptions } from "@/lib/db/vendors";
 import { ScoreBadge } from "@/components/score-badge";
 import { compareAssessmentsByLatest } from "@/lib/latest-assessment";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 import { formatResponseValue } from "@/lib/utils";
 import {
   alignComparisonQuestions,
@@ -170,22 +171,36 @@ export default async function CompareVendorsPage({
   const aScore = assessmentA.score;
   const bScore = assessmentB.score;
 
+  const visibleAQuestionIds = computeVisibleQuestionIds(
+    assessmentA.questions,
+    assessmentA.responses,
+  );
+  const visibleBQuestionIds = computeVisibleQuestionIds(
+    assessmentB.questions,
+    assessmentB.responses,
+  );
   const aResponseMap = new Map(
-    assessmentA.responses.map((response) => [
-      response.assessmentQuestionId,
-      response,
-    ]),
+    assessmentA.responses
+      .filter((response) =>
+        visibleAQuestionIds.has(response.assessmentQuestionId),
+      )
+      .map((response) => [response.assessmentQuestionId, response]),
   );
   const bResponseMap = new Map(
-    assessmentB.responses.map((response) => [
-      response.assessmentQuestionId,
-      response,
-    ]),
+    assessmentB.responses
+      .filter((response) =>
+        visibleBQuestionIds.has(response.assessmentQuestionId),
+      )
+      .map((response) => [response.assessmentQuestionId, response]),
   );
 
   const questionPairs = alignComparisonQuestions(
-    assessmentA.questions,
-    assessmentB.questions,
+    assessmentA.questions.filter((question) =>
+      visibleAQuestionIds.has(question.id),
+    ),
+    assessmentB.questions.filter((question) =>
+      visibleBQuestionIds.has(question.id),
+    ),
   );
 
   return (

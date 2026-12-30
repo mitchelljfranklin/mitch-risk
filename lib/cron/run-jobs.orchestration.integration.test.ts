@@ -353,6 +353,79 @@ describe("runScheduledJobs orchestration", () => {
     }
   });
 
+  it("retries a failed escalation and updates its dedupe record to sent", async () => {
+    mocks.emailSettings.smtpHost = "smtp.example.test";
+    const role = await prisma.role.findFirstOrThrow();
+    const reviewerEmail = `cron-escalation-retry-${randomUUID()}@example.test`;
+    const reviewer = await prisma.user.create({
+      data: {
+        email: reviewerEmail,
+        name: "Cron Retry Reviewer",
+        passwordHash: "not-used",
+        roleId: role.id,
+      },
+    });
+    const fixtures = await createFixtures("EscalationRetry");
+    await prisma.assessment.update({
+      where: { id: fixtures.assessment.id },
+      data: {
+        dueDate: new Date("2030-06-12T00:00:00.000Z"),
+        reviewerId: reviewer.id,
+      },
+    });
+    mocks.sendEmail.mockResolvedValueOnce({
+      ok: false,
+      subject: "Subject",
+      notificationLogId: "",
+    });
+
+    try {
+      const failedRun = await runScheduledJobs(NOW);
+      expect(failedRun.escalations).toBe(0);
+      const failedRecord = await prisma.notificationDedupe.findUniqueOrThrow({
+        where: {
+          assessmentId_type_sentTo_dedupeKey: {
+            assessmentId: fixtures.assessment.id,
+            type: "ESCALATION",
+            sentTo: reviewerEmail,
+            dedupeKey: "",
+          },
+        },
+      });
+      expect(failedRecord.status).toBe("FAILED");
+
+      mocks.sendEmail.mockResolvedValueOnce({
+        ok: true,
+        subject: "Subject",
+        notificationLogId: "",
+      });
+      const retryRun = await runScheduledJobs(NOW);
+      expect(retryRun.escalations).toBe(1);
+      expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
+      const sentRecord = await prisma.notificationDedupe.findUniqueOrThrow({
+        where: {
+          assessmentId_type_sentTo_dedupeKey: {
+            assessmentId: fixtures.assessment.id,
+            type: "ESCALATION",
+            sentTo: reviewerEmail,
+            dedupeKey: "",
+          },
+        },
+      });
+      expect(sentRecord.status).toBe("SENT");
+
+      const duplicateRun = await runScheduledJobs(NOW);
+      expect(duplicateRun.escalations).toBe(0);
+      expect(mocks.sendEmail).toHaveBeenCalledTimes(2);
+    } finally {
+      await cleanupFixtures(
+        [fixtures.assessment.id, fixtures.certification.id],
+        fixtures.vendor.id,
+      );
+      await prisma.user.deleteMany({ where: { id: reviewer.id } });
+    }
+  });
+
   it("tags failed reminder logs with their dedupe window", async () => {
     mocks.emailSettings.smtpHost = "smtp.example.test";
     const fixtures = await createFixtures("ReminderFailureTag");

@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "La limite de taux de connexion doit être d’au moins 1 par minute.",
         "autoLogoutInvalid": "La déconnexion automatique doit être 0 (désactivée) ou au moins 5 minutes.",
         "disableLocalAuthRequiresSso": "Configurez au moins un fournisseur SSO avec un secret client valide avant de désactiver la connexion par e-mail/mot de passe.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID nécessite un émetteur de locataire épinglé. Définissez AUTH_MICROSOFT_ENTRA_ID_ISSUER sur https://login.microsoftonline.com/<tenant-id>/v2.0 avant de l’activer.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID nécessite un émetteur de locataire épinglé. Définissez AUTH_MICROSOFT_ENTRA_ID_ISSUER sur https://login.microsoftonline.com/[tenant-id]/v2.0 avant de l’activer.",
         "oidcIssuerInvalid": "Saisissez une URL d'émetteur HTTPS publique valide, sans identifiants, paramètres de requête ni fragment."
       }
     },

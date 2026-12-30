@@ -1,6 +1,12 @@
 "use client";
 
-import { type ReactNode, useActionState, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useActionState,
+  useRef,
+  useState,
+} from "react";
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
@@ -23,7 +29,11 @@ import {
   saveSsoSettings,
 } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { NO_AUTO_PROVISION_ROLE_VALUE } from "@/lib/sso-constants";
+import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import {
+  NO_AUTO_PROVISION_ROLE_VALUE,
+  PRESERVE_AUTO_PROVISION_ROLE_VALUE,
+} from "@/lib/sso-constants";
 
 type SsoFormProps = {
   entraIdEnabled: boolean;
@@ -38,6 +48,8 @@ type SsoFormProps = {
   oidcClientId: string;
   oidcSecretConfigured: boolean;
   autoProvisionRoleId: string;
+  autoProvisionRoleLocked: boolean;
+  autoProvisionRoleName: string;
   roles: { id: string; name: string }[];
   allowedDomain: string;
   disableLocalAuth: boolean;
@@ -93,6 +105,7 @@ function ProviderSection({
   clientSecretName,
   secretConfigured,
   clientIdError,
+  clientSecretRef,
   children,
 }: {
   label: string;
@@ -103,6 +116,7 @@ function ProviderSection({
   clientSecretName: string;
   secretConfigured: boolean;
   clientIdError?: string;
+  clientSecretRef?: Ref<HTMLInputElement>;
   children?: ReactNode;
 }) {
   const translations = useTranslations("Admin.signIn.sso");
@@ -154,6 +168,7 @@ function ProviderSection({
               helpText={translations("secretHint")}
             >
               <Input
+                ref={clientSecretRef}
                 id={clientSecretName}
                 name={clientSecretName}
                 type="password"
@@ -185,16 +200,33 @@ export function SsoForm({
   oidcClientId,
   oidcSecretConfigured,
   autoProvisionRoleId,
+  autoProvisionRoleLocked,
+  autoProvisionRoleName,
   roles,
   allowedDomain,
   disableLocalAuth,
   breakGlassConfigured,
 }: SsoFormProps) {
   const translations = useTranslations("Admin.signIn.sso");
+  const entraSecretRef = useRef<HTMLInputElement>(null);
+  const googleSecretRef = useRef<HTMLInputElement>(null);
+  const oidcSecretRef = useRef<HTMLInputElement>(null);
   const [state, formAction, isPending] = useActionState(
-    saveSsoSettings,
+    async (
+      previousState: Parameters<typeof saveSsoSettings>[0],
+      formData: FormData,
+    ) => {
+      const result = await saveSsoSettings(previousState, formData);
+      if (result?.ok) {
+        if (entraSecretRef.current) entraSecretRef.current.value = "";
+        if (googleSecretRef.current) googleSecretRef.current.value = "";
+        if (oidcSecretRef.current) oidcSecretRef.current.value = "";
+      }
+      return result;
+    },
     initialState,
   );
+  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
 
   function fieldError(field: string): string | undefined {
@@ -204,7 +236,7 @@ export function SsoForm({
 
   return (
     <div className="grid gap-6">
-      <form action={formAction} className="grid gap-4">
+      <form onSubmit={handleSubmit} className="grid gap-4">
         <ProviderSection
           label={translations("entraId")}
           enabledName="entraIdEnabled"
@@ -214,6 +246,7 @@ export function SsoForm({
           clientSecretName="entraIdClientSecret"
           secretConfigured={entraIdSecretConfigured}
           clientIdError={fieldError("entraIdClientId")}
+          clientSecretRef={entraSecretRef}
         />
 
         <ProviderSection
@@ -225,6 +258,7 @@ export function SsoForm({
           clientSecretName="googleClientSecret"
           secretConfigured={googleSecretConfigured}
           clientIdError={fieldError("googleClientId")}
+          clientSecretRef={googleSecretRef}
         />
 
         <ProviderSection
@@ -279,6 +313,7 @@ export function SsoForm({
               helpText={translations("secretHint")}
             >
               <Input
+                ref={oidcSecretRef}
                 id="oidcClientSecret"
                 name="oidcClientSecret"
                 type="password"
@@ -301,16 +336,23 @@ export function SsoForm({
           >
             {(controlProps) => (
               <Select
-                key={autoProvisionRoleId}
+                key={`${autoProvisionRoleId}-${autoProvisionRoleLocked}`}
                 name="autoProvisionRoleId"
                 defaultValue={
-                  autoProvisionRoleId || NO_AUTO_PROVISION_ROLE_VALUE
+                  autoProvisionRoleLocked
+                    ? PRESERVE_AUTO_PROVISION_ROLE_VALUE
+                    : autoProvisionRoleId || NO_AUTO_PROVISION_ROLE_VALUE
                 }
               >
                 <SelectTrigger {...controlProps}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  {autoProvisionRoleLocked ? (
+                    <SelectItem value={PRESERVE_AUTO_PROVISION_ROLE_VALUE}>
+                      {autoProvisionRoleName}
+                    </SelectItem>
+                  ) : null}
                   <SelectItem value={NO_AUTO_PROVISION_ROLE_VALUE}>
                     {translations("noAutoProvision")}
                   </SelectItem>

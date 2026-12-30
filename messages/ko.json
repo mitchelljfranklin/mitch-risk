@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "로그인 속도 제한은 분당 1회 이상이어야 합니다.",
         "autoLogoutInvalid": "자동 로그아웃은 0(비활성화)이거나 최소 5분 이상이어야 합니다.",
         "disableLocalAuthRequiresSso": "이메일/비밀번호 로그인을 비활성화하기 전에 유효한 클라이언트 암호가 있는 SSO 공급자를 하나 이상 구성하세요.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID를 활성화하기 전에 테넌트 발급자를 고정해야 합니다. AUTH_MICROSOFT_ENTRA_ID_ISSUER를 https://login.microsoftonline.com/<tenant-id>/v2.0으로 설정하세요.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID를 활성화하기 전에 테넌트 발급자를 고정해야 합니다. AUTH_MICROSOFT_ENTRA_ID_ISSUER를 https://login.microsoftonline.com/[tenant-id]/v2.0으로 설정하세요.",
         "oidcIssuerInvalid": "자격 증명, 쿼리 매개변수 또는 조각이 없는 유효한 공용 HTTPS 발급자 URL을 입력하세요."
       }
     },

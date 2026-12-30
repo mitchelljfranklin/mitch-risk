@@ -173,9 +173,12 @@ export async function authenticateRequest(
   }
 
   const failedKeyIdentifier = JSON.stringify([ip, keyPrefix]);
+  const cachedKeyLimit = getCachedKeyRateLimit(keyPrefix);
+  if (cachedKeyLimit === undefined) {
+    enforceFailedAttemptLimit("apikey-failed-ip", ip);
+  }
   enforceFailedAttemptLimit("apikey-failed-key", failedKeyIdentifier);
 
-  const cachedKeyLimit = getCachedKeyRateLimit(keyPrefix);
   if (cachedKeyLimit !== undefined) {
     const cachedPrecheck = peekRateLimit("apikey", keyPrefix, cachedKeyLimit);
     if (!cachedPrecheck.allowed) {
@@ -245,6 +248,7 @@ export async function authenticateRequest(
     throw new RateLimitedError(rateLimitedRetryAfter);
   }
 
+  recordFailedAttempt("apikey-failed-ip", ip);
   recordFailedAttempt("apikey-failed-key", failedKeyIdentifier);
   return null;
 }

@@ -291,6 +291,61 @@ describe("delete lifecycle (integration)", () => {
     }
   });
 
+  it("deleteTrustDocument waits for concurrent attachment writers before snapshotting", async () => {
+    const document = await prisma.trustCenterDocument.create({
+      data: {
+        title: `${PREFIX} Concurrent Document`,
+        category: "POLICY",
+        published: true,
+      },
+    });
+    const storageKey = toManagedStorageKey("test-concurrent-delete-doc.pdf");
+    await storage.save(storageKey, Buffer.from("%PDF-1.4"));
+    let signalWriterReady: (() => void) | undefined;
+    const writerReady = new Promise<void>((resolve) => {
+      signalWriterReady = resolve;
+    });
+    let releaseWriter: (() => void) | undefined;
+    const writerGate = new Promise<void>((resolve) => {
+      releaseWriter = resolve;
+    });
+    const writer = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM "trust_center_documents" WHERE id = ${document.id} FOR UPDATE
+      `;
+      signalWriterReady!();
+      await writerGate;
+      await tx.attachment.create({
+        data: {
+          entityType: "TrustCenterDocument",
+          entityId: document.id,
+          fileName: "concurrent.pdf",
+          storageKey,
+          mimeType: "application/pdf",
+          sizeBytes: 8,
+        },
+      });
+    });
+    await writerReady;
+
+    const deletion = deleteTrustDocument(document.id);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    releaseWriter!();
+    await Promise.all([writer, deletion]);
+
+    expect(
+      await prisma.trustCenterDocument.findUnique({
+        where: { id: document.id },
+      }),
+    ).toBeNull();
+    expect(
+      await prisma.attachment.count({
+        where: { entityType: "TrustCenterDocument", entityId: document.id },
+      }),
+    ).toBe(0);
+    await expect(storage.read(storageKey)).rejects.toThrow();
+  });
+
   it("deleteTemplate re-links child versions to the deleted template's parent", async () => {
     const v1 = await prisma.template.create({
       data: { name: `${PREFIX} T`, version: 1 },

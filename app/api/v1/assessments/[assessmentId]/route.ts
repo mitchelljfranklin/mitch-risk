@@ -3,6 +3,7 @@ import { apiError, runApiHandler } from "@/lib/api-response";
 import { PERMISSIONS } from "@/lib/permissions";
 import { getAssessment } from "@/lib/db/assessments";
 import { listSharedResponsibilityControlIds } from "@/lib/db/frameworks";
+import { computeVisibleQuestionIds } from "@/lib/portal";
 
 export async function GET(
   request: Request,
@@ -18,10 +19,15 @@ export async function GET(
     const assessment = await getAssessment(assessmentId);
     if (!assessment) return apiError("Not found", 404);
 
+    const visibleQuestionIds = computeVisibleQuestionIds(
+      assessment.questions,
+      assessment.responses,
+    );
+    const visibleQuestions = assessment.questions.filter((question) =>
+      visibleQuestionIds.has(question.id),
+    );
     const allControlIds = [
-      ...new Set(
-        assessment.questions.flatMap((question) => question.controlIds),
-      ),
+      ...new Set(visibleQuestions.flatMap((question) => question.controlIds)),
     ];
     const sharedControlIdList =
       await listSharedResponsibilityControlIds(allControlIds);
@@ -59,7 +65,7 @@ export async function GET(
             email: assessment.reviewer.email,
           }
         : null,
-      questions: assessment.questions.map((question) => {
+      questions: visibleQuestions.map((question) => {
         const response = assessment.responses.find(
           (item) => item.assessmentQuestionId === question.id,
         );
@@ -102,15 +108,21 @@ export async function GET(
             : null,
         };
       }),
-      evidence: assessment.evidence.map((item) => ({
-        id: item.id,
-        assessmentQuestionId: item.assessmentQuestionId,
-        fileName: item.fileName,
-        mimeType: item.mimeType,
-        sizeBytes: item.sizeBytes,
-        note: item.note,
-        createdAt: item.createdAt,
-      })),
+      evidence: assessment.evidence
+        .filter(
+          (item) =>
+            !item.assessmentQuestionId ||
+            visibleQuestionIds.has(item.assessmentQuestionId),
+        )
+        .map((item) => ({
+          id: item.id,
+          assessmentQuestionId: item.assessmentQuestionId,
+          fileName: item.fileName,
+          mimeType: item.mimeType,
+          sizeBytes: item.sizeBytes,
+          note: item.note,
+          createdAt: item.createdAt,
+        })),
       findings: assessment.findings.map((finding) => ({
         id: finding.id,
         title: finding.title,
@@ -124,7 +136,12 @@ export async function GET(
         createdAt: finding.createdAt,
       })),
       comments: assessment.comments
-        .filter((comment) => !comment.parentId)
+        .filter(
+          (comment) =>
+            !comment.parentId &&
+            (!comment.assessmentQuestionId ||
+              visibleQuestionIds.has(comment.assessmentQuestionId)),
+        )
         .map((comment) => ({
           id: comment.id,
           assessmentQuestionId: comment.assessmentQuestionId,
@@ -134,16 +151,22 @@ export async function GET(
           body: comment.body,
           visibility: comment.visibility,
           createdAt: comment.createdAt,
-          replies: comment.replies.map((response) => ({
-            id: response.id,
-            assessmentQuestionId: response.assessmentQuestionId,
-            parentId: response.parentId,
-            authorType: response.authorType,
-            authorName: response.authorName,
-            body: response.body,
-            visibility: response.visibility,
-            createdAt: response.createdAt,
-          })),
+          replies: comment.replies
+            .filter(
+              (response) =>
+                !response.assessmentQuestionId ||
+                visibleQuestionIds.has(response.assessmentQuestionId),
+            )
+            .map((response) => ({
+              id: response.id,
+              assessmentQuestionId: response.assessmentQuestionId,
+              parentId: response.parentId,
+              authorType: response.authorType,
+              authorName: response.authorName,
+              body: response.body,
+              visibility: response.visibility,
+              createdAt: response.createdAt,
+            })),
         })),
     });
   });

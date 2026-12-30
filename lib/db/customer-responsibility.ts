@@ -75,6 +75,19 @@ export async function listSharedControlsForFramework(
   });
 }
 
+function listSharedControlsForFrameworkVersion(
+  frameworkId: string,
+): Promise<{ code: string; title: string }[]> {
+  return prisma.control.findMany({
+    where: {
+      frameworkId,
+      isSharedResponsibility: true,
+    },
+    orderBy: { order: "asc" },
+    select: { code: true, title: true },
+  });
+}
+
 export async function listCertificationsForVendor(
   vendorId: string,
 ): Promise<{ id: string; name: string }[]> {
@@ -101,7 +114,13 @@ export async function applySharedResponsibilityActions(
     return [];
   }
 
-  const sharedControls = await listSharedControlsForFramework(frameworkName);
+  const framework = await getLatestFrameworkWithSharedControls(frameworkName);
+  if (!framework) {
+    return [];
+  }
+  const sharedControls = await listSharedControlsForFrameworkVersion(
+    framework.id,
+  );
   if (sharedControls.length > 0) {
     await upsertActionsForCertification(
       vendorId,
@@ -115,11 +134,16 @@ export async function applySharedResponsibilityActions(
     );
   }
 
+  const desiredControlCodes = new Set(
+    sharedControls.map((control) => control.code),
+  );
   const staleActions = await tx.customerResponsibilityAction.findMany({
     where: {
       vendorId,
       certificationId,
-      frameworkName: { not: frameworkName },
+      ...(desiredControlCodes.size > 0
+        ? { controlCode: { notIn: [...desiredControlCodes] } }
+        : {}),
     },
     select: { id: true },
   });

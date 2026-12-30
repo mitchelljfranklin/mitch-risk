@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "Das Limit für die Anmelderate muss mindestens 1 pro Minute betragen.",
         "autoLogoutInvalid": "Die automatische Abmeldung muss 0 (deaktiviert) oder mindestens 5 Minuten betragen.",
         "disableLocalAuthRequiresSso": "Konfigurieren Sie mindestens einen SSO-Anbieter mit einem gültigen Client-Secret, bevor Sie die Anmeldung mit E-Mail/Passwort deaktivieren.",
-        "entraTenantIssuerRequired": "Microsoft Entra ID erfordert einen festgelegten Mandanten-Aussteller. Setze AUTH_MICROSOFT_ENTRA_ID_ISSUER vor dem Aktivieren auf https://login.microsoftonline.com/<tenant-id>/v2.0.",
+        "entraTenantIssuerRequired": "Microsoft Entra ID erfordert einen festgelegten Mandanten-Aussteller. Setze AUTH_MICROSOFT_ENTRA_ID_ISSUER vor dem Aktivieren auf https://login.microsoftonline.com/[tenant-id]/v2.0.",
         "oidcIssuerInvalid": "Geben Sie eine gültige öffentliche HTTPS-Aussteller-URL ohne Zugangsdaten, Abfrageparameter oder Fragment ein."
       }
     },

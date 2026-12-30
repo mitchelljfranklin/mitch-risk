@@ -259,6 +259,85 @@ export async function fetchPinnedHttps(
   });
 }
 
+async function readRequestBody(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+): Promise<string | undefined> {
+  const body = init?.body;
+  if (body !== undefined && body !== null) {
+    if (typeof body === "string") return body;
+    if (body instanceof URLSearchParams) return body.toString();
+    if (body instanceof ArrayBuffer) {
+      return Buffer.from(body).toString("utf8");
+    }
+    if (ArrayBuffer.isView(body)) {
+      return Buffer.from(
+        body.buffer,
+        body.byteOffset,
+        body.byteLength,
+      ).toString("utf8");
+    }
+    throw new TypeError("Unsupported public HTTPS request body.");
+  }
+  if (
+    typeof Request !== "undefined" &&
+    input instanceof Request &&
+    input.body !== null
+  ) {
+    return input.clone().text();
+  }
+  return undefined;
+}
+
+export function createPublicHttpsFetch(
+  options: { maxBytes?: number; timeoutMs?: number } = {},
+): typeof fetch {
+  const maxBytes = options.maxBytes ?? 1024 * 1024;
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  return async (input, init) => {
+    const rawUrl =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    const target = await resolvePublicHttpsTarget(rawUrl);
+    if (!target.ok) {
+      throw new TypeError(`Public HTTPS request blocked: ${target.code}`);
+    }
+    const request =
+      typeof Request !== "undefined" && input instanceof Request ? input : null;
+    const method = init?.method ?? request?.method ?? "GET";
+    const headers = new Headers(init?.headers ?? request?.headers);
+    const headerRecord: Record<string, string> = {};
+    headers.forEach((value, name) => {
+      headerRecord[name] = value;
+    });
+    const body = await readRequestBody(input, init);
+    const result = await fetchPinnedHttps(target, {
+      method,
+      headers: headerRecord,
+      body,
+      maxBytes,
+      timeoutMs,
+    });
+    if (!result.ok) {
+      throw new TypeError(`Public HTTPS request failed: ${result.reason}`);
+    }
+    if (result.status >= 300 && result.status < 400) {
+      throw new TypeError("Public HTTPS redirects are not allowed.");
+    }
+    const responseBody =
+      result.status === 204 || result.status === 205 || result.status === 304
+        ? null
+        : new Uint8Array(result.body);
+    return new Response(responseBody, {
+      status: result.status,
+      headers: result.headers,
+    });
+  };
+}
+
 export async function fetchPublicHttps(
   rawUrl: string,
   options: PublicHttpsRequestOptions,

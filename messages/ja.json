@@ -1952,7 +1952,7 @@
         "loginRateInvalid": "ログイン速度制限は 1 分あたり 1 回以上にする必要があります。",
         "autoLogoutInvalid": "自動ログアウトは 0 (無効) または少なくとも 5 分にする必要があります。",
         "disableLocalAuthRequiresSso": "メール/パスワードのサインインを無効にする前に、有効なクライアントシークレットを持つ SSO プロバイダーを少なくとも 1 つ設定してください。",
-        "entraTenantIssuerRequired": "Microsoft Entra ID を有効にするには、テナント発行者を固定する必要があります。有効にする前に AUTH_MICROSOFT_ENTRA_ID_ISSUER を https://login.microsoftonline.com/<tenant-id>/v2.0 に設定してください。",
+        "entraTenantIssuerRequired": "Microsoft Entra ID を有効にするには、テナント発行者を固定する必要があります。有効にする前に AUTH_MICROSOFT_ENTRA_ID_ISSUER を https://login.microsoftonline.com/[tenant-id]/v2.0 に設定してください。",
         "oidcIssuerInvalid": "認証情報、クエリパラメーター、フラグメントを含まない有効な公開 HTTPS 発行者 URL を入力してください。"
       }
     },
