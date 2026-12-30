@@ -61,6 +61,38 @@ describe("isQuestionVisible", () => {
     );
   });
 
+  it("does not treat blank, null, or non-numeric answers as zero in numeric rules", () => {
+    const rule = (operator: string, value: string) => ({
+      match: "all",
+      rules: [{ questionId: "count", operator, value }],
+    });
+    const blankAnswers: (undefined | PortalAnswers["count"])[] = [
+      undefined,
+      { value: null, isNotApplicable: false },
+      { value: "", isNotApplicable: false },
+      { value: "   ", isNotApplicable: false },
+      { value: ["5"], isNotApplicable: false },
+    ];
+    for (const answer of blankAnswers) {
+      const answers: PortalAnswers =
+        answer === undefined ? {} : { count: answer };
+      expect(isQuestionVisible(rule("gte", "0"), answers)).toBe(false);
+      expect(isQuestionVisible(rule("lt", "100"), answers)).toBe(false);
+    }
+
+    const zeroAnswer: PortalAnswers = {
+      count: { value: 0, isNotApplicable: false },
+    };
+    expect(isQuestionVisible(rule("gte", "0"), zeroAnswer)).toBe(true);
+    expect(isQuestionVisible(rule("lt", "100"), zeroAnswer)).toBe(true);
+
+    const numericAnswer: PortalAnswers = {
+      count: { value: 5, isNotApplicable: false },
+    };
+    expect(isQuestionVisible(rule("gte", "  "), numericAnswer)).toBe(false);
+    expect(isQuestionVisible(rule("lte", ""), numericAnswer)).toBe(false);
+  });
+
   it("combines multiple rules with all/any", () => {
     const answers: PortalAnswers = {
       a: { value: "YES", isNotApplicable: false },

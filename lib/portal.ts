@@ -109,6 +109,19 @@ export function parseConditionalLogic(
   return null;
 }
 
+function parseConditionNumber(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.length === 0) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
 function evaluateRule(
   rule: ConditionRule,
   controllingAnswer: PortalAnswerValue | undefined,
@@ -148,9 +161,9 @@ function evaluateRule(
     case "lt":
     case "gte":
     case "lte": {
-      const left = Number(rawValue);
-      const right = Number(rule.value);
-      if (!Number.isFinite(left) || !Number.isFinite(right)) return false;
+      const left = parseConditionNumber(rawValue);
+      const right = parseConditionNumber(rule.value);
+      if (left === null || right === null) return false;
       if (rule.operator === "gt") return left > right;
       if (rule.operator === "lt") return left < right;
       if (rule.operator === "gte") return left >= right;
