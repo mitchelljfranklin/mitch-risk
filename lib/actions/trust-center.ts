@@ -221,6 +221,7 @@ type TrustCenterImageMessages = {
   imageFetchFailed: string;
   imageContent: string;
   invalidUrl: string;
+  saveFailed: string;
 };
 
 async function validateImageBuffer(
@@ -264,7 +265,15 @@ async function saveBadgeImage(
   const imageKey = toManagedStorageKey(
     `${keyPrefix}-${randomBytes(12).toString("hex")}.${ext}`,
   );
-  await storage.save(imageKey, buffer);
+  try {
+    await storage.save(imageKey, buffer);
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store trust center image:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: messages.saveFailed };
+  }
   return { ok: true, imageKey };
 }
 
@@ -328,8 +337,12 @@ async function fetchAndStoreRemoteImage(
   );
   try {
     await storage.save(imageKey, buffer);
-  } catch {
-    return { ok: false, message: messages.imageFetchFailed };
+  } catch (error: unknown) {
+    console.error(
+      "Failed to store fetched trust center image:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, message: messages.saveFailed };
   }
   return { ok: true, imageKey };
 }
@@ -352,6 +365,7 @@ export async function saveTrustBadgeAction(
     imageFetchFailed: translations("errors.imageFetchFailed"),
     imageContent: translations("errors.imageContent"),
     invalidUrl: translations("errors.invalidUrl"),
+    saveFailed: translations("errors.saveFailed"),
   };
 
   const parsed = parseForm(
@@ -662,6 +676,7 @@ export async function saveTrustSubprocessorAction(
     imageFetchFailed: translations("errors.imageFetchFailed"),
     imageContent: translations("errors.imageContent"),
     invalidUrl: translations("errors.invalidUrl"),
+    saveFailed: translations("errors.saveFailed"),
   };
 
   const parsed = parseForm(

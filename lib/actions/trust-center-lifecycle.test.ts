@@ -161,6 +161,45 @@ describe("trust center save lifecycle", () => {
     );
   });
 
+  it("returns a save error without persisting when storing badge or logo images fails", async () => {
+    mocks.storageSave.mockRejectedValue(new Error("disk full"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const badgeResult = await saveTrustBadgeAction(
+        undefined,
+        formDataWith({
+          title: "Badge",
+          imageFile: testFile("badge.png", minimalPng, "image/png"),
+        }),
+      );
+      expect(badgeResult).toMatchObject({
+        ok: false,
+        message: "errors.saveFailed",
+        field: "imageFile",
+      });
+      expect(mocks.createTrustBadge).not.toHaveBeenCalled();
+      expect(mocks.updateTrustBadge).not.toHaveBeenCalled();
+
+      const subprocessorResult = await saveTrustSubprocessorAction(
+        undefined,
+        formDataWith({
+          name: "Subprocessor",
+          logoFile: testFile("logo.png", minimalPng, "image/png"),
+        }),
+      );
+      expect(subprocessorResult).toMatchObject({
+        ok: false,
+        message: "errors.saveFailed",
+        field: "logoFile",
+      });
+      expect(mocks.createTrustSubprocessor).not.toHaveBeenCalled();
+      expect(mocks.updateTrustSubprocessor).not.toHaveBeenCalled();
+      expect(mocks.storageDelete).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("does not delete the committed badge image when audit logging fails", async () => {
     mocks.getTrustBadge.mockResolvedValue({
       id: "badge-1",
