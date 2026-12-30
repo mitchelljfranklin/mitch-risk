@@ -74,7 +74,7 @@ The vendor portal is a no-login experience:
 - **Optional password gate** — bcrypt-hashed, rate-limited (5 attempts/min default)
 - **Rich help text** — questions display formatted Markdown guidance (bold, italic, lists, links) to help vendors understand requirements
 - **Auto-save** — progress is persisted as the vendor answers, with a visible save indicator and retry banner if saving fails
-- **Conditional logic** — only relevant questions are shown; `equals`/`notEquals` comparisons are case-insensitive
+- **Conditional logic** — only relevant questions are shown; `equals`/`notEquals`/`contains`/`notContains` comparisons are case-insensitive and trimmed; on multi-select answers `contains` matches an option and `equals` matches a single selected option
 - **Section stepping** — multi-section questionnaires show one section per page with Back/Continue navigation and a review page before submission
 - **Read-only after submission** — vendors can view formatted answers, submitted evidence files (images inline, other files linked), and vendor-visible comments. Submitted evidence files are served through a token-scoped portal route, so vendors can open them without a staff login.
 - **Vendor-visible comments while editable** — clarification notes and vendor-visible comments appear in the editable portal; vendors can post a new comment on a question that has a clarification request or existing vendor-visible comments (vendor comments are added per question rather than nested replies)

@@ -61,6 +61,51 @@ describe("isQuestionVisible", () => {
     );
   });
 
+  it("evaluates array equals/contains operators consistently and case-insensitively", () => {
+    const answers: PortalAnswers = {
+      tools: { value: ["AWS", "GCP"], isNotApplicable: false },
+      single: { value: ["Azure"], isNotApplicable: false },
+      empty: { value: [], isNotApplicable: false },
+    };
+    const rule = (questionId: string, operator: string, value: string) => ({
+      match: "all",
+      rules: [{ questionId, operator, value }],
+    });
+
+    expect(isQuestionVisible(rule("tools", "contains", "aws"), answers)).toBe(
+      true,
+    );
+    expect(isQuestionVisible(rule("tools", "contains", " gcp "), answers)).toBe(
+      true,
+    );
+    expect(isQuestionVisible(rule("tools", "contains", "azure"), answers)).toBe(
+      false,
+    );
+    expect(
+      isQuestionVisible(rule("tools", "notContains", "azure"), answers),
+    ).toBe(true);
+    expect(
+      isQuestionVisible(rule("tools", "notContains", "GCP"), answers),
+    ).toBe(false);
+
+    expect(
+      isQuestionVisible(rule("single", "equals", " azure "), answers),
+    ).toBe(true);
+    expect(
+      isQuestionVisible(rule("single", "notEquals", "azure"), answers),
+    ).toBe(false);
+    expect(isQuestionVisible(rule("tools", "equals", "AWS"), answers)).toBe(
+      false,
+    );
+    expect(isQuestionVisible(rule("tools", "notEquals", "AWS"), answers)).toBe(
+      true,
+    );
+    expect(isQuestionVisible(rule("empty", "equals", ""), answers)).toBe(false);
+    expect(isQuestionVisible(rule("empty", "notEquals", "AWS"), answers)).toBe(
+      true,
+    );
+  });
+
   it("does not treat blank, null, or non-numeric answers as zero in numeric rules", () => {
     const rule = (operator: string, value: string) => ({
       match: "all",

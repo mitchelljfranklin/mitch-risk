@@ -109,6 +109,19 @@ export function parseConditionalLogic(
   return null;
 }
 
+function normalizeConditionString(value: unknown): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase();
+}
+
+function arrayAnswerContains(rawValue: unknown[], target: string): boolean {
+  const normalizedTarget = normalizeConditionString(target);
+  return rawValue.some(
+    (entry) => normalizeConditionString(entry) === normalizedTarget,
+  );
+}
+
 function parseConditionNumber(value: unknown): number | null {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
@@ -137,26 +150,27 @@ function evaluateRule(
       // Case-insensitive by design: authors type condition values as free
       // text ("Yes") while the portal emits canonical tokens ("YES") — the
       // intent is unmistakably the same answer.
-      const left = String(rawValue ?? "")
-        .trim()
-        .toLowerCase();
-      const right = rule.value.trim().toLowerCase();
-      return rule.operator === "equals" ? left === right : left !== right;
+      const right = normalizeConditionString(rule.value);
+      const isEqual = Array.isArray(rawValue)
+        ? rawValue.length === 1 &&
+          normalizeConditionString(rawValue[0]) === right
+        : normalizeConditionString(rawValue) === right;
+      return rule.operator === "equals" ? isEqual : !isEqual;
     }
     case "contains":
       if (Array.isArray(rawValue)) {
-        return rawValue.map(String).includes(rule.value);
+        return arrayAnswerContains(rawValue, rule.value);
       }
-      return String(rawValue ?? "")
-        .toLowerCase()
-        .includes(rule.value.toLowerCase());
+      return normalizeConditionString(rawValue).includes(
+        normalizeConditionString(rule.value),
+      );
     case "notContains":
       if (Array.isArray(rawValue)) {
-        return !rawValue.map(String).includes(rule.value);
+        return !arrayAnswerContains(rawValue, rule.value);
       }
-      return !String(rawValue ?? "")
-        .toLowerCase()
-        .includes(rule.value.toLowerCase());
+      return !normalizeConditionString(rawValue).includes(
+        normalizeConditionString(rule.value),
+      );
     case "gt":
     case "lt":
     case "gte":
