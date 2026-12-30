@@ -258,7 +258,7 @@ function ImportVendorsFormContent({ onReset }: { onReset: () => void }) {
         ) : null}
         {currentResult?.errors && currentResult.errors.length > 0 ? (
           <ul
-            className="text-destructive list-disc space-y-1 pl-4 text-xs"
+            className="text-destructive list-disc space-y-1 ps-4 text-xs"
             role="alert"
           >
             {currentResult.errors.map((error, index) => (

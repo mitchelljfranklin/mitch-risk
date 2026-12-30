@@ -348,7 +348,10 @@ export function AssessmentReviewWorkspace({
               onClick={goToNextPending}
             >
               {translations("nextPending")}
-              <ArrowRight aria-hidden="true" className="size-3.5" />
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 rtl:rotate-180"
+              />
             </Button>
           ) : null}
         </div>
