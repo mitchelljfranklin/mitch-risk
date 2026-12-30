@@ -6,6 +6,7 @@ import {
   countInProgressAssessments,
   getNextReviewDate,
   inherentRiskLevel,
+  isContractRenewalOverdue,
 } from "@/lib/vendor-detail";
 
 describe("vendor detail helpers", () => {
@@ -161,6 +162,59 @@ describe("vendor detail helpers", () => {
         new Date("2026-06-01T18:00:00Z"),
       ),
     ).toEqual(new Date("2026-06-01T00:00:00Z"));
+  });
+
+  it("keeps a recurring next run today as the next review late in the UTC day", () => {
+    expect(
+      getNextReviewDate(
+        [
+          {
+            status: "COMPLETED",
+            dueDate: null,
+            nextRunAt: new Date("2026-06-01T00:00:00Z"),
+            recurrence: "ANNUAL",
+          },
+        ],
+        new Date("2026-06-01T18:00:00Z"),
+      ),
+    ).toEqual(new Date("2026-06-01T00:00:00Z"));
+    expect(
+      getNextReviewDate(
+        [
+          {
+            status: "COMPLETED",
+            dueDate: null,
+            nextRunAt: new Date("2026-05-31T00:00:00Z"),
+            recurrence: "ANNUAL",
+          },
+        ],
+        new Date("2026-06-01T18:00:00Z"),
+      ),
+    ).toBeNull();
+  });
+
+  it("treats contract renewals as overdue only after their UTC calendar day", () => {
+    expect(
+      isContractRenewalOverdue(
+        new Date("2026-06-01T00:00:00Z"),
+        new Date("2026-06-01T18:00:00Z"),
+      ),
+    ).toBe(false);
+    expect(
+      isContractRenewalOverdue(
+        new Date("2026-05-31T00:00:00Z"),
+        new Date("2026-06-01T00:00:00Z"),
+      ),
+    ).toBe(true);
+    expect(
+      isContractRenewalOverdue(
+        new Date("2026-06-02T00:00:00Z"),
+        new Date("2026-06-01T18:00:00Z"),
+      ),
+    ).toBe(false);
+    expect(
+      isContractRenewalOverdue(null, new Date("2026-06-01T18:00:00Z")),
+    ).toBe(false);
   });
 
   it("counts only in-progress assessments", () => {

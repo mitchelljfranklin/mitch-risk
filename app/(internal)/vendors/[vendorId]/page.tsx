@@ -71,6 +71,7 @@ import {
   SEVERITY_ICON_STYLES,
   SEVERITY_STYLES,
 } from "@/lib/schemas/assessment";
+import { isValidVendorWebsiteUrl } from "@/lib/schemas/vendor";
 import { FindingBadges } from "@/components/finding-badges";
 import { getScoringSettings } from "@/lib/settings";
 import { cn, ragProgressClass, ragTintClass } from "@/lib/utils";
@@ -80,6 +81,7 @@ import {
   countInProgressAssessments,
   getNextReviewDate,
   inherentRiskLevel,
+  isContractRenewalOverdue,
 } from "@/lib/vendor-detail";
 
 const MAX_VENDOR_ASSESSMENTS = 10;
@@ -382,7 +384,12 @@ export default async function VendorDetailPage({
     : [];
   const inherentScore = computeInherentRisk(vendor);
   const inherentLevel = inherentRiskLevel(inherentScore);
-  const nextReviewDate = getNextReviewDate(vendor.assessments, new Date());
+  const now = new Date();
+  const nextReviewDate = getNextReviewDate(vendor.assessments, now);
+  const contractRenewalOverdue = isContractRenewalOverdue(
+    vendor.contractRenewalDate,
+    now,
+  );
   const inProgressAssessments = countInProgressAssessments(vendor.assessments);
   const ragThresholds = scoringSettings.ragThresholds;
   const overallBand = ragBand(vendor.overallScore, ragThresholds);
@@ -1148,13 +1155,13 @@ export default async function VendorDetailPage({
                     >
                       <span
                         className={
-                          vendor.contractRenewalDate < new Date()
+                          contractRenewalOverdue
                             ? "text-destructive font-medium"
                             : undefined
                         }
                       >
                         {formatDate(vendor.contractRenewalDate)}
-                        {vendor.contractRenewalDate < new Date() ? (
+                        {contractRenewalOverdue ? (
                           <span className="ms-1.5">
                             {" · "}
                             {translations("overview.overdue")}
@@ -1165,14 +1172,18 @@ export default async function VendorDetailPage({
                   ) : null}
                   {vendor.website ? (
                     <ProfileField label={translations("overview.website")}>
-                      <a
-                        href={vendor.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary-text hover:underline"
-                      >
-                        {vendor.website}
-                      </a>
+                      {isValidVendorWebsiteUrl(vendor.website) ? (
+                        <a
+                          href={vendor.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary-text hover:underline"
+                        >
+                          {vendor.website}
+                        </a>
+                      ) : (
+                        <span dir="auto">{vendor.website}</span>
+                      )}
                     </ProfileField>
                   ) : null}
                   {vendorAttachments.length > 0 ? (

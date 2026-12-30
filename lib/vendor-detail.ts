@@ -82,6 +82,16 @@ export function buildScoreTrendSeries(
   return points.slice(-limit);
 }
 
+export function isContractRenewalOverdue(
+  contractRenewalDate: Date | null,
+  now: Date = new Date(),
+): boolean {
+  if (!contractRenewalDate) return false;
+  return (
+    utcDayStartOf(contractRenewalDate).getTime() < utcDayStartOf(now).getTime()
+  );
+}
+
 export function getNextReviewDate(
   assessments: {
     status: string;
@@ -105,7 +115,7 @@ export function getNextReviewDate(
     if (
       assessment.recurrence !== "NONE" &&
       assessment.nextRunAt &&
-      assessment.nextRunAt.getTime() >= now.getTime()
+      utcDayStartOf(assessment.nextRunAt).getTime() >= today.getTime()
     ) {
       candidates.push(assessment.nextRunAt);
     }
