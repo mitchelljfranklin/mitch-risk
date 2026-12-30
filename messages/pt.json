@@ -3057,7 +3057,8 @@
       "locked": "Este questionário não pode mais ser editado. Ele pode já ter sido enviado ou o link expirou.",
       "conflict": "Este questionário foi atualizado em outra aba ou janela. Recarregue a página para obter as respostas mais recentes.",
       "submitFailed": "Não foi possível enviar o questionário. Verifique sua conexão e tente novamente.",
-      "vendorAuthor": "Fornecedor"
+      "vendorAuthor": "Fornecedor",
+      "commentFailed": "Falha ao adicionar o comentário. Tente novamente."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Evidência enviada: {fileName}"

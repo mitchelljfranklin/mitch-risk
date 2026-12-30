@@ -3057,7 +3057,8 @@
       "locked": "Questo questionario non è più modificabile. Potrebbe essere già stato inviato o il link è scaduto.",
       "conflict": "Questo questionario è stato aggiornato in un'altra scheda o finestra. Ricarica la pagina per ottenere le risposte più recenti.",
       "submitFailed": "Impossibile inviare il questionario. Controlla la connessione e riprova.",
-      "vendorAuthor": "Fornitore"
+      "vendorAuthor": "Fornitore",
+      "commentFailed": "Impossibile aggiungere il commento. Riprova."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Evidenza inviata: {fileName}"

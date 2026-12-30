@@ -3057,7 +3057,8 @@
       "locked": "此问卷已无法编辑。可能已经提交或链接已过期。",
       "conflict": "此问卷已在其他标签页或窗口中更新。请刷新页面以获取最新答案。",
       "submitFailed": "无法提交问卷。请检查连接后重试。",
-      "vendorAuthor": "供应商"
+      "vendorAuthor": "供应商",
+      "commentFailed": "添加评论失败，请重试。"
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "已提交证据：{fileName}"

@@ -3057,7 +3057,8 @@
       "locked": "This questionnaire is no longer editable. It may already have been submitted or the link has expired.",
       "conflict": "This questionnaire was updated in another tab or window. Reload the page to get the latest answers.",
       "submitFailed": "We couldn't submit the questionnaire. Check your connection and try again.",
-      "vendorAuthor": "Vendor"
+      "vendorAuthor": "Vendor",
+      "commentFailed": "Comment failed. Please try again."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Submitted evidence: {fileName}"

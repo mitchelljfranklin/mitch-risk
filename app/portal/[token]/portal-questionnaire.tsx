@@ -237,6 +237,9 @@ export function PortalQuestionnaire({
 
   const [comments, setComments] = useState<PortalComment[]>(initialComments);
   const [commentText, setCommentText] = useState<Record<string, string>>({});
+  const [commentError, setCommentError] = useState<
+    Record<string, string | undefined>
+  >({});
   const [sendingComment, setSendingComment] = useState(false);
   const [expiry, setExpiry] = useState<
     { kind: "expired" } | { kind: "hours" | "minutes"; value: number } | null
@@ -249,8 +252,16 @@ export function PortalQuestionnaire({
       return;
     }
     setSendingComment(true);
-    const result = await vendorAddCommentAction(token, questionId, body);
-    if (result.ok) {
+    setCommentError((previous) => ({ ...previous, [questionId]: undefined }));
+    try {
+      const result = await vendorAddCommentAction(token, questionId, body);
+      if (!result.ok) {
+        setCommentError((previous) => ({
+          ...previous,
+          [questionId]: translations("commentFailed"),
+        }));
+        return;
+      }
       setComments((previous) => [
         ...previous,
         {
@@ -263,8 +274,14 @@ export function PortalQuestionnaire({
         },
       ]);
       setCommentText((previous) => ({ ...previous, [questionId]: "" }));
+    } catch {
+      setCommentError((previous) => ({
+        ...previous,
+        [questionId]: translations("commentFailed"),
+      }));
+    } finally {
+      setSendingComment(false);
     }
-    setSendingComment(false);
   }
 
   async function handleRemoveEvidence(evidenceId: string, questionId: string) {
@@ -993,6 +1010,11 @@ export function PortalQuestionnaire({
                     {translations("send")}
                   </Button>
                 </div>
+              ) : null}
+              {commentError[question.id] ? (
+                <p className="text-destructive text-xs" role="alert">
+                  {commentError[question.id]}
+                </p>
               ) : null}
             </div>
           );

@@ -3057,7 +3057,8 @@
       "locked": "Deze vragenlijst kan niet meer worden bewerkt. Deze is mogelijk al ingediend of de link is verlopen.",
       "conflict": "Deze vragenlijst is bijgewerkt in een ander tabblad of venster. Herlaad de pagina om de nieuwste antwoorden te krijgen.",
       "submitFailed": "De vragenlijst kon niet worden ingediend. Controleer je verbinding en probeer het opnieuw.",
-      "vendorAuthor": "Leverancier"
+      "vendorAuthor": "Leverancier",
+      "commentFailed": "Opmerking toevoegen mislukt. Probeer het opnieuw."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Ingediend bewijs: {fileName}"

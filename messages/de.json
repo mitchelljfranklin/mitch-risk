@@ -3057,7 +3057,8 @@
       "locked": "Dieser Fragebogen kann nicht mehr bearbeitet werden. Er wurde möglicherweise bereits übermittelt oder der Link ist abgelaufen.",
       "conflict": "Dieser Fragebogen wurde in einem anderen Tab oder Fenster aktualisiert. Laden Sie die Seite neu, um die neuesten Antworten zu erhalten.",
       "submitFailed": "Der Fragebogen konnte nicht übermittelt werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-      "vendorAuthor": "Anbieter"
+      "vendorAuthor": "Anbieter",
+      "commentFailed": "Kommentar konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut."
     },
     "notAnsweredShort": "—",
     "submittedEvidenceAlt": "Eingereichter Nachweis: {fileName}"
