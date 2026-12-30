@@ -43,7 +43,11 @@ describe("auditEntityLink", () => {
       "/admin/api",
     );
     expect(
-      auditEntityLink("Webhook", "webhook-1", [PERMISSIONS.WEBHOOKS_MANAGE]),
+      auditEntityLink("Webhook", "webhook-1", [
+        PERMISSIONS.WEBHOOKS_MANAGE,
+        PERMISSIONS.VENDORS_VIEW,
+        PERMISSIONS.ASSESSMENTS_VIEW,
+      ]),
     ).toBe("/admin/webhooks");
     expect(
       auditEntityLink("NotificationLog", "log-1", [
@@ -68,6 +72,21 @@ describe("auditEntityLink", () => {
     ).toBeNull();
     expect(
       auditEntityLink("User", "user-1", [PERMISSIONS.SETTINGS_MANAGE]),
+    ).toBeNull();
+    expect(
+      auditEntityLink("Webhook", "webhook-1", [PERMISSIONS.WEBHOOKS_MANAGE]),
+    ).toBeNull();
+    expect(
+      auditEntityLink("Webhook", "webhook-1", [
+        PERMISSIONS.WEBHOOKS_MANAGE,
+        PERMISSIONS.VENDORS_VIEW,
+      ]),
+    ).toBeNull();
+    expect(
+      auditEntityLink("Webhook", "webhook-1", [
+        PERMISSIONS.WEBHOOKS_MANAGE,
+        PERMISSIONS.ASSESSMENTS_VIEW,
+      ]),
     ).toBeNull();
   });
 });
