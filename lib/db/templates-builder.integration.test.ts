@@ -76,6 +76,58 @@ describe("template builder — reorder / duplicate / mappings", () => {
     ]);
   });
 
+  it("allocates unique section and question orders under concurrency", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} Concurrent Order`,
+      description: "",
+    });
+    const sections = await Promise.all(
+      Array.from({ length: 5 }, (_, index) =>
+        addSection(template.id, `Section ${index}`),
+      ),
+    );
+    const sectionOrders = sections.map((section) => section.order).sort();
+    expect(sectionOrders).toEqual([0, 1, 2, 3, 4]);
+
+    const questions = await Promise.all(
+      Array.from({ length: 5 }, (_, index) =>
+        addQuestion(
+          sections[0]!.id,
+          buildQuestion({ text: `Question ${index}`, type: "YES_NO" }),
+        ),
+      ),
+    );
+    const questionOrders = questions.map((question) => question.order).sort();
+    expect(questionOrders).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("serializes concurrent moves without leaving duplicate orders", async () => {
+    const template = await createTemplate({
+      name: `${PREFIX} Concurrent Move`,
+      description: "",
+    });
+    const sections = [];
+    for (const title of ["A", "B", "C", "D"]) {
+      sections.push(await addSection(template.id, title));
+    }
+    const lastSection = sections[3]!;
+    await Promise.all([
+      moveSection(lastSection.id, "up"),
+      moveSection(lastSection.id, "up"),
+    ]);
+    const built = await getTemplateForBuilder(template.id);
+    if (!built) throw new Error("template missing");
+    expect(built.sections.map((section) => section.title)).toEqual([
+      "A",
+      "D",
+      "B",
+      "C",
+    ]);
+    expect(
+      built.sections.map((section) => section.order).sort((a, b) => a - b),
+    ).toEqual([0, 1, 2, 3]);
+  });
+
   it("duplicates a template as an independent copy with remapped conditions", async () => {
     const template = await createTemplate({
       name: `${PREFIX} Source`,

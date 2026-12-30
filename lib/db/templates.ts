@@ -21,6 +21,21 @@ import {
   validateExpectedAnswer,
 } from "@/lib/schemas/template";
 
+async function lockTemplateForEdit(
+  tx: Prisma.TransactionClient,
+  templateId: string,
+): Promise<void> {
+  const rows = await tx.$queryRaw<{ status: string }[]>`
+    SELECT status::text AS status FROM "templates" WHERE id = ${templateId} FOR UPDATE
+  `;
+  if (!rows[0]) {
+    throw new Error("Template not found");
+  }
+  if (rows[0].status !== "DRAFT") {
+    throw new Error("Only draft templates can be edited.");
+  }
+}
+
 export function listTemplates() {
   return prisma.template.findMany({
     orderBy: [{ name: "asc" }, { version: "asc" }],
@@ -105,24 +120,26 @@ export async function listTemplateQuestions(templateId: string): Promise<
   );
 }
 
-export function getTemplateForBuilder(templateId: string) {
-  return prisma.template.findUnique({
-    where: { id: templateId },
+const templateForBuilderInclude = {
+  sections: {
+    orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
     include: {
-      sections: {
+      questions: {
         orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
         include: {
-          questions: {
-            orderBy: [{ order: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-            include: {
-              controls: {
-                include: { control: { include: { framework: true } } },
-              },
-            },
+          controls: {
+            include: { control: { include: { framework: true } } },
           },
         },
       },
     },
+  },
+} satisfies Prisma.TemplateInclude;
+
+export function getTemplateForBuilder(templateId: string) {
+  return prisma.template.findUnique({
+    where: { id: templateId },
+    include: templateForBuilderInclude,
   });
 }
 
@@ -137,9 +154,12 @@ export function createTemplate(input: TemplateInput) {
 }
 
 export function updateTemplate(id: string, input: TemplateInput) {
-  return prisma.template.update({
-    where: { id },
-    data: { name: input.name, description: input.description || null },
+  return prisma.$transaction(async (tx) => {
+    await lockTemplateForEdit(tx, id);
+    return tx.template.update({
+      where: { id },
+      data: { name: input.name, description: input.description || null },
+    });
   });
 }
 
@@ -182,6 +202,18 @@ export function getTemplateVersionChain(templateId: string): Promise<
 
 export async function deleteTemplate(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    const rootRows = await tx.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE ancestors AS (
+        SELECT id, "parentTemplateId" FROM templates WHERE id = ${id}
+        UNION ALL
+        SELECT t.id, t."parentTemplateId"
+        FROM templates t
+        INNER JOIN ancestors a ON t.id = a."parentTemplateId"
+      )
+      SELECT id FROM ancestors WHERE "parentTemplateId" IS NULL LIMIT 1
+    `;
+    const rootId = rootRows[0]?.id ?? id;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246443, hashtext(${rootId}))::text`;
     const target = await tx.template.findUnique({
       where: { id },
       select: { parentTemplateId: true },
@@ -189,6 +221,7 @@ export async function deleteTemplate(id: string): Promise<void> {
     if (!target) {
       return;
     }
+    await tx.$queryRaw`SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE`;
     await tx.template.updateMany({
       where: { parentTemplateId: id },
       data: { parentTemplateId: target.parentTemplateId },
@@ -198,16 +231,27 @@ export async function deleteTemplate(id: string): Promise<void> {
 }
 
 export async function addSection(templateId: string, title: string) {
-  const highestOrder = await prisma.section.aggregate({
-    where: { templateId },
-    _max: { order: true },
+  return prisma.$transaction(async (tx) => {
+    await lockTemplateForEdit(tx, templateId);
+    const highestOrder = await tx.section.aggregate({
+      where: { templateId },
+      _max: { order: true },
+    });
+    const order = (highestOrder._max.order ?? -1) + 1;
+    return tx.section.create({ data: { templateId, title, order } });
   });
-  const order = (highestOrder._max.order ?? -1) + 1;
-  return prisma.section.create({ data: { templateId, title, order } });
 }
 
 export function updateSection(id: string, title: string) {
-  return prisma.section.update({ where: { id }, data: { title } });
+  return prisma.$transaction(async (tx) => {
+    const section = await tx.section.findUnique({
+      where: { id },
+      select: { templateId: true },
+    });
+    if (!section) throw new Error("Section not found");
+    await lockTemplateForEdit(tx, section.templateId);
+    return tx.section.update({ where: { id }, data: { title } });
+  });
 }
 
 async function pruneConditionalLogicReferences(
@@ -244,6 +288,12 @@ async function pruneConditionalLogicReferences(
 
 export async function deleteSection(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    const located = await tx.section.findUnique({
+      where: { id },
+      select: { templateId: true },
+    });
+    if (!located) return;
+    await lockTemplateForEdit(tx, located.templateId);
     const section = await tx.section.findUnique({
       where: { id },
       select: {
@@ -314,27 +364,41 @@ function buildQuestionScalarFields(data: QuestionInput) {
 }
 
 export async function addQuestion(sectionId: string, data: QuestionInput) {
-  const highestOrder = await prisma.question.aggregate({
-    where: { sectionId },
-    _max: { order: true },
-  });
-  const order = (highestOrder._max.order ?? -1) + 1;
-  return prisma.question.create({
-    data: {
-      sectionId,
-      order,
-      ...buildQuestionScalarFields(data),
-      controls: {
-        create: data.controlIds.map((controlId) => ({ controlId })),
+  return prisma.$transaction(async (tx) => {
+    const section = await tx.section.findUnique({
+      where: { id: sectionId },
+      select: { templateId: true },
+    });
+    if (!section) throw new Error("Section not found");
+    await lockTemplateForEdit(tx, section.templateId);
+    const highestOrder = await tx.question.aggregate({
+      where: { sectionId },
+      _max: { order: true },
+    });
+    const order = (highestOrder._max.order ?? -1) + 1;
+    return tx.question.create({
+      data: {
+        sectionId,
+        order,
+        ...buildQuestionScalarFields(data),
+        controls: {
+          create: data.controlIds.map((controlId) => ({ controlId })),
+        },
       },
-    },
+    });
   });
 }
 
 export function updateQuestion(id: string, data: QuestionInput) {
-  return prisma.$transaction([
-    prisma.questionControl.deleteMany({ where: { questionId: id } }),
-    prisma.question.update({
+  return prisma.$transaction(async (tx) => {
+    const question = await tx.question.findUnique({
+      where: { id },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!question) throw new Error("Question not found");
+    await lockTemplateForEdit(tx, question.section.templateId);
+    await tx.questionControl.deleteMany({ where: { questionId: id } });
+    return tx.question.update({
       where: { id },
       data: {
         ...buildQuestionScalarFields(data),
@@ -342,8 +406,8 @@ export function updateQuestion(id: string, data: QuestionInput) {
           create: data.controlIds.map((controlId) => ({ controlId })),
         },
       },
-    }),
-  ]);
+    });
+  });
 }
 
 export function countExistingControls(
@@ -358,6 +422,12 @@ export function countExistingControls(
 
 export async function deleteQuestion(id: string): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    const located = await tx.question.findUnique({
+      where: { id },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!located) return;
+    await lockTemplateForEdit(tx, located.section.templateId);
     const question = await tx.question.findUnique({
       where: { id },
       select: { section: { select: { templateId: true } } },
@@ -373,31 +443,69 @@ export async function deleteQuestion(id: string): Promise<void> {
 }
 
 export function publishTemplate(id: string) {
-  return prisma.template.update({
-    where: { id },
-    data: { status: TemplateStatus.PUBLISHED },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE`;
+    return tx.template.update({
+      where: { id },
+      data: { status: TemplateStatus.PUBLISHED },
+    });
   });
 }
 
 export function unpublishTemplate(id: string) {
-  return prisma.template.update({
-    where: { id },
-    data: { status: TemplateStatus.DRAFT },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "templates" WHERE id = ${id} FOR UPDATE`;
+    return tx.template.update({
+      where: { id },
+      data: { status: TemplateStatus.DRAFT },
+    });
   });
 }
 
 export async function createNewVersion(templateId: string): Promise<string> {
-  const source = await getTemplateForBuilder(templateId);
-  if (!source) {
-    throw new Error("Template not found");
-  }
-
   return prisma.$transaction(async (tx) => {
+    const rootRows = await tx.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE ancestors AS (
+        SELECT id, "parentTemplateId" FROM templates WHERE id = ${templateId}
+        UNION ALL
+        SELECT t.id, t."parentTemplateId"
+        FROM templates t
+        INNER JOIN ancestors a ON t.id = a."parentTemplateId"
+      )
+      SELECT id FROM ancestors WHERE "parentTemplateId" IS NULL LIMIT 1
+    `;
+    const rootId = rootRows[0]?.id ?? templateId;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246443, hashtext(${rootId}))::text`;
+    const lockedSource = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "templates" WHERE id = ${templateId} FOR UPDATE
+    `;
+    if (!lockedSource[0]) {
+      throw new Error("Template not found");
+    }
+    const source = await tx.template.findUnique({
+      where: { id: templateId },
+      include: templateForBuilderInclude,
+    });
+    if (!source) {
+      throw new Error("Template not found");
+    }
+    const versionRows = await tx.$queryRaw<{ maxVersion: number | null }[]>`
+      WITH RECURSIVE chain AS (
+        SELECT id, "version" FROM templates WHERE id = ${rootId}
+        UNION ALL
+        SELECT t.id, t."version"
+        FROM templates t
+        INNER JOIN chain c ON t."parentTemplateId" = c.id
+      )
+      SELECT MAX("version")::int AS "maxVersion" FROM chain
+    `;
+    const nextVersion = (versionRows[0]?.maxVersion ?? source.version) + 1;
+
     const clone = await tx.template.create({
       data: {
         name: source.name,
         description: source.description,
-        version: source.version + 1,
+        version: nextVersion,
         status: TemplateStatus.DRAFT,
         parentTemplateId: source.id,
       },
@@ -539,77 +647,80 @@ export async function duplicateTemplate(templateId: string): Promise<string> {
   });
 }
 
-async function swapOrder(
-  model: "section" | "question",
-  currentId: string,
-  currentOrder: number,
-  neighbor: { id: string; order: number } | null,
-): Promise<void> {
-  if (!neighbor) return;
-  if (model === "section") {
-    await prisma.$transaction([
-      prisma.section.update({
-        where: { id: currentId },
-        data: { order: neighbor.order },
-      }),
-      prisma.section.update({
-        where: { id: neighbor.id },
-        data: { order: currentOrder },
-      }),
-    ]);
-  } else {
-    await prisma.$transaction([
-      prisma.question.update({
-        where: { id: currentId },
-        data: { order: neighbor.order },
-      }),
-      prisma.question.update({
-        where: { id: neighbor.id },
-        data: { order: currentOrder },
-      }),
-    ]);
-  }
-}
-
 export async function moveSection(
   sectionId: string,
   direction: "up" | "down",
 ): Promise<void> {
-  const section = await prisma.section.findUnique({
-    where: { id: sectionId },
-    select: { id: true, order: true, templateId: true },
+  await prisma.$transaction(async (tx) => {
+    const located = await tx.section.findUnique({
+      where: { id: sectionId },
+      select: { templateId: true },
+    });
+    if (!located) return;
+    await lockTemplateForEdit(tx, located.templateId);
+    const section = await tx.section.findUnique({
+      where: { id: sectionId },
+      select: { id: true, order: true, templateId: true },
+    });
+    if (!section) return;
+    const neighbor = await tx.section.findFirst({
+      where: {
+        templateId: section.templateId,
+        id: { not: section.id },
+        order:
+          direction === "up" ? { lt: section.order } : { gt: section.order },
+      },
+      orderBy: { order: direction === "up" ? "desc" : "asc" },
+      select: { id: true, order: true },
+    });
+    if (!neighbor) return;
+    await tx.section.update({
+      where: { id: section.id },
+      data: { order: neighbor.order },
+    });
+    await tx.section.update({
+      where: { id: neighbor.id },
+      data: { order: section.order },
+    });
   });
-  if (!section) return;
-  const neighbor = await prisma.section.findFirst({
-    where: {
-      templateId: section.templateId,
-      order: direction === "up" ? { lt: section.order } : { gt: section.order },
-    },
-    orderBy: { order: direction === "up" ? "desc" : "asc" },
-    select: { id: true, order: true },
-  });
-  await swapOrder("section", section.id, section.order, neighbor);
 }
 
 export async function moveQuestion(
   questionId: string,
   direction: "up" | "down",
 ): Promise<void> {
-  const question = await prisma.question.findUnique({
-    where: { id: questionId },
-    select: { id: true, order: true, sectionId: true },
+  await prisma.$transaction(async (tx) => {
+    const located = await tx.question.findUnique({
+      where: { id: questionId },
+      select: { section: { select: { templateId: true } } },
+    });
+    if (!located) return;
+    await lockTemplateForEdit(tx, located.section.templateId);
+    const question = await tx.question.findUnique({
+      where: { id: questionId },
+      select: { id: true, order: true, sectionId: true },
+    });
+    if (!question) return;
+    const neighbor = await tx.question.findFirst({
+      where: {
+        sectionId: question.sectionId,
+        id: { not: question.id },
+        order:
+          direction === "up" ? { lt: question.order } : { gt: question.order },
+      },
+      orderBy: { order: direction === "up" ? "desc" : "asc" },
+      select: { id: true, order: true },
+    });
+    if (!neighbor) return;
+    await tx.question.update({
+      where: { id: question.id },
+      data: { order: neighbor.order },
+    });
+    await tx.question.update({
+      where: { id: neighbor.id },
+      data: { order: question.order },
+    });
   });
-  if (!question) return;
-  const neighbor = await prisma.question.findFirst({
-    where: {
-      sectionId: question.sectionId,
-      order:
-        direction === "up" ? { lt: question.order } : { gt: question.order },
-    },
-    orderBy: { order: direction === "up" ? "desc" : "asc" },
-    select: { id: true, order: true },
-  });
-  await swapOrder("question", question.id, question.order, neighbor);
 }
 
 export function getControlWithMappings(controlId: string) {

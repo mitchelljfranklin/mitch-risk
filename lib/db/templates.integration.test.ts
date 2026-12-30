@@ -13,6 +13,7 @@ import {
   moveQuestion,
   moveSection,
   publishTemplate,
+  updateTemplate,
   type TemplateImportJson,
 } from "@/lib/db/templates";
 import { prisma } from "@/lib/prisma";
@@ -36,7 +37,9 @@ function buildQuestion(
 }
 
 async function cleanup() {
-  await prisma.template.deleteMany({ where: { name: TEST_TEMPLATE_NAME } });
+  await prisma.template.deleteMany({
+    where: { name: { startsWith: TEST_TEMPLATE_NAME } },
+  });
 }
 
 beforeAll(cleanup);
@@ -337,6 +340,75 @@ describe("template version chain", () => {
     await prisma.template.deleteMany({
       where: { name: TEST_TEMPLATE_NAME + " Chain" },
     });
+  });
+
+  it("allocates unique version numbers for concurrent new-version requests", async () => {
+    const name = `${TEST_TEMPLATE_NAME} Concurrent Versions`;
+    const template = await createTemplate({ name, description: "" });
+    const section = await addSection(template.id, "Section");
+    await addQuestion(
+      section.id,
+      buildQuestion({ text: "Q1?", type: "YES_NO" }),
+    );
+    await publishTemplate(template.id);
+    try {
+      const versionIds = await Promise.all([
+        createNewVersion(template.id),
+        createNewVersion(template.id),
+        createNewVersion(template.id),
+      ]);
+      const versions = await prisma.template.findMany({
+        where: { id: { in: versionIds } },
+        select: { version: true },
+      });
+      expect(
+        versions.map((entry) => entry.version).sort((a, b) => a - b),
+      ).toEqual([2, 3, 4]);
+    } finally {
+      await prisma.template.deleteMany({ where: { name } });
+    }
+  });
+
+  it("rejects edits once a template has been published", async () => {
+    const name = `${TEST_TEMPLATE_NAME} Published Edit`;
+    const template = await createTemplate({ name, description: "" });
+    await addSection(template.id, "Section");
+    await publishTemplate(template.id);
+    try {
+      await expect(addSection(template.id, "Blocked")).rejects.toThrow(
+        "Only draft templates can be edited.",
+      );
+      await expect(
+        updateTemplate(template.id, { name: "Changed", description: "" }),
+      ).rejects.toThrow("Only draft templates can be edited.");
+    } finally {
+      await prisma.template.deleteMany({ where: { name } });
+    }
+  });
+
+  it("serializes an in-flight edit against publication", async () => {
+    const name = `${TEST_TEMPLATE_NAME} Publish Race`;
+    const template = await createTemplate({ name, description: "" });
+    await addSection(template.id, "Section");
+    try {
+      const results = await Promise.allSettled([
+        publishTemplate(template.id),
+        addSection(template.id, "Concurrent Section"),
+      ]);
+      expect(results[0].status).toBe("fulfilled");
+      const status = await prisma.template.findUniqueOrThrow({
+        where: { id: template.id },
+        select: { status: true },
+      });
+      expect(status.status).toBe("PUBLISHED");
+      if (results[1].status === "rejected") {
+        expect(String(results[1].reason)).toContain(
+          "Only draft templates can be edited.",
+        );
+      }
+    } finally {
+      await prisma.template.deleteMany({ where: { name } });
+    }
   });
 });
 
