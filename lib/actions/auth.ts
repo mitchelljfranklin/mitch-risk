@@ -55,7 +55,7 @@ export async function sendResetEmailAction(
   const clientIp = getClientIp(requestHeaders);
   if (!rateLimit("resetPasswordIp", clientIp, 10)) {
     return {
-      ok: true,
+      ok: false,
       message: translations("rateLimited"),
     };
   }
@@ -71,7 +71,7 @@ export async function sendResetEmailAction(
     !rateLimit("resetPasswordTarget", normalizedEmail, passwordResetPerMin)
   ) {
     return {
-      ok: true,
+      ok: false,
       message: translations("rateLimited"),
     };
   }

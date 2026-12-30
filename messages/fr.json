@@ -3424,7 +3424,7 @@
       "submitting": "Envoi...",
       "back": "Retour pour vous connecter",
       "invalidEmail": "Entrez une adresse e-mail valide.",
-      "rateLimited": "Si un compte avec cette adresse e-mail existe, un lien de réinitialisation a déjà été envoyé récemment.",
+      "rateLimited": "Trop de demandes de réinitialisation. Veuillez patienter une minute et réessayer.",
       "sent": "Si un compte avec cette adresse e-mail existe, un lien de réinitialisation a été envoyé."
     },
     "reset": {

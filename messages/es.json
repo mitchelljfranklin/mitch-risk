@@ -3424,7 +3424,7 @@
       "submitting": "Enviando...",
       "back": "Volver a iniciar sesión",
       "invalidEmail": "Introduce una dirección de correo electrónico válida.",
-      "rateLimited": "Si existe una cuenta con ese correo, ya se ha enviado un enlace recientemente.",
+      "rateLimited": "Demasiadas solicitudes de restablecimiento. Espera un minuto e inténtalo de nuevo.",
       "sent": "Si existe una cuenta con ese correo, se ha enviado un enlace para restablecerla."
     },
     "reset": {

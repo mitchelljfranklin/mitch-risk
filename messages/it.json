@@ -3424,7 +3424,7 @@
       "submitting": "Invio...",
       "back": "Torna per accedere",
       "invalidEmail": "Inserisci un indirizzo email valido.",
-      "rateLimited": "Se esiste un account con quell'e-mail, un collegamento di reimpostazione è già stato inviato di recente.",
+      "rateLimited": "Troppe richieste di reimpostazione. Attendi un minuto e riprova.",
       "sent": "Se esiste un account con quell'e-mail, è stato inviato un collegamento di reimpostazione."
     },
     "reset": {

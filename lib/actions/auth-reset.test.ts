@@ -170,7 +170,28 @@ describe("sendResetEmailAction timing and work", () => {
       undefined,
       forgotForm("target@example.test"),
     );
-    expect(second).toEqual({ ok: true, message: "rateLimited" });
+    expect(second).toEqual({ ok: false, message: "rateLimited" });
     expect(mocks.afterCallbacks).toHaveLength(1);
+  });
+
+  it("returns the per-IP guard as an error response", async () => {
+    mocks.findUserByEmail.mockResolvedValue({
+      id: "user-1",
+      email: "target@example.test",
+      passwordHash: "hashed-password",
+    });
+    mocks.getClientIp.mockReturnValue("203.0.113.50");
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const result = await sendResetEmailAction(
+        undefined,
+        forgotForm(`user-${attempt}@example.test`),
+      );
+      expect(result).toEqual({ ok: true, message: "sent" });
+    }
+    const limited = await sendResetEmailAction(
+      undefined,
+      forgotForm("another@example.test"),
+    );
+    expect(limited).toEqual({ ok: false, message: "rateLimited" });
   });
 });

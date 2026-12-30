@@ -3424,7 +3424,7 @@
       "submitting": "Sending...",
       "back": "Back to sign in",
       "invalidEmail": "Enter a valid email address.",
-      "rateLimited": "If an account with that email exists, a reset link has already been sent recently.",
+      "rateLimited": "Too many reset requests. Please wait a minute and try again.",
       "sent": "If an account with that email exists, a reset link has been sent."
     },
     "reset": {

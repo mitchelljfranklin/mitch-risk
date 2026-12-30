@@ -3424,7 +3424,7 @@
       "submitting": "Verzenden...",
       "back": "Terug naar inloggen",
       "invalidEmail": "Voer een geldig e-mailadres in.",
-      "rateLimited": "Als er een account met dat e-mailadres bestaat, is er onlangs al een resetlink verzonden.",
+      "rateLimited": "Te veel aanvragen voor opnieuw instellen. Wacht een minuut en probeer het opnieuw.",
       "sent": "Als er een account met dat e-mailadres bestaat, is er een resetlink verzonden."
     },
     "reset": {

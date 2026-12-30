@@ -3424,7 +3424,7 @@
       "submitting": "Senden...",
       "back": "Zurück zur Anmeldung",
       "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
-      "rateLimited": "Wenn ein Konto mit dieser E-Mail-Adresse vorhanden ist, wurde kürzlich bereits ein Link zum Zurücksetzen gesendet.",
+      "rateLimited": "Zu viele Zurücksetzungsanfragen. Bitte warten Sie eine Minute und versuchen Sie es erneut.",
       "sent": "Wenn ein Konto mit dieser E-Mail-Adresse vorhanden ist, wurde ein Link zum Zurücksetzen gesendet."
     },
     "reset": {

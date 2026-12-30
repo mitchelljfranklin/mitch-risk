@@ -3424,7 +3424,7 @@
       "submitting": "Enviando...",
       "back": "Voltar para fazer login",
       "invalidEmail": "Insira um endereço de e-mail válido.",
-      "rateLimited": "Se existir uma conta com esse e-mail, um link de redefinição já foi enviado recentemente.",
+      "rateLimited": "Muitas solicitações de redefinição. Aguarde um minuto e tente novamente.",
       "sent": "Se existir uma conta com esse e-mail, um link de redefinição foi enviado."
     },
     "reset": {
