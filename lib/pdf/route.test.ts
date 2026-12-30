@@ -34,6 +34,11 @@ function auth(permissions: string[], overrides: Record<string, unknown> = {}) {
   };
 }
 
+function expectPrivateNoStore(response: Response) {
+  expect(response.headers.get("cache-control")).toBe("private, no-store");
+  expect(response.headers.get("vary")).toBe("Authorization, Cookie");
+}
+
 describe("servePdfReport", () => {
   beforeEach(() => {
     mocks.authenticateRequestSafe.mockReset();
@@ -56,6 +61,7 @@ describe("servePdfReport", () => {
       generate,
     });
     expect(response.status).toBe(401);
+    expectPrivateNoStore(response);
     expect(generate).not.toHaveBeenCalled();
   });
 
@@ -71,6 +77,7 @@ describe("servePdfReport", () => {
       generate,
     });
     expect(response.status).toBe(403);
+    expectPrivateNoStore(response);
     expect(mocks.rateLimitWithRetryAfter).not.toHaveBeenCalled();
     expect(generate).not.toHaveBeenCalled();
   });
@@ -91,6 +98,7 @@ describe("servePdfReport", () => {
     });
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("17");
+    expectPrivateNoStore(response);
     expect(mocks.rateLimitWithRetryAfter).toHaveBeenCalledWith(
       "pdf-report",
       "key-1",
@@ -112,6 +120,7 @@ describe("servePdfReport", () => {
       generate,
     });
     expect(response.status).toBe(400);
+    expectPrivateNoStore(response);
     expect(generate).not.toHaveBeenCalled();
   });
 
@@ -126,6 +135,7 @@ describe("servePdfReport", () => {
       generate: async () => null,
     });
     expect(notFound.status).toBe(404);
+    expectPrivateNoStore(notFound);
 
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const failed = await servePdfReport(request, {
@@ -138,6 +148,7 @@ describe("servePdfReport", () => {
     });
     expect(failed.status).toBe(500);
     expect(failed.headers.get("content-type")).toContain("application/json");
+    expectPrivateNoStore(failed);
     errorSpy.mockRestore();
   });
 
@@ -157,6 +168,7 @@ describe("servePdfReport", () => {
       expect(authFailed.headers.get("content-type")).toContain(
         "application/json",
       );
+      expectPrivateNoStore(authFailed);
       await expect(authFailed.json()).resolves.toEqual({
         error: "Failed to generate report",
       });
@@ -174,6 +186,7 @@ describe("servePdfReport", () => {
         generate: vi.fn(),
       });
       expect(validateFailed.status).toBe(500);
+      expectPrivateNoStore(validateFailed);
       await expect(validateFailed.json()).resolves.toEqual({
         error: "Failed to generate report",
       });
@@ -207,7 +220,7 @@ describe("servePdfReport", () => {
     expect(sanitized.headers.get("content-disposition")).toBe(
       'attachment; filename="report-_bad_.pdf"',
     );
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expectPrivateNoStore(response);
     expect(Buffer.from(await response.arrayBuffer()).toString()).toContain(
       "%PDF-1.7",
     );
