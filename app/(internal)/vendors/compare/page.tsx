@@ -27,6 +27,7 @@ import {
   alignComparisonQuestions,
   compareResponses,
   compareRowToneClassName,
+  isComparisonRowChanged,
 } from "@/lib/compare";
 import { getScoringSettings } from "@/lib/settings";
 
@@ -274,7 +275,6 @@ export default async function CompareVendorsPage({
               const bAnswer = br?.isNotApplicable
                 ? translations("notApplicable")
                 : formatResponseValue(br?.value);
-              const answersDiffer = aq && bq && aAnswer !== bAnswer;
 
               const diff =
                 aq && bq
@@ -295,7 +295,9 @@ export default async function CompareVendorsPage({
               return (
                 <TableRow
                   key={key}
-                  className={compareRowToneClassName(Boolean(answersDiffer))}
+                  className={compareRowToneClassName(
+                    isComparisonRowChanged(diff),
+                  )}
                 >
                   <TableCell className="whitespace-normal">
                     <span dir="auto" className="text-muted-foreground text-xs">

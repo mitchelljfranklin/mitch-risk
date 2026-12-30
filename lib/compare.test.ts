@@ -4,9 +4,11 @@ import {
   alignComparisonQuestions,
   compareResponses,
   compareRowToneClassName,
+  isComparisonRowChanged,
   type ComparableQuestion,
   type ResponseDiff,
 } from "@/lib/compare";
+import { formatResponseValue } from "@/lib/utils";
 
 // The transition matrix below locks the asymmetry that makes the vendor
 // comparison view correct: null -> true is an improvement (an unscored
@@ -220,6 +222,26 @@ describe("compareRowToneClassName", () => {
 
   it("gives unchanged rows zebra striping", () => {
     expect(compareRowToneClassName(false)).toBe("even:bg-muted/30");
+  });
+
+  it("decides highlighting from the canonical comparison diff", () => {
+    const left = { value: 1, isCompliant: true };
+    const right = { value: "1", isCompliant: true };
+    expect(formatResponseValue(left.value)).toBe(
+      formatResponseValue(right.value),
+    );
+    const diff = compareResponses(left, right);
+    expect(diff.answerChanged).toBe(true);
+    expect(isComparisonRowChanged(diff)).toBe(true);
+    expect(
+      isComparisonRowChanged({
+        answerChanged: false,
+        complianceChanged: true,
+        complianceImproved: false,
+        complianceDegraded: false,
+      }),
+    ).toBe(false);
+    expect(isComparisonRowChanged(null)).toBe(false);
   });
 });
 

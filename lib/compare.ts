@@ -9,6 +9,10 @@ export function compareRowToneClassName(isChanged: boolean): string {
   return isChanged ? "bg-accent/20" : "even:bg-muted/30";
 }
 
+export function isComparisonRowChanged(diff: ResponseDiff | null): boolean {
+  return diff?.answerChanged ?? false;
+}
+
 export type ComparableQuestion = {
   id: string;
   sourceQuestionId?: string | null;
