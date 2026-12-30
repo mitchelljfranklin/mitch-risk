@@ -965,7 +965,8 @@
       "portalLinkFailed": "Assessment created but portal link could not be generated.",
       "startFailed": "Could not start the self-assessment. Please try again.",
       "missingReviews": "{count, plural, one {# response still needs to be reviewed.} other {# responses still need to be reviewed.}}",
-      "vendorRequired": "Select a vendor."
+      "vendorRequired": "Select a vendor.",
+      "passwordTooLong": "Portal password must be 72 bytes or fewer."
     }
   },
   "Templates": {

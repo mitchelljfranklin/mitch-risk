@@ -965,7 +965,8 @@
       "portalLinkFailed": "Évaluation créée mais le lien vers le portail n'a pas pu être généré.",
       "startFailed": "Impossible de démarrer l'auto-évaluation. Veuillez réessayer.",
       "missingReviews": "{count,plural,one{# la réponse doit encore être revue.} other{# les réponses doivent encore être examinées.}}",
-      "vendorRequired": "Sélectionnez un fournisseur."
+      "vendorRequired": "Sélectionnez un fournisseur.",
+      "passwordTooLong": "Le mot de passe du portail ne doit pas dépasser 72 octets."
     }
   },
   "Templates": {

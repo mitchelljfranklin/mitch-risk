@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/stepper";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { sendBulkAssessmentsAction } from "@/lib/actions/assessments";
+import { isPasswordWithinMaxBytes } from "@/lib/password-limits";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 
 type VendorOption = {
@@ -63,6 +64,7 @@ export function BulkSendForm({
   defaultDueDate,
 }: BulkSendFormProps) {
   const translations = useTranslations("BulkSend");
+  const errorTranslations = useTranslations("Assessments.errors");
   const commonTranslations = useTranslations("Common");
   const tierTranslations = useTranslations("Common.tiers");
   const [state, formAction, isPending] = useActionState(
@@ -74,6 +76,8 @@ export function BulkSendForm({
   const [dueDate, setDueDate] = useState(defaultDueDate ?? "");
   const [reviewerId, setReviewerId] = useState("");
   const [portalPassword, setPortalPassword] = useState("");
+  const passwordTooLong =
+    portalPassword.length > 0 && !isPasswordWithinMaxBytes(portalPassword);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   useActionFeedback(
@@ -227,6 +231,9 @@ export function BulkSendForm({
         <FormField
           label={translations("portalPassword")}
           htmlFor="portalPassword"
+          error={
+            passwordTooLong ? errorTranslations("passwordTooLong") : undefined
+          }
         >
           <Input
             id="portalPassword"
@@ -238,7 +245,11 @@ export function BulkSendForm({
         </FormField>
 
         <StepperNext asChild>
-          <Button size="sm" className="w-fit" disabled={!templateId}>
+          <Button
+            size="sm"
+            className="w-fit"
+            disabled={!templateId || passwordTooLong}
+          >
             {translations("next")}
           </Button>
         </StepperNext>
@@ -359,7 +370,12 @@ export function BulkSendForm({
           </StepperPrevious>
           <Button
             size="sm"
-            disabled={isPending || selectedIds.size === 0 || !templateId}
+            disabled={
+              isPending ||
+              selectedIds.size === 0 ||
+              !templateId ||
+              passwordTooLong
+            }
             onClick={handleSend}
           >
             {isPending

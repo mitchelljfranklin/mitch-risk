@@ -965,7 +965,8 @@
       "portalLinkFailed": "Valutazione creata ma non è stato possibile generare il collegamento al portale.",
       "startFailed": "Impossibile avviare l'autovalutazione. Riprova.",
       "missingReviews": "{count,plural,one{# la risposta deve ancora essere rivista.} other{# le risposte devono ancora essere riviste.}}",
-      "vendorRequired": "Seleziona un fornitore."
+      "vendorRequired": "Seleziona un fornitore.",
+      "passwordTooLong": "La password del portale non può superare i 72 byte."
     }
   },
   "Templates": {

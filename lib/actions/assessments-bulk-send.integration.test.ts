@@ -228,6 +228,28 @@ describe("sendBulkAssessmentsAction", () => {
     ).toBe(0);
   });
 
+  it("rejects a portal password over 72 bytes before creating assessments", async () => {
+    const result = await sendBulkAssessmentsAction(
+      undefined,
+      formDataWith({
+        templateId,
+        dueDate: "",
+        reviewerId: "",
+        portalPassword: "é".repeat(40),
+        vendorIds: [vendorAId, vendorBId],
+      }),
+    );
+    expect(result).toEqual({ ok: false, message: "passwordTooLong" });
+    expect(
+      await prisma.assessment.count({ where: { vendorId: vendorAId } }),
+    ).toBe(0);
+    expect(
+      await prisma.assessment.count({ where: { vendorId: vendorBId } }),
+    ).toBe(0);
+    expect(bulkMocks.sendEmail).not.toHaveBeenCalled();
+    expect(bulkMocks.logAudit).not.toHaveBeenCalled();
+  });
+
   it("rejects an unknown reviewer before creating anything", async () => {
     const result = await sendBulkAssessmentsAction(
       undefined,

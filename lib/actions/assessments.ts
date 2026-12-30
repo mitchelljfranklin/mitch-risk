@@ -39,6 +39,7 @@ import {
   selfAssessmentSchema,
   updateAssessmentSchema,
 } from "@/lib/schemas/assessment";
+import { isPasswordWithinMaxBytes } from "@/lib/schemas/auth";
 import { getTemplateStatus } from "@/lib/db/templates";
 import { findOrCreateInternalVendor, getVendorName } from "@/lib/db/vendors";
 import { getAssignableUser } from "@/lib/db/users";
@@ -132,12 +133,19 @@ export async function exportAssessmentsCsvAction(
   return buildAssessmentCsv(rows);
 }
 
-export async function sendAssessmentAction(formData: FormData) {
+export type SendActionState = { ok: boolean; message?: string };
+
+export async function sendAssessmentAction(
+  formData: FormData,
+): Promise<SendActionState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const portalPassword = getField(formData, "portalPassword") || undefined;
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: translations("passwordTooLong") };
+  }
   await sendAssessment(assessmentId, portalPassword);
-  revalidatePath(`/assessments/${assessmentId}`);
 
   const user = await getCurrentUser();
   if (user) {
@@ -169,14 +177,20 @@ export async function sendAssessmentAction(formData: FormData) {
       await setAssessmentRecipients(assessmentId, [sent.vendorContactEmail]);
     }
   }
+  return { ok: true };
 }
 
-export async function generateLinkAction(formData: FormData) {
+export async function generateLinkAction(
+  formData: FormData,
+): Promise<SendActionState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_EDIT);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const portalPassword = getField(formData, "portalPassword") || undefined;
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: translations("passwordTooLong") };
+  }
   await sendAssessment(assessmentId, portalPassword);
-  revalidatePath(`/assessments/${assessmentId}`);
 
   const user = await getCurrentUser();
   if (user) {
@@ -187,16 +201,22 @@ export async function generateLinkAction(formData: FormData) {
       assessmentId,
     );
   }
+  return { ok: true };
 }
 
 const MAX_CUSTOM_EMAIL_RECIPIENTS = 20;
 
-export async function sendToCustomEmailAction(formData: FormData) {
+export async function sendToCustomEmailAction(
+  formData: FormData,
+): Promise<SendActionState> {
   await requirePermission(PERMISSIONS.ASSESSMENTS_CREATE);
+  const translations = await getTranslations("Assessments.errors");
   const assessmentId = getField(formData, "assessmentId");
   const customEmail = getField(formData, "customEmail").trim();
 
-  if (!customEmail) return;
+  if (!customEmail) {
+    return { ok: false, message: translations("invalidInput") };
+  }
 
   const emails = parseEmailList(customEmail);
   if (
@@ -204,12 +224,14 @@ export async function sendToCustomEmailAction(formData: FormData) {
     emails.length > MAX_CUSTOM_EMAIL_RECIPIENTS ||
     invalidEmailList(emails).length > 0
   ) {
-    return;
+    return { ok: false, message: translations("invalidInput") };
   }
 
   const portalPassword = getField(formData, "portalPassword") || undefined;
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: translations("passwordTooLong") };
+  }
   await sendAssessment(assessmentId, portalPassword);
-  revalidatePath(`/assessments/${assessmentId}`);
 
   const user = await getCurrentUser();
   if (user) {
@@ -247,6 +269,7 @@ export async function sendToCustomEmailAction(formData: FormData) {
       await setAssessmentRecipients(assessmentId, delivered);
     }
   }
+  return { ok: true };
 }
 
 export type UpdateAssessmentState =
@@ -505,6 +528,9 @@ export async function sendBulkAssessmentsAction(
     .filter(Boolean);
   const vendorIds = [...new Set(rawVendorIds)];
 
+  if (portalPassword && !isPasswordWithinMaxBytes(portalPassword)) {
+    return { ok: false, message: errorTranslations("passwordTooLong") };
+  }
   if (!templateId) {
     return { ok: false, message: translations("errors.noTemplate") };
   }

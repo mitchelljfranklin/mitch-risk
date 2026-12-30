@@ -1,10 +1,11 @@
 import { z } from "zod";
 
-export const PASSWORD_MAX_BYTES = 72;
+import {
+  isPasswordWithinMaxBytes,
+  PASSWORD_MAX_BYTES,
+} from "@/lib/password-limits";
 
-export function isPasswordWithinMaxBytes(password: string): boolean {
-  return new TextEncoder().encode(password).length <= PASSWORD_MAX_BYTES;
-}
+export { isPasswordWithinMaxBytes, PASSWORD_MAX_BYTES };
 
 const passwordLengthLimit = {
   message: "passwordTooLong",

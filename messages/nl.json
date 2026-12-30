@@ -965,7 +965,8 @@
       "portalLinkFailed": "Beoordeling gemaakt, maar portallink kan niet worden gegenereerd.",
       "startFailed": "De zelfbeoordeling kon niet worden gestart. Probeer het opnieuw.",
       "missingReviews": "{count,plural,one{# reactie moet nog worden beoordeeld.} other{# De reacties moeten nog worden beoordeeld.}}",
-      "vendorRequired": "Selecteer een leverancier."
+      "vendorRequired": "Selecteer een leverancier.",
+      "passwordTooLong": "Het portaalwachtwoord mag maximaal 72 bytes zijn."
     }
   },
   "Templates": {

@@ -1,16 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { useActionFeedback } from "@/hooks/use-action-feedback";
 import {
   generateLinkAction,
   sendAssessmentAction,
   sendToCustomEmailAction,
 } from "@/lib/actions/assessments";
+import { isPasswordWithinMaxBytes } from "@/lib/password-limits";
+
+type SendFormState = { ok: boolean; message?: string } | undefined;
+
+async function submitSendAssessment(
+  _previousState: SendFormState,
+  formData: FormData,
+): Promise<SendFormState> {
+  return sendAssessmentAction(formData);
+}
+
+async function submitGenerateLink(
+  _previousState: SendFormState,
+  formData: FormData,
+): Promise<SendFormState> {
+  return generateLinkAction(formData);
+}
+
+async function submitCustomEmail(
+  _previousState: SendFormState,
+  formData: FormData,
+): Promise<SendFormState> {
+  return sendToCustomEmailAction(formData);
+}
 
 type SendFormsProps = {
   assessmentId: string;
@@ -19,7 +44,25 @@ type SendFormsProps = {
 
 export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
   const translations = useTranslations("Assessments.detail.sender");
+  const errorTranslations = useTranslations("Assessments.errors");
   const [password, setPassword] = useState("");
+  const [sendState, sendFormAction] = useActionState(
+    submitSendAssessment,
+    undefined,
+  );
+  const [linkState, linkFormAction] = useActionState(
+    submitGenerateLink,
+    undefined,
+  );
+  const [customState, customFormAction] = useActionState(
+    submitCustomEmail,
+    undefined,
+  );
+  useActionFeedback(sendState);
+  useActionFeedback(linkState);
+  useActionFeedback(customState);
+  const passwordTooLong =
+    password.length > 0 && !isPasswordWithinMaxBytes(password);
 
   return (
     <>
@@ -27,6 +70,9 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
         label={translations("password")}
         htmlFor="portalPassword"
         helpText={translations("passwordHint")}
+        error={
+          passwordTooLong ? errorTranslations("passwordTooLong") : undefined
+        }
       >
         <Input
           id="portalPassword"
@@ -38,28 +84,30 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
       </FormField>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <form action={sendAssessmentAction} className="flex items-center gap-2">
+        <form action={sendFormAction} className="flex items-center gap-2">
           <input type="hidden" name="assessmentId" value={assessmentId} />
           <input type="hidden" name="portalPassword" value={password} />
-          <SubmitButton type="submit" size="sm">
+          <SubmitButton type="submit" size="sm" disabled={passwordTooLong}>
             {translations("sendToVendor")}
           </SubmitButton>
         </form>
 
         {canEdit ? (
-          <form action={generateLinkAction} className="flex items-center gap-2">
+          <form action={linkFormAction} className="flex items-center gap-2">
             <input type="hidden" name="assessmentId" value={assessmentId} />
             <input type="hidden" name="portalPassword" value={password} />
-            <SubmitButton type="submit" variant="outline" size="sm">
+            <SubmitButton
+              type="submit"
+              variant="outline"
+              size="sm"
+              disabled={passwordTooLong}
+            >
               {translations("generateOnly")}
             </SubmitButton>
           </form>
         ) : null}
 
-        <form
-          action={sendToCustomEmailAction}
-          className="flex items-center gap-2"
-        >
+        <form action={customFormAction} className="flex items-center gap-2">
           <input type="hidden" name="assessmentId" value={assessmentId} />
           <input type="hidden" name="portalPassword" value={password} />
           <Input
@@ -69,7 +117,12 @@ export function SendForms({ assessmentId, canEdit }: SendFormsProps) {
             placeholder={translations("customEmailPlaceholder")}
             className="h-9 w-48"
           />
-          <SubmitButton type="submit" variant="outline" size="sm">
+          <SubmitButton
+            type="submit"
+            variant="outline"
+            size="sm"
+            disabled={passwordTooLong}
+          >
             {translations("sendTo")}
           </SubmitButton>
         </form>

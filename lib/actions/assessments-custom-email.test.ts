@@ -42,6 +42,7 @@ vi.mock("@/lib/db/assessments", () => ({
 }));
 
 import {
+  generateLinkAction,
   sendAssessmentAction,
   sendToCustomEmailAction,
 } from "@/lib/actions/assessments";
@@ -79,21 +80,57 @@ describe("sendToCustomEmailAction", () => {
   });
 
   it("rejects invalid recipients and excessive recipient lists before sending", async () => {
-    await sendToCustomEmailAction(
-      formDataWith({
-        assessmentId: "assessment-1",
-        customEmail: "not-an-email",
-      }),
-    );
+    await expect(
+      sendToCustomEmailAction(
+        formDataWith({
+          assessmentId: "assessment-1",
+          customEmail: "not-an-email",
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "invalidInput" });
     const tooMany = Array.from(
       { length: 21 },
       (_, index) => `person-${index}@example.test`,
     ).join(",");
-    await sendToCustomEmailAction(
-      formDataWith({ assessmentId: "assessment-1", customEmail: tooMany }),
-    );
+    await expect(
+      sendToCustomEmailAction(
+        formDataWith({ assessmentId: "assessment-1", customEmail: tooMany }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "invalidInput" });
     expect(mocks.sendAssessment).not.toHaveBeenCalled();
     expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("rejects portal passwords over 72 bytes before sending or storing recipients", async () => {
+    const longPassword = "é".repeat(40);
+    await expect(
+      sendAssessmentAction(
+        formDataWith({
+          assessmentId: "assessment-1",
+          portalPassword: longPassword,
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "passwordTooLong" });
+    await expect(
+      generateLinkAction(
+        formDataWith({
+          assessmentId: "assessment-1",
+          portalPassword: longPassword,
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "passwordTooLong" });
+    await expect(
+      sendToCustomEmailAction(
+        formDataWith({
+          assessmentId: "assessment-1",
+          customEmail: "person@example.test",
+          portalPassword: longPassword,
+        }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "passwordTooLong" });
+    expect(mocks.sendAssessment).not.toHaveBeenCalled();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    expect(mocks.setAssessmentRecipients).not.toHaveBeenCalled();
   });
 
   it("records only recipients whose email succeeded", async () => {
