@@ -20,6 +20,14 @@ async function lockUserRow(
   await tx.$queryRaw`SELECT id FROM "users" WHERE id = ${userId} FOR UPDATE`;
 }
 
+export async function lockUserEmail(
+  tx: Prisma.TransactionClient,
+  email: string,
+): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(1919246440, hashtext(${normalizedEmail}))::text`;
+}
+
 export function countUsers(): Promise<number> {
   return prisma.user.count();
 }
@@ -554,14 +562,18 @@ export async function createUser(input: {
   roleId: string;
 }): Promise<User> {
   const passwordHash = await bcrypt.hash(input.password, PASSWORD_SALT_ROUNDS);
+  const email = input.email.trim().toLowerCase();
 
-  return prisma.user.create({
-    data: {
-      name: input.name,
-      email: input.email.toLowerCase(),
-      passwordHash,
-      roleId: input.roleId,
-    },
+  return prisma.$transaction(async (tx) => {
+    await lockUserEmail(tx, email);
+    return tx.user.create({
+      data: {
+        name: input.name,
+        email,
+        passwordHash,
+        roleId: input.roleId,
+      },
+    });
   });
 }
 

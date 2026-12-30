@@ -227,6 +227,83 @@ describe("auth callbacks and gates", () => {
     ).toBe(1);
   });
 
+  it("handles concurrent first sign-ins for the same OIDC identity atomically", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `oidc-concurrent-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    vi.mocked(getSsoSettings).mockResolvedValue({
+      ...defaultSsoSettings,
+      allowedDomain: "example.test",
+      autoProvisionRoleId: roleId,
+    });
+    const config = await getConfig();
+    const providerId = `concurrent-oidc-${suffix}`;
+    const runJwt = () =>
+      config.callbacks.jwt({
+        token: {},
+        account: { provider: "oidc", providerAccountId: providerId },
+        user: { email, name: "Concurrent OIDC" },
+      });
+    const results = await Promise.all([runJwt(), runJwt()]);
+    for (const result of results) {
+      expect(result).not.toBeNull();
+    }
+    expect((results[0] as { id?: string }).id).toBe(
+      (results[1] as { id?: string }).id,
+    );
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+    expect(
+      await prisma.ssoIdentity.count({
+        where: { provider: "oidc", providerId },
+      }),
+    ).toBe(1);
+  });
+
+  it("serializes OIDC provisioning against concurrent local user creation", async () => {
+    const suffix = Date.now();
+    const roleId = await createTestRole(["vendors:view"]);
+    const email = `oidc-local-race-${suffix}@example.test`;
+    createdUserEmails.push(email);
+    vi.mocked(getSsoSettings).mockResolvedValue({
+      ...defaultSsoSettings,
+      allowedDomain: "example.test",
+      autoProvisionRoleId: roleId,
+    });
+    const config = await getConfig();
+    const providerId = `local-race-${suffix}`;
+    const [localResult, jwtResult] = await Promise.all([
+      createUser({
+        name: "Concurrent Local",
+        email,
+        password: "valid-password-12345",
+        roleId,
+      }).then(
+        () => ({ created: true }),
+        () => ({ created: false }),
+      ),
+      config.callbacks.jwt({
+        token: {},
+        account: { provider: "oidc", providerAccountId: providerId },
+        user: { email, name: "Concurrent OIDC" },
+      }),
+    ]);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const identityCount = await prisma.ssoIdentity.count({
+      where: { provider: "oidc", providerId },
+    });
+    if (localResult.created) {
+      expect(jwtResult).toBeNull();
+      expect(user.passwordHash).not.toBe("");
+      expect(identityCount).toBe(0);
+    } else {
+      expect(jwtResult).not.toBeNull();
+      expect(user.passwordHash).toBe("");
+      expect(identityCount).toBe(1);
+    }
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+  });
+
   it("refuses to link an admin-configurable OIDC identity to an existing local account", async () => {
     const suffix = Date.now();
     const roleId = await createTestRole(["settings:manage"]);

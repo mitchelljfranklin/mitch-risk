@@ -12,6 +12,7 @@ import { getClientIp } from "@/lib/client-ip";
 import { AUDIT_ACTIONS, logAudit } from "@/lib/db/audit";
 import { resolveLandingPath } from "@/lib/landing";
 import {
+  lockUserEmail,
   markUserActive,
   rotateUserSessionVersion,
   verifyUserCredentials,
@@ -376,93 +377,86 @@ async function resolveSsoUser(
   email: string,
   name: string,
 ): Promise<{ id: string; roleId: string; sessionVersion: number } | null> {
-  const existing = await prisma.ssoIdentity.findUnique({
-    where: { provider_providerId: { provider, providerId: providerAccountId } },
-    include: { user: true },
-  });
+  const normalizedEmail = email.trim().toLowerCase();
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await lockUserEmail(tx, normalizedEmail);
+      const existing = await tx.ssoIdentity.findUnique({
+        where: {
+          provider_providerId: { provider, providerId: providerAccountId },
+        },
+        include: { user: true },
+      });
 
-  if (existing) {
-    if (existing.user.disabled) {
-      return null;
-    }
-    return {
-      id: existing.user.id,
-      roleId: existing.user.roleId,
-      sessionVersion: existing.user.sessionVersion,
-    };
-  }
+      if (existing) {
+        if (existing.user.disabled) {
+          return null;
+        }
+        return {
+          id: existing.user.id,
+          roleId: existing.user.roleId,
+          sessionVersion: existing.user.sessionVersion,
+        };
+      }
 
-  let localUser = await prisma.user.findUnique({
-    where: { email },
-  });
-  let localUserPreexisted = Boolean(localUser);
+      let localUser = await tx.user.findUnique({
+        where: { email: normalizedEmail },
+      });
+      const localUserPreexisted = Boolean(localUser);
 
-  if (localUser?.disabled) {
-    return null;
-  }
+      if (localUser?.disabled) {
+        return null;
+      }
+      if (localUser && !canLinkSsoIdentityByEmail(provider)) {
+        return null;
+      }
 
-  if (localUser && !canLinkSsoIdentityByEmail(provider)) {
-    return null;
-  }
+      if (!localUser) {
+        const ssoSettings = await getSsoSettings();
+        if (!canProvisionUnknownSsoUser(ssoSettings)) {
+          return null;
+        }
+        if (
+          provider === "microsoft-entra-id" &&
+          getEntraIdTenantIssuerFromEnv() === null
+        ) {
+          return null;
+        }
 
-  if (!localUser) {
-    const ssoSettings = await getSsoSettings();
-    if (!canProvisionUnknownSsoUser(ssoSettings)) {
-      return null;
-    }
-    if (
-      provider === "microsoft-entra-id" &&
-      getEntraIdTenantIssuerFromEnv() === null
-    ) {
-      return null;
-    }
+        const provisionRoleId = await resolveProvisionRoleId();
+        if (!provisionRoleId) {
+          return null;
+        }
+        localUser = await tx.user.create({
+          data: {
+            email: normalizedEmail,
+            name,
+            passwordHash: "",
+            roleId: provisionRoleId,
+          },
+        });
+      }
 
-    const provisionRoleId = await resolveProvisionRoleId();
-    if (!provisionRoleId) {
-      return null;
-    }
-    try {
-      localUser = await prisma.user.create({
+      if (!localUser || localUser.disabled) {
+        return null;
+      }
+      if (localUserPreexisted && !canLinkSsoIdentityByEmail(provider)) {
+        return null;
+      }
+
+      await tx.ssoIdentity.create({
         data: {
-          email,
-          name,
-          passwordHash: "",
-          roleId: provisionRoleId,
+          userId: localUser.id,
+          provider,
+          providerId: providerAccountId,
         },
       });
-    } catch (error: unknown) {
-      if (
-        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-        error.code !== "P2002"
-      ) {
-        throw error;
-      }
-      localUser = await prisma.user.findUnique({ where: { email } });
-      localUserPreexisted = true;
-    }
-  }
 
-  if (!localUser) {
-    return null;
-  }
-  if (localUser.disabled) {
-    return null;
-  }
-  if (localUserPreexisted && !canLinkSsoIdentityByEmail(provider)) {
-    return null;
-  }
-
-  try {
-    await prisma.ssoIdentity.upsert({
-      where: {
-        provider_providerId: { provider, providerId: providerAccountId },
-      },
-      create: {
-        userId: localUser.id,
-        provider,
-        providerId: providerAccountId,
-      },
-      update: {},
+      return {
+        id: localUser.id,
+        roleId: localUser.roleId,
+        sessionVersion: localUser.sessionVersion,
+      };
     });
   } catch (error: unknown) {
     if (
@@ -471,27 +465,63 @@ async function resolveSsoUser(
     ) {
       throw error;
     }
+
     const racedIdentity = await prisma.ssoIdentity.findUnique({
       where: {
         provider_providerId: { provider, providerId: providerAccountId },
       },
       include: { user: true },
     });
-    if (!racedIdentity || racedIdentity.user.disabled) {
-      return null;
+    if (racedIdentity) {
+      if (racedIdentity.user.disabled) return null;
+      return {
+        id: racedIdentity.user.id,
+        roleId: racedIdentity.user.roleId,
+        sessionVersion: racedIdentity.user.sessionVersion,
+      };
     }
+
+    const racedUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+    if (!racedUser || racedUser.disabled) return null;
+    if (!canLinkSsoIdentityByEmail(provider)) return null;
+
+    try {
+      await prisma.ssoIdentity.create({
+        data: {
+          userId: racedUser.id,
+          provider,
+          providerId: providerAccountId,
+        },
+      });
+    } catch (identityError: unknown) {
+      if (
+        !(identityError instanceof Prisma.PrismaClientKnownRequestError) ||
+        identityError.code !== "P2002"
+      ) {
+        throw identityError;
+      }
+      const identityAfterRace = await prisma.ssoIdentity.findUnique({
+        where: {
+          provider_providerId: { provider, providerId: providerAccountId },
+        },
+        include: { user: true },
+      });
+      if (!identityAfterRace || identityAfterRace.user.disabled) return null;
+      return {
+        id: identityAfterRace.user.id,
+        roleId: identityAfterRace.user.roleId,
+        sessionVersion: identityAfterRace.user.sessionVersion,
+      };
+    }
+
     return {
-      id: racedIdentity.user.id,
-      roleId: racedIdentity.user.roleId,
-      sessionVersion: racedIdentity.user.sessionVersion,
+      id: racedUser.id,
+      roleId: racedUser.roleId,
+      sessionVersion: racedUser.sessionVersion,
     };
   }
-
-  return {
-    id: localUser.id,
-    roleId: localUser.roleId,
-    sessionVersion: localUser.sessionVersion,
-  };
 }
 
 export async function getCurrentUser() {
