@@ -51,6 +51,9 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
     user.permissions,
     PERMISSIONS.VENDORS_CREATE,
   );
+  const canImportVendors =
+    canCreateVendor ||
+    hasPermission(user.permissions, PERMISSIONS.VENDORS_EDIT);
   const canSendAssessment = hasPermission(
     user.permissions,
     PERMISSIONS.ASSESSMENTS_CREATE,
@@ -131,7 +134,7 @@ export default async function VendorsPage({ searchParams }: VendorsPageProps) {
               </Button>
             ) : null}
             <VendorExportButton />
-            {canCreateVendor ? (
+            {canImportVendors ? (
               <Button asChild variant="outline">
                 <Link href="/vendors/import">
                   <Upload aria-hidden="true" className="size-4" />

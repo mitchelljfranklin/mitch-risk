@@ -3,7 +3,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
 import { getTranslations } from "next-intl/server";
-import { requirePermission } from "@/lib/auth";
+import { requireAnyPermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ImportVendorsForm } from "./import-form";
 
@@ -15,7 +15,10 @@ export async function generateMetadata() {
 }
 
 export default async function ImportVendorsPage() {
-  await requirePermission(PERMISSIONS.VENDORS_CREATE);
+  await requireAnyPermission([
+    PERMISSIONS.VENDORS_CREATE,
+    PERMISSIONS.VENDORS_EDIT,
+  ]);
   const translations = await getTranslations("VendorImport");
   const shellTranslations = await getTranslations("Shell.workspace");
 

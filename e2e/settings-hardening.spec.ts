@@ -312,6 +312,76 @@ test.describe("settings hardening regression", () => {
     }
   });
 
+  test("edit-only roles can open vendor import and update an existing vendor", async ({
+    browser,
+  }) => {
+    const suffix = uniqueSuffix();
+    const editorRole = await prisma.role.create({
+      data: {
+        name: `E2E Vendor Editor ${suffix}`,
+        description: "edit-only vendor import",
+        permissions: ["vendors:view", "vendors:edit", "profile:view"],
+      },
+    });
+    const editorEmail = `e2e-editor-login-${suffix}@example.test`;
+    await createUser({
+      name: "E2E Vendor Editor Login",
+      email: editorEmail,
+      password: "editor-password-12345",
+      roleId: editorRole.id,
+    });
+    const existingVendor = await prisma.vendor.findFirstOrThrow({
+      where: { name: E2E_VENDOR_NAME },
+      select: { id: true, name: true, contactEmail: true },
+    });
+    const updatedName = `E2E Edited Import ${suffix}`;
+    const csv = [
+      "id,name,contactemail",
+      `${existingVendor.id},${updatedName},edited@example.test`,
+    ].join("\n");
+
+    try {
+      const editorContext = await browser.newContext();
+      const editorPage = await editorContext.newPage();
+      await editorPage.goto("/login");
+      await editorPage.getByLabel("Email").fill(editorEmail);
+      await editorPage.getByLabel("Password").fill("editor-password-12345");
+      await editorPage.getByRole("button", { name: "Sign in" }).click();
+      await editorPage.waitForURL("**/profile");
+
+      await editorPage.goto("/vendors");
+      await expect(
+        editorPage.getByRole("link", { name: "Import" }),
+      ).toBeVisible({ timeout: 15000 });
+      await editorPage.getByRole("link", { name: "Import" }).click();
+      await expect(editorPage).toHaveURL(/\/vendors\/import$/);
+      await editorPage.locator('input[type="file"]').setInputFiles({
+        name: "update.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(csv, "utf8"),
+      });
+      await editorPage.getByRole("button", { name: "Next" }).click();
+      await editorPage.getByRole("button", { name: "Import vendors" }).click();
+      await editorPage.waitForURL("**/vendors", { timeout: 15000 });
+      const updated = await prisma.vendor.findUniqueOrThrow({
+        where: { id: existingVendor.id },
+        select: { name: true },
+      });
+      expect(updated.name).toBe(updatedName);
+      await editorContext.close();
+    } finally {
+      await prisma.vendor.update({
+        where: { id: existingVendor.id },
+        data: {
+          name: existingVendor.name,
+          contactEmail: existingVendor.contactEmail,
+        },
+      });
+      await prisma.user.deleteMany({ where: { email: editorEmail } });
+      await prisma.role.deleteMany({ where: { id: editorRole.id } });
+    }
+  });
+
   test("reset emails are single-use and cannot be retried", async ({
     page,
   }) => {
