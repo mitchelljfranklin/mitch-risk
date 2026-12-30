@@ -113,7 +113,12 @@ export async function applyReviewDecision(params: {
       where: { responseId: params.responseId },
       select: { decision: true, note: true },
     });
+    const reviewChanged =
+      existing !== null &&
+      (existing.decision !== params.decision ||
+        (existing.note ?? null) !== (params.note ?? null));
     if (
+      reviewChanged &&
       existing?.note &&
       isNoteVisibleToVendor(existing.decision) &&
       params.previousReviewComment

@@ -74,6 +74,9 @@ async function cleanup() {
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Race" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Empty" } });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " Reopen" } });
+  await prisma.vendor.deleteMany({
+    where: { name: VENDOR_NAME + " Duplicate" },
+  });
   await prisma.vendor.deleteMany({ where: { name: VENDOR_NAME + " N/A" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME + " N/A" } });
   await prisma.template.deleteMany({ where: { name: TEMPLATE_NAME } });
@@ -328,6 +331,92 @@ describe("collaboration finalize and reopen (integration)", () => {
       where: { responseId: response.id },
     });
     expect(review.decision).toBe("APPROVED");
+  });
+
+  it("does not duplicate vendor-visible comments on repeat review decisions", async () => {
+    const vendor = await createVendor({
+      name: VENDOR_NAME + " Duplicate",
+      contactName: "",
+      contactEmail: "collab-duplicate@example.test",
+      tier: "",
+      website: "",
+      notes: "",
+    });
+    const assessment = await prisma.assessment.create({
+      data: {
+        vendorId: vendor.id,
+        title: "Repeat review comments",
+        status: "SUBMITTED",
+      },
+    });
+    const question = await prisma.assessmentQuestion.create({
+      data: {
+        assessmentId: assessment.id,
+        sectionTitle: "General",
+        text: "Repeat question?",
+        type: "YES_NO",
+        riskWeight: "HIGH",
+        required: true,
+        order: 0,
+      },
+    });
+    const response = await prisma.response.create({
+      data: {
+        assessmentId: assessment.id,
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    });
+    const reviewerId = await getOrCreateReviewer();
+    const applyDecision = (decision: string, note: string) =>
+      applyReviewDecision({
+        assessmentId: assessment.id,
+        responseId: response.id,
+        reviewerId,
+        reviewerName: "Test Reviewer",
+        decision,
+        note,
+        previousReviewComment: ({
+          decision: previousDecision,
+          note: previousNote,
+        }) => `Previous ${previousDecision}: ${previousNote}`,
+      });
+    const vendorCommentBodies = async () => {
+      const comments = await prisma.comment.findMany({
+        where: { assessmentId: assessment.id, visibility: "VENDOR" },
+        orderBy: { createdAt: "asc" },
+      });
+      return comments.map((comment) => comment.body);
+    };
+
+    expect(await applyDecision("CLARIFICATION_REQUESTED", "Need MFA")).toBe(
+      true,
+    );
+    expect(await vendorCommentBodies()).toEqual([]);
+    expect(await applyDecision("CLARIFICATION_REQUESTED", "Need MFA")).toBe(
+      true,
+    );
+    expect(await vendorCommentBodies()).toEqual([]);
+
+    expect(
+      await applyDecision("CLARIFICATION_REQUESTED", "Need MFA and logs"),
+    ).toBe(true);
+    expect(await vendorCommentBodies()).toEqual([
+      "Previous CLARIFICATION_REQUESTED: Need MFA",
+    ]);
+    expect(
+      await applyDecision("CLARIFICATION_REQUESTED", "Need MFA and logs"),
+    ).toBe(true);
+    expect(await vendorCommentBodies()).toEqual([
+      "Previous CLARIFICATION_REQUESTED: Need MFA",
+    ]);
+
+    expect(await applyDecision("APPROVED", "Looks good")).toBe(true);
+    expect(await vendorCommentBodies()).toEqual([
+      "Previous CLARIFICATION_REQUESTED: Need MFA",
+      "Previous CLARIFICATION_REQUESTED: Need MFA and logs",
+    ]);
   });
 
   it("ignores unreviewed hidden conditional responses when finalizing", async () => {
