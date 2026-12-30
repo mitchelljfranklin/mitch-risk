@@ -17,6 +17,7 @@ import { env } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 import { forgotPasswordSchema, resetPasswordSchema } from "@/lib/schemas/auth";
 import { getAssessmentSettings, getOrganizationSettings } from "@/lib/settings";
+import { getField } from "@/lib/utils";
 import { redirect } from "next/navigation";
 
 export async function signOutAction() {
@@ -111,7 +112,7 @@ export async function resetPasswordAction(
   formData: FormData,
 ): Promise<ResetPasswordState> {
   const translations = await getTranslations("Auth.reset");
-  const token = formData.get("token") as string;
+  const token = getField(formData, "token");
   if (!token) {
     return { ok: false, message: translations("invalidLink") };
   }

@@ -36,10 +36,11 @@ export async function importFrameworkAction(
   const translations = await getTranslations("Frameworks.import");
   const errorTranslations = await getTranslations("Frameworks.import.errors");
 
-  const name = (formData.get("name") as string)?.trim();
-  const version = (formData.get("version") as string)?.trim();
-  const description = (formData.get("description") as string)?.trim() || "";
-  const file = formData.get("csvFile") as File | null;
+  const name = getField(formData, "name").trim();
+  const version = getField(formData, "version").trim();
+  const description = getField(formData, "description").trim();
+  const rawFile = formData.get("csvFile");
+  const file = rawFile instanceof File ? rawFile : null;
 
   const meta = frameworkImportSchema.safeParse({ name, version, description });
   if (!meta.success) {
@@ -69,7 +70,7 @@ export async function importFrameworkAction(
     return { ok: false, message: errorTranslations("invalidInput") };
   }
 
-  if (!file || !(file instanceof File)) {
+  if (!file) {
     return { ok: false, message: errorTranslations("noFile") };
   }
 
