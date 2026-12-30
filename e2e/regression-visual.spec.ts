@@ -411,37 +411,60 @@ test.describe("visual regression guards", () => {
   test("vendor table sorting rewrites the URL and reloads ordered rows", async ({
     page,
   }) => {
-    await signInAsAdmin(page);
-    await page.goto("/vendors");
-
-    await page.getByRole("button", { name: "Row view" }).click();
-
-    const table = page.locator("table").first();
-    await expect(table).toBeVisible({ timeout: 15000 });
-
-    await page.getByRole("button", { name: "Vendor" }).click();
-    await expect(page).toHaveURL(/sort=name-desc/, { timeout: 15000 });
-
-    const expectedNames = (
-      await prisma.vendor.findMany({
-        orderBy: [{ name: "desc" }, { id: "asc" }],
-        take: 25,
-        select: { name: true },
-      })
-    ).map((vendor) => vendor.name);
-
-    await expect
-      .poll(
-        async () => {
-          const names = await table
-            .locator("tbody tr td:first-child a span:first-child")
-            .allTextContents();
-          if (names.length < 2) return false;
-          return names.join("\u0000") === expectedNames.join("\u0000");
+    const suffix = Date.now();
+    const createdVendors = await Promise.all([
+      prisma.vendor.create({
+        data: {
+          name: `E2E Sort A ${suffix}`,
+          contactEmail: `e2e-sort-a-${suffix}@example.test`,
         },
-        { timeout: 15000 },
-      )
-      .toBe(true);
+        select: { id: true },
+      }),
+      prisma.vendor.create({
+        data: {
+          name: `E2E Sort B ${suffix}`,
+          contactEmail: `e2e-sort-b-${suffix}@example.test`,
+        },
+        select: { id: true },
+      }),
+    ]);
+    try {
+      await signInAsAdmin(page);
+      await page.goto("/vendors");
+
+      await page.getByRole("button", { name: "Row view" }).click();
+
+      const table = page.locator("table").first();
+      await expect(table).toBeVisible({ timeout: 15000 });
+
+      await page.getByRole("button", { name: "Vendor" }).click();
+      await expect(page).toHaveURL(/sort=name-desc/, { timeout: 15000 });
+
+      const expectedNames = (
+        await prisma.vendor.findMany({
+          orderBy: [{ name: "desc" }, { id: "asc" }],
+          take: 25,
+          select: { name: true },
+        })
+      ).map((vendor) => vendor.name);
+
+      await expect
+        .poll(
+          async () => {
+            const names = await table
+              .locator("tbody tr td:first-child a span:first-child")
+              .allTextContents();
+            if (names.length < 2) return false;
+            return names.join("\u0000") === expectedNames.join("\u0000");
+          },
+          { timeout: 15000 },
+        )
+        .toBe(true);
+    } finally {
+      await prisma.vendor.deleteMany({
+        where: { id: { in: createdVendors.map((vendor) => vendor.id) } },
+      });
+    }
   });
 
   test("dark mode swaps status chrome to token-based colours", async ({
