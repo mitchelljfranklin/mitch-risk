@@ -5,7 +5,9 @@ import {
   getMappedControlCountForFramework,
   listControls,
   listFrameworks,
+  listFrameworksWithSharedControls,
 } from "@/lib/db/frameworks";
+import { listSharedControlsForFramework } from "@/lib/db/customer-responsibility";
 import { prisma } from "@/lib/prisma";
 
 afterAll(async () => {
@@ -43,6 +45,83 @@ describe("frameworks library (integration)", () => {
         /cryptograph/i.test(`${control.title} ${control.guidance}`),
       ),
     ).toBe(true);
+  });
+
+  it("uses only the latest shared-control framework version for each name", async () => {
+    const name = `Shared Controls Version Test ${Date.now()}`;
+    await prisma.framework.create({
+      data: {
+        name,
+        version: "1",
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        controls: {
+          create: [
+            {
+              domain: "Old",
+              code: "OLD-ONLY",
+              title: "Old only control",
+              guidance: "",
+              order: 0,
+              isSharedResponsibility: true,
+            },
+            {
+              domain: "Shared",
+              code: "SHARED",
+              title: "Old shared title",
+              guidance: "",
+              order: 1,
+              isSharedResponsibility: true,
+            },
+          ],
+        },
+      },
+    });
+    const latest = await prisma.framework.create({
+      data: {
+        name,
+        version: "2",
+        createdAt: new Date("2026-02-01T00:00:00Z"),
+        controls: {
+          create: [
+            {
+              domain: "Shared",
+              code: "SHARED",
+              title: "New shared title",
+              guidance: "",
+              order: 0,
+              isSharedResponsibility: true,
+            },
+            {
+              domain: "New",
+              code: "NEW-ONLY",
+              title: "New only control",
+              guidance: "",
+              order: 1,
+              isSharedResponsibility: true,
+            },
+            {
+              domain: "New",
+              code: "NOT-SHARED",
+              title: "Not shared control",
+              guidance: "",
+              order: 2,
+              isSharedResponsibility: false,
+            },
+          ],
+        },
+      },
+    });
+    try {
+      const options = await listFrameworksWithSharedControls();
+      expect(options.filter((option) => option.name === name)).toHaveLength(1);
+      expect(await listSharedControlsForFramework(name)).toEqual([
+        { code: "SHARED", title: "New shared title" },
+        { code: "NEW-ONLY", title: "New only control" },
+      ]);
+    } finally {
+      await prisma.framework.deleteMany({ where: { name } });
+    }
+    expect(latest.version).toBe("2");
   });
 
   it("counts mapped controls and refuses an unsafe delete", async () => {

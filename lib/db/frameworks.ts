@@ -84,15 +84,33 @@ export async function listSharedResponsibilityControlIds(
   return controls.map((control) => control.id);
 }
 
+export function getLatestFrameworkWithSharedControls(frameworkName: string) {
+  return prisma.framework.findFirst({
+    where: {
+      name: frameworkName,
+      controls: { some: { isSharedResponsibility: true } },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { id: true },
+  });
+}
+
 export async function listFrameworksWithSharedControls(): Promise<
   { name: string }[]
 > {
-  return prisma.framework.findMany({
+  const frameworks = await prisma.framework.findMany({
     where: { controls: { some: { isSharedResponsibility: true } } },
     select: { name: true },
-    orderBy: { name: "asc" },
-    distinct: ["name"],
+    orderBy: [{ name: "asc" }, { createdAt: "desc" }, { id: "desc" }],
   });
+  const seenNames = new Set<string>();
+  const names: string[] = [];
+  for (const framework of frameworks) {
+    if (seenNames.has(framework.name)) continue;
+    seenNames.add(framework.name);
+    names.push(framework.name);
+  }
+  return names.map((name) => ({ name }));
 }
 
 export async function listControlOptions(): Promise<

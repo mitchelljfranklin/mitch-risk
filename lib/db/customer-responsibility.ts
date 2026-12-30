@@ -1,5 +1,6 @@
 import { type Prisma } from "../../prisma/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getLatestFrameworkWithSharedControls } from "@/lib/db/frameworks";
 import { CUSTOMER_RESPONSIBILITY_STATUSES } from "@/lib/schemas/certification";
 
 type ResponsibilityTx = Prisma.TransactionClient;
@@ -59,12 +60,14 @@ export async function listActionsByVendor(
   }));
 }
 
-export function listSharedControlsForFramework(
+export async function listSharedControlsForFramework(
   frameworkName: string,
 ): Promise<{ code: string; title: string }[]> {
+  const framework = await getLatestFrameworkWithSharedControls(frameworkName);
+  if (!framework) return [];
   return prisma.control.findMany({
     where: {
-      framework: { name: frameworkName },
+      frameworkId: framework.id,
       isSharedResponsibility: true,
     },
     orderBy: { order: "asc" },
