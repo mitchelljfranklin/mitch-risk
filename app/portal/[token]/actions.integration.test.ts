@@ -195,4 +195,18 @@ describe("validatePortalPassword", () => {
     });
     expect(portalActionState.cookies).toHaveLength(1);
   });
+
+  it("rate-limits invalid token attempts per client", async () => {
+    expect(await validatePortalPassword("invalid-token-1", "whatever")).toEqual(
+      { ok: false, message: "notSet" },
+    );
+    expect(await validatePortalPassword("invalid-token-2", "whatever")).toEqual(
+      { ok: false, message: "notSet" },
+    );
+    expect(await validatePortalPassword(tokenA, PORTAL_PASSWORD)).toEqual({
+      ok: false,
+      message: "tooMany",
+    });
+    expect(portalActionState.cookies).toHaveLength(0);
+  });
 });

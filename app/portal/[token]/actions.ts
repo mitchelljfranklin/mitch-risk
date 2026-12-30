@@ -23,6 +23,13 @@ export async function validatePortalPassword(
   const translations = await getTranslations("Portal.password");
   const portalTranslations = await getTranslations("Portal");
   const { portalPasswordAttemptsPerMin } = await getAssessmentSettings();
+  const requestHeaders = await headers();
+  const clientIp = getClientIp(requestHeaders);
+  if (
+    !rateLimit("portal-password-client", clientIp, portalPasswordAttemptsPerMin)
+  ) {
+    return { ok: false, message: translations("tooMany") };
+  }
 
   const assessment = await getAssessmentByToken(token);
   if (!assessment) {
@@ -35,19 +42,9 @@ export async function validatePortalPassword(
     return { ok: false, message: translations("notSet") };
   }
 
-  const requestHeaders = await headers();
-  const clientIp = getClientIp(requestHeaders);
-  const allowedForAssessment = rateLimit(
-    "portal-password",
-    assessment.id,
-    portalPasswordAttemptsPerMin,
-  );
-  const allowedForClient = rateLimit(
-    "portal-password-client",
-    clientIp,
-    portalPasswordAttemptsPerMin,
-  );
-  if (!allowedForAssessment || !allowedForClient) {
+  if (
+    !rateLimit("portal-password", assessment.id, portalPasswordAttemptsPerMin)
+  ) {
     return { ok: false, message: translations("tooMany") };
   }
   if (!isPasswordWithinMaxBytes(password)) {
