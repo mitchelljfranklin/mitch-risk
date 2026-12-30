@@ -40,6 +40,10 @@ import {
   updateAssessmentSchema,
 } from "@/lib/schemas/assessment";
 import { isPasswordWithinMaxBytes } from "@/lib/schemas/auth";
+import {
+  normalizeOptionalSelectValue,
+  UNASSIGNED_SELECT_VALUE,
+} from "@/lib/select-values";
 import { getTemplateStatus } from "@/lib/db/templates";
 import { findOrCreateInternalVendor, getVendorName } from "@/lib/db/vendors";
 import { getAssignableUser } from "@/lib/db/users";
@@ -64,7 +68,10 @@ export async function createAssessmentAction(
     title: getField(formData, "title"),
     templateId: getField(formData, "templateId"),
     dueDate: getField(formData, "dueDate"),
-    reviewerId: getField(formData, "reviewerId"),
+    reviewerId: normalizeOptionalSelectValue(
+      getField(formData, "reviewerId"),
+      UNASSIGNED_SELECT_VALUE,
+    ),
   });
   if (!parsed.success) {
     return {
@@ -520,7 +527,10 @@ export async function sendBulkAssessmentsAction(
 
   const templateId = getField(formData, "templateId");
   const dueDate = getField(formData, "dueDate");
-  const reviewerId = getField(formData, "reviewerId") || "";
+  const reviewerId = normalizeOptionalSelectValue(
+    getField(formData, "reviewerId"),
+    UNASSIGNED_SELECT_VALUE,
+  );
   const portalPassword = getField(formData, "portalPassword") || undefined;
   const rawVendorIds = formData
     .getAll("vendorIds")

@@ -30,6 +30,7 @@ import {
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { sendBulkAssessmentsAction } from "@/lib/actions/assessments";
 import { isPasswordWithinMaxBytes } from "@/lib/password-limits";
+import { UNASSIGNED_SELECT_VALUE } from "@/lib/select-values";
 import { VendorTierBadge } from "@/components/vendor-tier-badge";
 
 type VendorOption = {
@@ -212,11 +213,19 @@ export function BulkSendForm({
           </FormField>
           <FormField label={translations("reviewer")} htmlFor="reviewerId">
             {(controlProps) => (
-              <Select value={reviewerId} onValueChange={setReviewerId}>
+              <Select
+                value={reviewerId || UNASSIGNED_SELECT_VALUE}
+                onValueChange={(value) =>
+                  setReviewerId(value === UNASSIGNED_SELECT_VALUE ? "" : value)
+                }
+              >
                 <SelectTrigger id={controlProps.id}>
                   <SelectValue placeholder={translations("unassigned")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNASSIGNED_SELECT_VALUE}>
+                    {translations("unassigned")}
+                  </SelectItem>
                   {reviewers.map((reviewer) => (
                     <SelectItem key={reviewer.id} value={reviewer.id}>
                       {reviewer.label}

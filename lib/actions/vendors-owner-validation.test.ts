@@ -127,4 +127,40 @@ describe("vendor owner validation", () => {
       expect.objectContaining({ ownerId: "" }),
     );
   });
+
+  it("maps unspecified select sentinels to empty optional enum fields", async () => {
+    mocks.getVendorAuditSnapshot.mockResolvedValue(null);
+    const unspecifiedFields = {
+      tier: "__unspecified__",
+      dataSensitivity: "__unspecified__",
+      contractValue: "__unspecified__",
+      geographicRisk: "__unspecified__",
+    };
+    const result = await updateVendorAction(
+      undefined,
+      vendorForm({ vendorId: "vendor-1", ...unspecifiedFields }),
+    );
+    expect(result).toEqual({ ok: true, message: "vendorUpdated" });
+    expect(mocks.updateVendor).toHaveBeenCalledWith(
+      "vendor-1",
+      expect.objectContaining({
+        tier: "",
+        dataSensitivity: "",
+        contractValue: "",
+        geographicRisk: "",
+      }),
+    );
+
+    await expect(
+      createVendorAction(undefined, vendorForm(unspecifiedFields)),
+    ).rejects.toThrow("REDIRECT:/vendors/vendor-new?created=1");
+    expect(mocks.createVendor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tier: "",
+        dataSensitivity: "",
+        contractValue: "",
+        geographicRisk: "",
+      }),
+    );
+  });
 });

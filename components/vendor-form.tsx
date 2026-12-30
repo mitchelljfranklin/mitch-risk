@@ -19,6 +19,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { type VendorFormState } from "@/lib/actions/vendors";
 import { DATA_SENSITIVITIES, VENDOR_TIERS } from "@/lib/schemas/vendor";
+import {
+  UNASSIGNED_SELECT_VALUE,
+  UNSPECIFIED_SELECT_VALUE,
+} from "@/lib/select-values";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import { VendorAttachments } from "./vendor-attachments";
@@ -153,6 +157,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {VENDOR_TIERS.map((tier) => (
                     <SelectItem key={tier} value={tier}>
                       {commonTranslations(`tiers.${tier}`)}
@@ -176,14 +183,14 @@ export function VendorForm({
               <Select
                 name="ownerId"
                 defaultValue={
-                  defaults?.ownerId ? defaults.ownerId : "__unassigned__"
+                  defaults?.ownerId ? defaults.ownerId : UNASSIGNED_SELECT_VALUE
                 }
               >
                 <SelectTrigger id={controlProps.id}>
                   <SelectValue placeholder={translations("unassigned")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__unassigned__">
+                  <SelectItem value={UNASSIGNED_SELECT_VALUE}>
                     {translations("unassigned")}
                   </SelectItem>
                   {owners.map((owner) => (
@@ -208,6 +215,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {DATA_SENSITIVITIES.map((level) => (
                     <SelectItem key={level} value={level}>
                       {translations(`dataSensitivities.${level}`)}
@@ -230,6 +240,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {RISK_LEVELS.map((level) => (
                     <SelectItem key={level} value={level}>
                       {translations(`levels.${level}`)}
@@ -252,6 +265,9 @@ export function VendorForm({
                   <SelectValue placeholder={translations("unspecified")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={UNSPECIFIED_SELECT_VALUE}>
+                    {translations("unspecified")}
+                  </SelectItem>
                   {RISK_LEVELS.map((level) => (
                     <SelectItem key={level} value={level}>
                       {translations(`levels.${level}`)}

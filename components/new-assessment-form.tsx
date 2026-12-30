@@ -22,6 +22,7 @@ import {
 } from "@/lib/actions/assessments";
 import { useFormToast } from "@/hooks/use-form-toast";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { UNASSIGNED_SELECT_VALUE } from "@/lib/select-values";
 
 type Option = { id: string; label: string };
 
@@ -107,11 +108,17 @@ export function NewAssessmentForm({
       </FormField>
       <FormField label={translations("reviewer")} htmlFor="reviewerId">
         {(controlProps) => (
-          <Select name="reviewerId" defaultValue={defaultReviewerId ?? ""}>
+          <Select
+            name="reviewerId"
+            defaultValue={defaultReviewerId || UNASSIGNED_SELECT_VALUE}
+          >
             <SelectTrigger id={controlProps.id}>
               <SelectValue placeholder={translations("unassigned")} />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={UNASSIGNED_SELECT_VALUE}>
+                {translations("unassigned")}
+              </SelectItem>
               {reviewers.map((reviewer) => (
                 <SelectItem key={reviewer.id} value={reviewer.id}>
                   {reviewer.label}

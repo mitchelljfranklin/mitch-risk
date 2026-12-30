@@ -250,6 +250,24 @@ describe("sendBulkAssessmentsAction", () => {
     expect(bulkMocks.logAudit).not.toHaveBeenCalled();
   });
 
+  it("maps the unassigned reviewer sentinel to no reviewer", async () => {
+    const result = await sendBulkAssessmentsAction(
+      undefined,
+      formDataWith({
+        templateId,
+        dueDate: "",
+        reviewerId: "__unassigned__",
+        vendorIds: [vendorAId],
+      }),
+    );
+    expect(result).toMatchObject({ ok: true, sent: 1 });
+    const assessment = await prisma.assessment.findFirstOrThrow({
+      where: { vendorId: vendorAId },
+      select: { reviewerId: true },
+    });
+    expect(assessment.reviewerId).toBeNull();
+  });
+
   it("rejects an unknown reviewer before creating anything", async () => {
     const result = await sendBulkAssessmentsAction(
       undefined,

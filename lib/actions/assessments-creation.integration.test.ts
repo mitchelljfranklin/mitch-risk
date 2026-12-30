@@ -308,6 +308,30 @@ describe("assessment creation validation", () => {
     expect(await prisma.assessment.count({ where: { title } })).toBe(1);
   });
 
+  it("maps the unassigned reviewer sentinel to no reviewer on create", async () => {
+    const template = await createPublishedTemplate(
+      `${PREFIX} Reviewer Sentinel Template`,
+    );
+    const title = `${PREFIX} Reviewer Sentinel Assessment`;
+    await expect(
+      createAssessmentAction(
+        undefined,
+        formDataWith({
+          vendorId,
+          title,
+          templateId: template.id,
+          dueDate: "",
+          reviewerId: "__unassigned__",
+        }),
+      ),
+    ).rejects.toThrow(/^REDIRECT:\/assessments\//);
+    const created = await prisma.assessment.findFirstOrThrow({
+      where: { title },
+      select: { reviewerId: true },
+    });
+    expect(created.reviewerId).toBeNull();
+  });
+
   it("rejects draft templates for bulk send", async () => {
     const draft = await createTemplate({
       name: `${PREFIX} Bulk Draft`,

@@ -51,13 +51,27 @@ import {
   type VendorCsvRow,
   type VendorInput,
 } from "@/lib/schemas/vendor";
+import {
+  normalizeOptionalSelectValue,
+  UNASSIGNED_SELECT_VALUE,
+  UNSPECIFIED_SELECT_VALUE,
+} from "@/lib/select-values";
 
 export type VendorFormState =
   { error: string } | { ok: true; message: string } | undefined;
 
 function normalizeOwnerIdField(formData: FormData): string {
-  const ownerId = getField(formData, "ownerId");
-  return ownerId === "__unassigned__" ? "" : ownerId;
+  return normalizeOptionalSelectValue(
+    getField(formData, "ownerId"),
+    UNASSIGNED_SELECT_VALUE,
+  );
+}
+
+function normalizeUnspecifiedField(formData: FormData, field: string): string {
+  return normalizeOptionalSelectValue(
+    getField(formData, field),
+    UNSPECIFIED_SELECT_VALUE,
+  );
 }
 
 function isDuplicateExternalId(error: unknown): boolean {
@@ -92,14 +106,14 @@ export async function createVendorAction(
     externalId: getField(formData, "externalId"),
     contactName: getField(formData, "contactName"),
     contactEmail: getField(formData, "contactEmail"),
-    tier: getField(formData, "tier"),
+    tier: normalizeUnspecifiedField(formData, "tier"),
     website: getField(formData, "website"),
     notes: getField(formData, "notes"),
     serviceDescription: getField(formData, "serviceDescription"),
-    dataSensitivity: getField(formData, "dataSensitivity"),
+    dataSensitivity: normalizeUnspecifiedField(formData, "dataSensitivity"),
     contractRenewalDate: getField(formData, "contractRenewalDate"),
-    contractValue: getField(formData, "contractValue"),
-    geographicRisk: getField(formData, "geographicRisk"),
+    contractValue: normalizeUnspecifiedField(formData, "contractValue"),
+    geographicRisk: normalizeUnspecifiedField(formData, "geographicRisk"),
     tags: getField(formData, "tags")
       .split(",")
       .map((tag) => tag.trim())
@@ -147,14 +161,14 @@ export async function updateVendorAction(
     externalId: getField(formData, "externalId"),
     contactName: getField(formData, "contactName"),
     contactEmail: getField(formData, "contactEmail"),
-    tier: getField(formData, "tier"),
+    tier: normalizeUnspecifiedField(formData, "tier"),
     website: getField(formData, "website"),
     notes: getField(formData, "notes"),
     serviceDescription: getField(formData, "serviceDescription"),
-    dataSensitivity: getField(formData, "dataSensitivity"),
+    dataSensitivity: normalizeUnspecifiedField(formData, "dataSensitivity"),
     contractRenewalDate: getField(formData, "contractRenewalDate"),
-    contractValue: getField(formData, "contractValue"),
-    geographicRisk: getField(formData, "geographicRisk"),
+    contractValue: normalizeUnspecifiedField(formData, "contractValue"),
+    geographicRisk: normalizeUnspecifiedField(formData, "geographicRisk"),
     tags: getField(formData, "tags")
       .split(",")
       .map((tag) => tag.trim())
