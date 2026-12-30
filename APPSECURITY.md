@@ -599,7 +599,7 @@ All email sends (invite, reminder, escalation, clarification, expiry notices, te
 - No read-audit events — viewing a vendor, assessment, or evidence file is not recorded. Formally reviewed and dismissed as risk-register item L-2
 - No tamper-proofing — audit logs are regular DB rows without hash-chaining or append-only guarantees. A database-level attacker could modify or delete audit records. Formally reviewed and dismissed as risk-register item L-3
 - No SIEM-friendly export format (e.g., NDJSON or CEF/Syslog)
-- No cron execution timestamp tracking — there is no record of when the cron last ran, making it hard to detect missed runs
+- The last scheduler run is stored in `cron.lastRun` and shown in Admin → Scheduling, but missed runs do not trigger an alert
 
 ---
 
@@ -656,14 +656,14 @@ External input is validated comprehensively via **zod** schemas at every boundar
 | Read-only root filesystem | Not configured | Deploying with `read_only: true` would require additional writable volume mounts |
 | Resource limits | Configured (1.0 CPU / 1 GB app, 0.5 CPU / 512 MB db) | L-4 fix — env-overridable: `APP_CPU_LIMIT`, `APP_MEMORY_LIMIT`, `DB_CPU_LIMIT`, `DB_MEMORY_LIMIT` |
 | Health check | `/api/health` (200 = healthy) | Adequate |
-| Exposed port | 3000 (no reverse proxy) | Document requirement for reverse proxy (Caddy/nginx) |
+| Exposed port | 3000 bound to `127.0.0.1` only | Place a reverse proxy (Caddy/nginx) in front for TLS; do not publish port 3000 externally |
 
 ### 12.2 Deployment Constraints
 
 - `CRON_SECRET` is **required in production** — the app refuses to boot without it (enforced at env validation). Build phase is exempted so `next build` runs without runtime secrets
 - `TRUSTED_PROXY_COUNT` defaults to `0` (no proxy) — must be set to the actual hop count behind a reverse proxy
 - `docker-compose.yml` has no default secrets or database credentials: `POSTGRES_PASSWORD`, `AUTH_SECRET`, `APP_ENCRYPTION_KEY`, and `CRON_SECRET` must be supplied in the deployment environment, and the app's `DATABASE_URL` is constructed from `POSTGRES_PASSWORD`
-- Port 3000 is published directly in the provided compose file — production deployments should place a reverse proxy (Caddy, nginx) in front and not publish port 3000 externally
+- Port 3000 is bound to loopback only (`127.0.0.1:3000:3000`) in the provided compose file — production deployments should place a reverse proxy (Caddy, nginx) in front for TLS and not publish port 3000 externally
 
 ### 12.3 Database
 
