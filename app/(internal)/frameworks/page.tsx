@@ -51,6 +51,7 @@ export default async function FrameworksPage({
           message={translations("deleteBlocked", {
             count: deleteBlockedCount,
           })}
+          clearQueryParams={["deleteBlocked"]}
         />
       ) : null}
       <PageHeader

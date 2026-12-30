@@ -442,7 +442,10 @@ export default async function VendorDetailPage({
   return (
     <div className="flex w-full flex-col gap-6">
       {searchParameters.created ? (
-        <FlashToast message={translations("created")} />
+        <FlashToast
+          message={translations("created")}
+          clearQueryParams={["created"]}
+        />
       ) : null}
       <Breadcrumbs
         segments={
