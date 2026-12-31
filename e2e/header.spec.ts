@@ -9,7 +9,10 @@ test.describe("header create menu", () => {
     await signInAsAdmin(page);
     await waitForAppHydrated(page);
 
-    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await page
+      .locator("header")
+      .getByRole("button", { name: "Create", exact: true })
+      .click();
     for (const label of [
       "New vendor",
       "New assessment",
@@ -33,7 +36,9 @@ test.describe("header create menu", () => {
   test("viewer does not see the create menu", async ({ page }) => {
     await signInAsViewer(page);
     await expect(
-      page.getByRole("button", { name: "Create", exact: true }),
+      page
+        .locator("header")
+        .getByRole("button", { name: "Create", exact: true }),
     ).toHaveCount(0);
   });
 });

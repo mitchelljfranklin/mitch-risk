@@ -245,7 +245,6 @@ function Sidebar({
           setOpenMobile(open);
           if (!open) restoreMobileFocus();
         }}
-        modal={false}
         {...props}
       >
         <SheetContent

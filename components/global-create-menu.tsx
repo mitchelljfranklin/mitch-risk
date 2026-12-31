@@ -42,10 +42,13 @@ export function GlobalCreateMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm">
+        <Button size="sm" aria-label={translations("button")}>
           <Plus aria-hidden="true" className="size-4" />
-          {translations("button")}
-          <ChevronDown aria-hidden="true" className="size-3.5" />
+          <span className="hidden sm:inline">{translations("button")}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className="hidden size-3.5 sm:inline"
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
