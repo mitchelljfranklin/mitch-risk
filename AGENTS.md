@@ -90,7 +90,7 @@ instrumentation.ts   boot: converge system role permissions, start scheduler
 - **No `loading.tsx` on public routes calling `notFound()`** — a Suspense shell flushes 200 before the 404.
 - **Playwright + Radix Select:** `selectOption()` does not update React state; click the combobox, wait for listbox, click `getByRole("option", …)`.
 - **Client/server boundary.** `"use client"` files must not import server-only modules (`lib/public-fetch.ts`, `lib/sso-policy.ts`, `lib/prisma.ts`, `node:*`). Use `lib/sso-constants.ts` for client-safe SSO constants; verify with `npm run build`.
-- **CI:** `prisma generate` → typecheck → lint → format:check → build → docs:build; separate Vitest and one-worker Playwright jobs migrate + seed test DB. Prettier failures are the most common rejection.
+- **CI:** `prisma generate` → typecheck → lint → format:check → build → docs:build; separate Vitest and one-worker Playwright jobs migrate + seed test DB; a container job builds the runtime image, asserts npm/npx/corepack are absent, and runs a Trivy scan for fixable HIGH/CRITICAL vulnerabilities. Prettier failures are the most common rejection.
 - On Windows, global `format:check` can flag CRLF on untouched files; format changed files explicitly and verify `git diff`.
 
 ## Client/Server state patterns
