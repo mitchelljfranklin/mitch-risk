@@ -799,9 +799,23 @@ test.describe("internal shell", () => {
     await expect(
       page.getByRole("button", { name: "Enviar prueba" }),
     ).toBeVisible();
-    await expect(page.getByText("Plantillas de correo")).toBeVisible();
+
+    await page.goto("/admin/templates");
+
     await expect(
-      page.getByText("Correo de invitación", { exact: true }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Plantillas de correo",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Correo de invitación", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Vista previa de muestra en vivo"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Enviar un correo electrónico de muestra"),
     ).toBeVisible();
 
     await page.goto("/admin/email-tracking");

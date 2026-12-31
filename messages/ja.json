@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "管理者 — 電子メール",
       "title": "電子メール",
-      "subtitle": "SMTP 配信と、ベンダーおよびレビュー担当者の電子メールに使用されるテンプレート。",
+      "subtitle": "リマインダー、ポータル リンク、パスワード リセットのための SMTP 配信。",
       "smtpTitle": "SMTP",
       "smtpDescription": "ベンダーの招待やリマインダーを送信するために使用されます。パスワードは保存時に暗号化されます。",
+      "statusConfigured": "SMTPが設定されています",
+      "statusNotConfigured": "未設定",
+      "missingHostTitle": "SMTPはまだ設定されていません",
+      "missingHostBody": "SMTP ホストが保存されるまで、送信メールは無効になります。招待、リマインダー、エスカレーション、ポータル リンク、パスワード リセットはこれがないと配信できません。",
+      "loopbackTitle": "APP_URL はループバック アドレスを指します",
+      "loopbackBody": "APP_URL は次のように設定されています {appUrl}。電子メールには、そこから作成されたリンクが埋め込まれます。受信者のメール クライアントはループバック アドレスに到達できないため、画像とリンクは壊れた状態で届きます。 APP_URL を受信者が到達できるアドレス (LAN IP またはパブリック URL) に設定し、再起動します。",
       "form": {
         "host": "SMTPホスト",
+        "hostHint": "SMTP リレーのホスト名 (例: smtp.sendgrid.net)。",
         "port": "SMTPポート",
+        "portHint": "STARTTLS には 587 を、暗黙的 TLS (SSL/TLS) には 465 を使用します。",
         "username": "SMTPユーザー名",
         "password": "SMTPパスワード",
         "passwordKeep": "現在のパスワードを保持するには空白のままにしてください",
@@ -1691,73 +1699,25 @@
         "save": "保存"
       },
       "test": {
+        "title": "テスト配信",
         "label": "にテストメールを送信します",
         "placeholder": "you@company.com",
         "sending": "送信中...",
         "send": "送信テスト",
         "hint": "保存した SMTP 設定を使用して送信します。まず変更を保存します。"
       },
-      "templatesTitle": "電子メールテンプレート",
-      "templatesDescription": "テンプレートを選択して件名と本文を編集します。動的値には二重中括弧トークンが使用されます。",
-      "subject": "主題",
-      "body": "体",
-      "editorHint": "マークダウン形式がサポートされています。**太字**、*斜体*、リスト、リンクを使用します。トークン: {tokens}.",
-      "savingChanges": "保存中...",
-      "saveChanges": "変更を保存する",
-      "resetTitle": "デフォルトにリセットしますか?",
-      "resetDescription": "」{name}\" 件名と本文は組み込みのデフォルトに置き換えられます。カスタマイズはすべて失われます。",
-      "reset": "リセット",
-      "resetting": "リセット中...",
-      "resetToDefault": "デフォルトにリセットする",
-      "cancel": "キャンセル",
-      "preview": "プレビュー",
-      "templateTypes": {
-        "invite": {
-          "label": "招待メール",
-          "description": "アンケートが最初に共有されるときにベンダーに送信されます。"
-        },
-        "invite-password": {
-          "label": "招待メール (パスワード保護)",
-          "description": "ポータルのアクセス パスワードを含む招待バリアント。"
-        },
-        "reminder": {
-          "label": "リマインダーメール",
-          "description": "期日が近づくとベンダーにナッジが送信されます。"
-        },
-        "escalation": {
-          "label": "エスカレーションメール",
-          "description": "アンケートの期限が切れた場合にレビュー担当者に送信されます。"
-        },
-        "submission": {
-          "label": "提出受付メール",
-          "description": "ベンダーが回答を提出したことをレビュー担当者に通知します。"
-        },
-        "clarification": {
-          "label": "説明のためメールが返送されました",
-          "description": "評価が再開されると、詳細情報を得るためにベンダーに送信されます。"
-        },
-        "reset": {
-          "label": "パスワードリセットメール",
-          "description": "パスワードのリセットを要求する社内スタッフに送信されます。"
-        },
-        "expiry": {
-          "label": "有効期限リマインダーメール",
-          "description": "認定または契約の有効期限が近づくと、ベンダーのリスク所有者に送信されます。"
-        }
-      },
+      "usesTitle": "電子メールを使用するもの",
+      "usesDescription": "これらの設定により、招待、リマインダー、エスカレーションと提出の通知、追加情報の依頼、パスワード リセット、有効期限通知が配信されます。",
+      "linkTemplates": "電子メールテンプレート",
+      "linkEmailTracking": "電子メール追跡",
       "success": "メール設定が保存されました。",
       "testSuccess": "テストメールの送信先 {email}.",
-      "templateSaved": "{name} 保存されました。",
-      "templateReset": "{name} デフォルトにリセットします。",
       "errors": {
         "invalidInput": "無効な入力です。",
         "invalidEmail": "有効なメールアドレスを入力してください",
         "invalidPort": "SMTP ポートは 1 ～ 65535 でなければなりません",
         "invalidRecipient": "受信者が無効です。",
-        "smtpNotConfigured": "テスト電子メールを送信する前に、SMTP 設定を保存します。",
-        "unknownTemplate": "不明なメール テンプレートです。",
-        "subjectRequired": "件名は必須です。",
-        "bodyRequired": "本体は必須です。"
+        "smtpNotConfigured": "テスト電子メールを送信する前に、SMTP 設定を保存します。"
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "監査ログ",
         "empty": "管理アクティビティはまだありません。"
       }
+    },
+    "templates": {
+      "metaTitle": "管理 — 電子メール テンプレート",
+      "title": "電子メールテンプレート",
+      "subtitle": "すべての自動電子メールの件名と本文のコピー。",
+      "pickerTitle": "電子メールテンプレート",
+      "pickerHint": "テンプレートを選択して件名と本文を編集します。動的値には二重中括弧トークンが使用されます。",
+      "groups": {
+        "assessments": "評価",
+        "accountExpiry": "通知"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "招待メール",
+          "description": "アンケートが最初に共有されるときにベンダーに送信されます。"
+        },
+        "invite-password": {
+          "label": "招待メール (パスワード保護)",
+          "description": "ポータルのアクセス パスワードを含む招待バリアント。"
+        },
+        "reminder": {
+          "label": "リマインダーメール",
+          "description": "期日が近づくとベンダーにナッジが送信されます。"
+        },
+        "escalation": {
+          "label": "エスカレーションメール",
+          "description": "アンケートの期限が切れた場合にレビュー担当者に送信されます。"
+        },
+        "submission": {
+          "label": "提出受付メール",
+          "description": "ベンダーが回答を提出したことをレビュー担当者に通知します。"
+        },
+        "clarification": {
+          "label": "説明のためメールが返送されました",
+          "description": "評価が再開されると、詳細情報を得るためにベンダーに送信されます。"
+        },
+        "reset": {
+          "label": "パスワードリセットメール",
+          "description": "パスワードのリセットを要求する社内スタッフに送信されます。"
+        },
+        "expiry": {
+          "label": "有効期限リマインダーメール",
+          "description": "認定または契約の有効期限が近づくと、ベンダーのリスク所有者に送信されます。"
+        }
+      },
+      "subject": "主題",
+      "body": "体",
+      "editorHint": "マークダウン形式がサポートされています。**太字**、*斜体*、リスト、リンクを使用します。トークン: {tokens}.",
+      "tokenTitle": "利用可能なトークン",
+      "tokenHint": "このテンプレートが実際に受け取るトークンのみがリストされます。いずれかをクリックすると、件名または本文のカーソル位置に挿入されます。",
+      "tokenTarget": "挿入先: {field}",
+      "savingChanges": "保存中...",
+      "saveChanges": "変更を保存する",
+      "resetTitle": "デフォルトにリセットしますか?",
+      "resetDescription": "」{name}\" 件名と本文は組み込みのデフォルトに置き換えられます。カスタマイズはすべて失われます。",
+      "reset": "リセット",
+      "resetting": "リセット中...",
+      "resetToDefault": "デフォルトにリセットする",
+      "preview": "プレビュー",
+      "sampleTitle": "サンプルメールを送信する",
+      "sampleHint": "選択したテンプレートの 1 つのサンプルを、実際の組織名とサンプル トークン値を使用して、構成された SMTP 経由で送信します。サンプルでは保存されたテンプレートを使用するため、最初に編集内容を保存します。",
+      "sampleFor": "テンプレート: {name}",
+      "sampleSavedNote": "このテンプレートの保存されたバージョンを送信します。まず編集内容を保存してテストします。",
+      "recipient": "受信者",
+      "recipientPlaceholder": "you@company.com",
+      "sending": "送信中...",
+      "send": "サンプルを送る",
+      "sampleSent": "サンプルメールが送信されました。",
+      "previewTitle": "ライブサンプルプレビュー",
+      "previewDescription": "現在の編集からの実際の組織名とサンプル トークン値を使用してレンダリングされます。",
+      "previewSubject": "件名",
+      "previewBody": "本体",
+      "unsavedSwitchTitle": "保存されていない変更を破棄しますか?",
+      "unsavedSwitch": "このテンプレートには保存されていない変更があります。それらを破棄して切り替えますか？",
+      "unsavedSwitchConfirm": "変更を破棄する",
+      "templateSaved": "{name} 保存されました。",
+      "templateReset": "{name} デフォルトにリセットします。",
+      "errors": {
+        "unknownTemplate": "不明なメール テンプレートです。",
+        "subjectRequired": "件名は必須です。",
+        "bodyRequired": "本体は必須です。",
+        "invalidRecipient": "有効な受信者の電子メール アドレスを入力してください。",
+        "sampleFailed": "送信に失敗しました — 電子メールのログを確認してください。最も一般的な原因: SMTP が設定されていない。"
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "一般的な",
         "appearance": "外観",
         "email": "電子メール",
+        "templates": "テンプレート",
         "emailTracking": "電子メール追跡",
         "scoring": "採点",
         "scheduling": "スケジュール設定",

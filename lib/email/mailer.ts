@@ -17,6 +17,10 @@ import {
 } from "@/lib/settings";
 import { localizeEmailTemplates } from "@/lib/settings/email-template-defaults";
 import {
+  replaceEmailTemplateTokens,
+  type EmailTemplateType,
+} from "@/lib/settings/email-templates";
+import {
   createNotificationLogForMailer,
   updateClaimedNotificationLogRecord,
   updateNotificationLogRecord,
@@ -41,23 +45,6 @@ async function getTransporter(): Promise<Transporter | null> {
     auth,
   });
 }
-
-function replaceTokens(text: string, tokens: Record<string, string>): string {
-  return text.replace(
-    /\{\{(\w+)\}\}/g,
-    (_fullMatch, key) => tokens[key] ?? `{{${key}}}`,
-  );
-}
-
-type TemplateType =
-  | "invite"
-  | "invite-password"
-  | "reminder"
-  | "escalation"
-  | "submission"
-  | "clarification"
-  | "reset"
-  | "expiry";
 
 export type SendEmailResult = {
   ok: boolean;
@@ -136,7 +123,7 @@ async function updateNotificationLogStatus(
 
 export async function sendEmail(
   to: string,
-  templateType: TemplateType,
+  templateType: EmailTemplateType,
   tokens: Record<string, string>,
   options?: SendEmailOptions,
 ): Promise<SendEmailResult> {
@@ -154,7 +141,7 @@ export async function sendEmail(
   }) as unknown as Translate;
   const templates = localizeEmailTemplates(storedTemplates, locale);
 
-  const subjectByType: Record<TemplateType, string> = {
+  const subjectByType: Record<EmailTemplateType, string> = {
     invite: templates.inviteSubject,
     "invite-password": templates.invitePasswordSubject,
     reminder: templates.reminderSubject,
@@ -164,7 +151,7 @@ export async function sendEmail(
     reset: templates.resetSubject,
     expiry: templates.expirySubject,
   };
-  const bodyByType: Record<TemplateType, string> = {
+  const bodyByType: Record<EmailTemplateType, string> = {
     invite: templates.inviteBody,
     "invite-password": templates.invitePasswordBody,
     reminder: templates.reminderBody,
@@ -179,8 +166,8 @@ export async function sendEmail(
   const body = bodyByType[templateType];
   const tokenValues = { appName: organization.name, ...tokens };
 
-  const resolvedSubject = replaceTokens(subject, tokenValues);
-  let resolvedBody = replaceTokens(body, tokenValues);
+  const resolvedSubject = replaceEmailTemplateTokens(subject, tokenValues);
+  let resolvedBody = replaceEmailTemplateTokens(body, tokenValues);
 
   // Trust center footer: injected at send time (stored templates are never
   // mutated) for invite types when the organisation opts in and the public

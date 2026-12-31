@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Beheerder — E-mail",
       "title": "E-mail",
-      "subtitle": "SMTP-levering en de sjablonen die worden gebruikt voor e-mails van leveranciers en recensenten.",
+      "subtitle": "SMTP-levering voor herinneringen, portallinks en wachtwoordresets.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Wordt gebruikt om leveranciersuitnodigingen en herinneringen te verzenden. Het wachtwoord wordt in rust gecodeerd.",
+      "statusConfigured": "SMTP geconfigureerd",
+      "statusNotConfigured": "Niet geconfigureerd",
+      "missingHostTitle": "SMTP is nog niet geconfigureerd",
+      "missingHostBody": "Uitgaande e-mail is uitgeschakeld totdat een SMTP-host is opgeslagen. Uitnodigingen, herinneringen, escalaties, portallinks en wachtwoordresets kunnen zonder deze niet worden verzonden.",
+      "loopbackTitle": "APP_URL wijst naar een loopbackadres",
+      "loopbackBody": "APP_URL is ingesteld op {appUrl}. E-mails bevatten links die daarvan worden afgeleid - e-mailclients van ontvangers kunnen een loopbackadres niet bereiken, waardoor afbeeldingen en links kapot aankomen. Stel APP_URL in op het adres dat uw ontvangers kunnen bereiken (LAN-IP of openbare URL) en herstart.",
       "form": {
         "host": "SMTP-host",
+        "hostHint": "Hostnaam van uw SMTP-relay, bijvoorbeeld smtp.sendgrid.net.",
         "port": "SMTP-poort",
+        "portHint": "Gebruik 587 voor STARTTLS of 465 voor impliciete TLS (SSL/TLS).",
         "username": "SMTP-gebruikersnaam",
         "password": "SMTP-wachtwoord",
         "passwordKeep": "Laat dit leeg om het huidige wachtwoord te behouden",
@@ -1691,73 +1699,25 @@
         "save": "Redden"
       },
       "test": {
+        "title": "Testlevering",
         "label": "Stuur een testmail naar",
         "placeholder": "jij@bedrijf.com",
         "sending": "Verzenden...",
         "send": "Test verzenden",
         "hint": "Verzendt met behulp van uw opgeslagen SMTP-instellingen. Sla eventuele wijzigingen eerst op."
       },
-      "templatesTitle": "E-mailsjablonen",
-      "templatesDescription": "Selecteer een sjabloon om het onderwerp en de hoofdtekst ervan te bewerken. Dynamische waarden maken gebruik van tokens met dubbele accolades.",
-      "subject": "Onderwerp",
-      "body": "Hoofdtekst",
-      "editorHint": "Markdown-opmaak wordt ondersteund: gebruik **vet**, *cursief*, lijsten en links. Tokens: {tokens}.",
-      "savingChanges": "Opslaan...",
-      "saveChanges": "Wijzigingen opslaan",
-      "resetTitle": "Terugzetten naar standaard?",
-      "resetDescription": "De titel en hoofdtekst van \"{name}\" worden vervangen door de ingebouwde standaard. Eventuele aanpassingen gaan verloren.",
-      "reset": "Opnieuw instellen",
-      "resetting": "Resetten...",
-      "resetToDefault": "Resetten naar standaard",
-      "cancel": "Annuleren",
-      "preview": "Voorbeeld",
-      "templateTypes": {
-        "invite": {
-          "label": "E-mail uitnodigen",
-          "description": "Verzonden naar een leverancier wanneer een vragenlijst voor het eerst wordt gedeeld."
-        },
-        "invite-password": {
-          "label": "E-mail met uitnodiging (wachtwoord beveiligd)",
-          "description": "Uitnodigingsvariant met het toegangswachtwoord voor de portal."
-        },
-        "reminder": {
-          "label": "Herinnering e-mail",
-          "description": "Nudge verzonden naar een leverancier naarmate de vervaldatum nadert."
-        },
-        "escalation": {
-          "label": "Escalatie e-mail",
-          "description": "Wordt naar de reviewer verzonden als de vragenlijst te laat is."
-        },
-        "submission": {
-          "label": "Inzending ontvangen e-mail",
-          "description": "Hiermee wordt de revisor geïnformeerd dat een leverancier antwoorden heeft ingediend."
-        },
-        "clarification": {
-          "label": "E-mail teruggestuurd voor verduidelijking",
-          "description": "Wordt naar een leverancier verzonden wanneer de beoordeling opnieuw wordt geopend voor meer informatie."
-        },
-        "reset": {
-          "label": "E-mail voor het opnieuw instellen van het wachtwoord",
-          "description": "Verzonden naar interne medewerkers die een wachtwoordreset aanvragen."
-        },
-        "expiry": {
-          "label": "Herinneringsmail voor vervaldatum",
-          "description": "Verzonden naar de risico-eigenaar van een leverancier wanneer een certificering of contract bijna afloopt."
-        }
-      },
+      "usesTitle": "Waarvoor wordt e-mail gebruikt",
+      "usesDescription": "Deze instellingen verzenden uitnodigingen, herinneringen, escalatie- en indieningsmeldingen, verduidelijkingsverzoeken, wachtwoordresets en vervalwaarschuwingen.",
+      "linkTemplates": "E-mailsjablonen",
+      "linkEmailTracking": "E-mail volgen",
       "success": "E-mailinstellingen opgeslagen.",
       "testSuccess": "Testmail verzonden naar {email}.",
-      "templateSaved": "{name} opgeslagen.",
-      "templateReset": "{name} resetten naar standaard.",
       "errors": {
         "invalidInput": "Ongeldige invoer.",
         "invalidEmail": "Voer een geldig e-mailadres in",
         "invalidPort": "De SMTP-poort moet tussen 1 en 65535 liggen",
         "invalidRecipient": "Ongeldige ontvanger.",
-        "smtpNotConfigured": "Sla uw SMTP-instellingen op voordat u een test-e-mail verzendt.",
-        "unknownTemplate": "Onbekend e-mailsjabloon.",
-        "subjectRequired": "Onderwerp is vereist.",
-        "bodyRequired": "Lichaam is vereist."
+        "smtpNotConfigured": "Sla uw SMTP-instellingen op voordat u een test-e-mail verzendt."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Auditlogboek",
         "empty": "Nog geen beheeractiviteit."
       }
+    },
+    "templates": {
+      "metaTitle": "Beheer — E-mailsjablonen",
+      "title": "E-mailsjablonen",
+      "subtitle": "Onderwerp en hoofdtekst voor elke geautomatiseerde e-mail.",
+      "pickerTitle": "E-mailsjablonen",
+      "pickerHint": "Selecteer een sjabloon om het onderwerp en de hoofdtekst ervan te bewerken. Dynamische waarden maken gebruik van tokens met dubbele accolades.",
+      "groups": {
+        "assessments": "Beoordelingen",
+        "accountExpiry": "Meldingen"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "E-mail uitnodigen",
+          "description": "Verzonden naar een leverancier wanneer een vragenlijst voor het eerst wordt gedeeld."
+        },
+        "invite-password": {
+          "label": "E-mail met uitnodiging (wachtwoord beveiligd)",
+          "description": "Uitnodigingsvariant met het toegangswachtwoord voor de portal."
+        },
+        "reminder": {
+          "label": "Herinnering e-mail",
+          "description": "Nudge verzonden naar een leverancier naarmate de vervaldatum nadert."
+        },
+        "escalation": {
+          "label": "Escalatie e-mail",
+          "description": "Wordt naar de reviewer verzonden als de vragenlijst te laat is."
+        },
+        "submission": {
+          "label": "Inzending ontvangen e-mail",
+          "description": "Hiermee wordt de revisor geïnformeerd dat een leverancier antwoorden heeft ingediend."
+        },
+        "clarification": {
+          "label": "E-mail teruggestuurd voor verduidelijking",
+          "description": "Wordt naar een leverancier verzonden wanneer de beoordeling opnieuw wordt geopend voor meer informatie."
+        },
+        "reset": {
+          "label": "E-mail voor het opnieuw instellen van het wachtwoord",
+          "description": "Verzonden naar interne medewerkers die een wachtwoordreset aanvragen."
+        },
+        "expiry": {
+          "label": "Herinneringsmail voor vervaldatum",
+          "description": "Verzonden naar de risico-eigenaar van een leverancier wanneer een certificering of contract bijna afloopt."
+        }
+      },
+      "subject": "Onderwerp",
+      "body": "Hoofdtekst",
+      "editorHint": "Markdown-opmaak wordt ondersteund: gebruik **vet**, *cursief*, lijsten en links. Tokens: {tokens}.",
+      "tokenTitle": "Beschikbare tokens",
+      "tokenHint": "Alleen tokens die dit sjabloon daadwerkelijk ontvangt, worden weergegeven. Klik erop om deze op de cursorpositie in het onderwerp of de hoofdtekst in te voegen.",
+      "tokenTarget": "Invoegen in: {field}",
+      "savingChanges": "Opslaan...",
+      "saveChanges": "Wijzigingen opslaan",
+      "resetTitle": "Terugzetten naar standaard?",
+      "resetDescription": "De titel en hoofdtekst van \"{name}\" worden vervangen door de ingebouwde standaard. Eventuele aanpassingen gaan verloren.",
+      "reset": "Opnieuw instellen",
+      "resetting": "Resetten...",
+      "resetToDefault": "Resetten naar standaard",
+      "preview": "Voorbeeld",
+      "sampleTitle": "Voorbeeld-e-mail verzenden",
+      "sampleHint": "Verzendt één voorbeeld van het geselecteerde sjabloon via uw geconfigureerde SMTP met de echte organisatienaam en voorbeeldtokenwaarden. Het voorbeeld gebruikt het opgeslagen sjabloon, dus sla uw wijzigingen eerst op.",
+      "sampleFor": "Sjabloon: {name}",
+      "sampleSavedNote": "Verzendt de opgeslagen versie van dit sjabloon. Sla uw wijzigingen eerst op om ze te testen.",
+      "recipient": "Ontvanger",
+      "recipientPlaceholder": "jij@bedrijf.com",
+      "sending": "Verzenden...",
+      "send": "Voorbeeld verzenden",
+      "sampleSent": "Voorbeeld-e-mail verzonden.",
+      "previewTitle": "Live voorbeeld",
+      "previewDescription": "Weergegeven met de echte organisatienaam en voorbeeldtokenwaarden uit uw huidige bewerkingen.",
+      "previewSubject": "Onderwerp",
+      "previewBody": "Hoofdtekst",
+      "unsavedSwitchTitle": "Niet-opgeslagen wijzigingen negeren?",
+      "unsavedSwitch": "U heeft niet-opgeslagen wijzigingen in dit sjabloon. Negeren en wisselen?",
+      "unsavedSwitchConfirm": "Wijzigingen negeren",
+      "templateSaved": "{name} opgeslagen.",
+      "templateReset": "{name} resetten naar standaard.",
+      "errors": {
+        "unknownTemplate": "Onbekend e-mailsjabloon.",
+        "subjectRequired": "Onderwerp is vereist.",
+        "bodyRequired": "Lichaam is vereist.",
+        "invalidRecipient": "Voer een geldig e-mailadres voor de ontvanger in.",
+        "sampleFailed": "Verzenden mislukt - controleer het e-mailoverzicht. Meest voorkomende oorzaak: SMTP niet geconfigureerd."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "Algemeen",
         "appearance": "Verschijning",
         "email": "E-mail",
+        "templates": "Sjablonen",
         "emailTracking": "E-mail volgen",
         "scoring": "Scoren",
         "scheduling": "Planning",

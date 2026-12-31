@@ -59,74 +59,82 @@ export function EmailForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid max-w-md gap-4">
-      <FormField
-        label={translations("host")}
-        htmlFor="smtp-host"
-        error={fieldError("smtpHost")}
-      >
-        <Input id="smtp-host" name="smtpHost" defaultValue={smtpHost} />
-      </FormField>
-      <FormField
-        label={translations("port")}
-        htmlFor="smtp-port"
-        error={fieldError("smtpPort")}
-      >
-        <Input
-          id="smtp-port"
-          name="smtpPort"
-          type="number"
-          min={1}
-          max={65535}
-          defaultValue={smtpPort}
-        />
-      </FormField>
-      <FormField
-        label={translations("username")}
-        htmlFor="smtp-user"
-        error={fieldError("smtpUser")}
-      >
-        <Input id="smtp-user" name="smtpUser" defaultValue={smtpUser} />
-      </FormField>
-      <FormField
-        label={translations("password")}
-        htmlFor="smtp-password"
-        helpText={translations("passwordHint")}
-        error={fieldError("smtpPassword")}
-      >
-        <Input
-          ref={passwordInputRef}
-          id="smtp-password"
-          name="smtpPassword"
-          type="password"
-          autoComplete="off"
-          placeholder={
-            smtpPasswordConfigured
-              ? translations("passwordKeep")
-              : translations("passwordEnter")
-          }
-        />
-      </FormField>
-      <FormField
-        label={translations("fromAddress")}
-        htmlFor="from-address"
-        error={fieldError("fromAddress")}
-      >
-        <Input
-          id="from-address"
-          name="fromAddress"
-          type="email"
-          defaultValue={fromAddress}
-        />
-      </FormField>
-      <FormField
-        label={translations("fromName")}
-        htmlFor="from-name"
-        error={fieldError("fromName")}
-      >
-        <Input id="from-name" name="fromName" defaultValue={fromName} />
-      </FormField>
-      <div className="flex flex-wrap items-center gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          label={translations("host")}
+          htmlFor="smtp-host"
+          helpText={translations("hostHint")}
+          error={fieldError("smtpHost")}
+        >
+          <Input id="smtp-host" name="smtpHost" defaultValue={smtpHost} />
+        </FormField>
+        <FormField
+          label={translations("port")}
+          htmlFor="smtp-port"
+          helpText={translations("portHint")}
+          error={fieldError("smtpPort")}
+        >
+          <Input
+            id="smtp-port"
+            name="smtpPort"
+            type="number"
+            min={1}
+            max={65535}
+            defaultValue={smtpPort}
+          />
+        </FormField>
+        <FormField
+          label={translations("username")}
+          htmlFor="smtp-user"
+          error={fieldError("smtpUser")}
+        >
+          <Input id="smtp-user" name="smtpUser" defaultValue={smtpUser} />
+        </FormField>
+        <FormField
+          label={translations("password")}
+          htmlFor="smtp-password"
+          helpText={translations("passwordHint")}
+          error={fieldError("smtpPassword")}
+        >
+          <Input
+            ref={passwordInputRef}
+            id="smtp-password"
+            name="smtpPassword"
+            type="password"
+            autoComplete="off"
+            placeholder={
+              smtpPasswordConfigured
+                ? translations("passwordKeep")
+                : translations("passwordEnter")
+            }
+          />
+        </FormField>
+      </div>
+
+      <div className="border-border/60 grid gap-4 border-t pt-6 sm:grid-cols-2">
+        <FormField
+          label={translations("fromAddress")}
+          htmlFor="from-address"
+          error={fieldError("fromAddress")}
+        >
+          <Input
+            id="from-address"
+            name="fromAddress"
+            type="email"
+            defaultValue={fromAddress}
+          />
+        </FormField>
+        <FormField
+          label={translations("fromName")}
+          htmlFor="from-name"
+          error={fieldError("fromName")}
+        >
+          <Input id="from-name" name="fromName" defaultValue={fromName} />
+        </FormField>
+      </div>
+
+      <div className="border-border/60 flex items-center justify-end gap-2 border-t pt-4">
         <Button type="submit" disabled={isPending} size="sm">
           <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}
@@ -154,22 +162,23 @@ export function SmtpTestForm({
       : undefined;
 
   return (
-    <form onSubmit={handleTestSubmit} className="grid max-w-md gap-2">
+    <form onSubmit={handleTestSubmit} className="flex max-w-xl flex-col gap-2">
       <FormField
         label={translations("label")}
         htmlFor="test-recipient"
-        helpText={translations("hint")}
         error={error}
       >
         {(controlProps) => (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              {...controlProps}
-              name="recipient"
-              type="email"
-              defaultValue={currentUserEmail}
-              placeholder={translations("placeholder")}
-            />
+            <div className="min-w-0 flex-1">
+              <Input
+                {...controlProps}
+                name="recipient"
+                type="email"
+                defaultValue={currentUserEmail}
+                placeholder={translations("placeholder")}
+              />
+            </div>
             <Button
               type="submit"
               variant="secondary"

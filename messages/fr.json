@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Administrateur – E-mail",
       "title": "E-mail",
-      "subtitle": "Livraison SMTP et modèles utilisés pour les e-mails des fournisseurs et des réviseurs.",
+      "subtitle": "Envoi SMTP pour les rappels, les liens de portail et les réinitialisations de mots de passe.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Utilisé pour envoyer des invitations et des rappels aux fournisseurs. Le mot de passe est crypté au repos.",
+      "statusConfigured": "SMTP configuré",
+      "statusNotConfigured": "Non configuré",
+      "missingHostTitle": "SMTP n'est pas encore configuré",
+      "missingHostBody": "Le courrier électronique sortant est désactivé jusqu'à ce qu'un hôte SMTP soit enregistré. Les invitations, rappels, escalades, liens vers le portail et réinitialisations de mots de passe ne peuvent pas être envoyés sans cela.",
+      "loopbackTitle": "APP_URL pointe vers une adresse de bouclage",
+      "loopbackBody": "APP_URL est défini sur {appUrl}. Les e-mails intègrent des liens créés à partir de ceux-ci : les clients de messagerie des destinataires ne peuvent pas atteindre une adresse de bouclage, donc les images et les liens arrivent brisés. Définissez APP_URL sur l'adresse que vos destinataires peuvent atteindre (IP LAN ou URL publique) et redémarrez.",
       "form": {
         "host": "Hôte SMTP",
+        "hostHint": "Nom d'hôte de votre relais SMTP, par exemple smtp.sendgrid.net.",
         "port": "Port SMTP",
+        "portHint": "Utilisez 587 pour STARTTLS ou 465 pour TLS implicite (SSL/TLS).",
         "username": "Nom d'utilisateur SMTP",
         "password": "Mot de passe SMTP",
         "passwordKeep": "Laisser vide pour conserver le mot de passe actuel",
@@ -1691,73 +1699,25 @@
         "save": "Sauvegarder"
       },
       "test": {
+        "title": "Livraison des tests",
         "label": "Envoyer un e-mail de test à",
         "placeholder": "vous@entreprise.com",
         "sending": "Envoi...",
         "send": "Envoyer le test",
         "hint": "Envoie en utilisant vos paramètres SMTP enregistrés. Enregistrez d'abord toutes les modifications."
       },
-      "templatesTitle": "Modèles d'e-mails",
-      "templatesDescription": "Sélectionnez un modèle pour modifier son sujet et son corps. Les valeurs dynamiques utilisent des jetons à double accolade.",
-      "subject": "Sujet",
-      "body": "Corps",
-      "editorHint": "Le formatage Markdown est pris en charge : utilisez **gras**, *italique*, des listes et des liens. Jetons : {tokens}.",
-      "savingChanges": "Économie...",
-      "saveChanges": "Enregistrer les modifications",
-      "resetTitle": "Réinitialiser aux valeurs par défaut ?",
-      "resetDescription": "Le \"{name}\" Le sujet et le corps seront remplacés par la valeur par défaut intégrée. Toute personnalisation sera perdue.",
-      "reset": "Réinitialiser",
-      "resetting": "Réinitialisation...",
-      "resetToDefault": "Réinitialiser aux valeurs par défaut",
-      "cancel": "Annuler",
-      "preview": "Aperçu",
-      "templateTypes": {
-        "invite": {
-          "label": "E-mail d'invitation",
-          "description": "Envoyé à un fournisseur lorsqu'un questionnaire est partagé pour la première fois."
-        },
-        "invite-password": {
-          "label": "E-mail d'invitation (protégé par mot de passe)",
-          "description": "Variante d'invitation qui inclut le mot de passe d'accès au portail."
-        },
-        "reminder": {
-          "label": "E-mail de rappel",
-          "description": "Coup de pouce envoyé à un fournisseur à l'approche de la date d'échéance."
-        },
-        "escalation": {
-          "label": "E-mail de remontée",
-          "description": "Envoyé au réviseur lorsqu'un questionnaire est en retard."
-        },
-        "submission": {
-          "label": "Soumission reçue par email",
-          "description": "Avertit le réviseur qu'un fournisseur a soumis des réponses."
-        },
-        "clarification": {
-          "label": "Renvoyé pour e-mail de clarification",
-          "description": "Envoyé à un fournisseur lors de la réouverture de l'évaluation pour plus d'informations."
-        },
-        "reset": {
-          "label": "E-mail de réinitialisation du mot de passe",
-          "description": "Envoyé au personnel interne qui demande une réinitialisation du mot de passe."
-        },
-        "expiry": {
-          "label": "E-mail de rappel d'expiration",
-          "description": "Envoyé au propriétaire des risques d'un fournisseur lorsqu'une certification ou un contrat est sur le point d'expirer."
-        }
-      },
+      "usesTitle": "Qu'est-ce qui utilise le courrier électronique",
+      "usesDescription": "Ces paramètres envoient les invitations, rappels, notifications d'escalade et de soumission, demandes de précision, réinitialisations de mots de passe et avis d'expiration.",
+      "linkTemplates": "Modèles d'e-mails",
+      "linkEmailTracking": "Suivi des e-mails",
       "success": "Paramètres de messagerie enregistrés.",
       "testSuccess": "E-mail test envoyé à {email}.",
-      "templateSaved": "{name} enregistré.",
-      "templateReset": "{name} réinitialiser par défaut.",
       "errors": {
         "invalidInput": "Entrée invalide.",
         "invalidEmail": "Entrez une adresse e-mail valide",
         "invalidPort": "Le port SMTP doit être compris entre 1 et 65535",
         "invalidRecipient": "Destinataire invalide.",
-        "smtpNotConfigured": "Enregistrez vos paramètres SMTP avant d'envoyer un e-mail de test.",
-        "unknownTemplate": "Modèle d'e-mail inconnu.",
-        "subjectRequired": "Le sujet est obligatoire.",
-        "bodyRequired": "Le corps est requis."
+        "smtpNotConfigured": "Enregistrez vos paramètres SMTP avant d'envoyer un e-mail de test."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Journal d'audit",
         "empty": "Aucune activité d'administration pour le moment."
       }
+    },
+    "templates": {
+      "metaTitle": "Admin — Modèles d'e-mails",
+      "title": "Modèles d'e-mails",
+      "subtitle": "Objet et corps du texte de chaque e-mail automatisé.",
+      "pickerTitle": "Modèles d'e-mails",
+      "pickerHint": "Sélectionnez un modèle pour modifier son sujet et son corps. Les valeurs dynamiques utilisent des jetons à double accolade.",
+      "groups": {
+        "assessments": "Évaluations",
+        "accountExpiry": "Notifications"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "E-mail d'invitation",
+          "description": "Envoyé à un fournisseur lorsqu'un questionnaire est partagé pour la première fois."
+        },
+        "invite-password": {
+          "label": "E-mail d'invitation (protégé par mot de passe)",
+          "description": "Variante d'invitation qui inclut le mot de passe d'accès au portail."
+        },
+        "reminder": {
+          "label": "E-mail de rappel",
+          "description": "Coup de pouce envoyé à un fournisseur à l'approche de la date d'échéance."
+        },
+        "escalation": {
+          "label": "E-mail de remontée",
+          "description": "Envoyé au réviseur lorsqu'un questionnaire est en retard."
+        },
+        "submission": {
+          "label": "Soumission reçue par email",
+          "description": "Avertit le réviseur qu'un fournisseur a soumis des réponses."
+        },
+        "clarification": {
+          "label": "Renvoyé pour e-mail de clarification",
+          "description": "Envoyé à un fournisseur lors de la réouverture de l'évaluation pour plus d'informations."
+        },
+        "reset": {
+          "label": "E-mail de réinitialisation du mot de passe",
+          "description": "Envoyé au personnel interne qui demande une réinitialisation du mot de passe."
+        },
+        "expiry": {
+          "label": "E-mail de rappel d'expiration",
+          "description": "Envoyé au propriétaire des risques d'un fournisseur lorsqu'une certification ou un contrat est sur le point d'expirer."
+        }
+      },
+      "subject": "Sujet",
+      "body": "Corps",
+      "editorHint": "Le formatage Markdown est pris en charge : utilisez **gras**, *italique*, des listes et des liens. Jetons : {tokens}.",
+      "tokenTitle": "Jetons disponibles",
+      "tokenHint": "Seuls les jetons que ce modèle reçoit réellement sont répertoriés. Cliquez sur un pour l'insérer dans le sujet ou le corps au niveau du curseur.",
+      "tokenTarget": "Insérer dans : {field}",
+      "savingChanges": "Économie...",
+      "saveChanges": "Enregistrer les modifications",
+      "resetTitle": "Réinitialiser aux valeurs par défaut ?",
+      "resetDescription": "Le \"{name}\" Le sujet et le corps seront remplacés par la valeur par défaut intégrée. Toute personnalisation sera perdue.",
+      "reset": "Réinitialiser",
+      "resetting": "Réinitialisation...",
+      "resetToDefault": "Réinitialiser aux valeurs par défaut",
+      "preview": "Aperçu",
+      "sampleTitle": "Envoyer un exemple d'e-mail",
+      "sampleHint": "Envoie un échantillon du modèle sélectionné via votre SMTP configuré avec le nom réel de l'organisation et des exemples de valeurs de jeton. L'exemple utilise le modèle enregistré, enregistrez donc d'abord les modifications.",
+      "sampleFor": "Modèle : {name}",
+      "sampleSavedNote": "Envoie la version enregistrée de ce modèle. Enregistrez d'abord vos modifications pour les tester.",
+      "recipient": "Destinataire",
+      "recipientPlaceholder": "vous@entreprise.com",
+      "sending": "Envoi...",
+      "send": "Envoyer un échantillon",
+      "sampleSent": "Exemple d'e-mail envoyé.",
+      "previewTitle": "Aperçu d'un échantillon en direct",
+      "previewDescription": "Rendu avec le nom réel de l'organisation et des exemples de valeurs de jeton issues de vos modifications actuelles.",
+      "previewSubject": "Sujet",
+      "previewBody": "Corps",
+      "unsavedSwitchTitle": "Supprimer les modifications non enregistrées ?",
+      "unsavedSwitch": "Vous avez des modifications non enregistrées dans ce modèle. Les jeter et changer ?",
+      "unsavedSwitchConfirm": "Ignorer les modifications",
+      "templateSaved": "{name} enregistré.",
+      "templateReset": "{name} réinitialiser par défaut.",
+      "errors": {
+        "unknownTemplate": "Modèle d'e-mail inconnu.",
+        "subjectRequired": "Le sujet est obligatoire.",
+        "bodyRequired": "Le corps est requis.",
+        "invalidRecipient": "Saisissez une adresse e-mail de destinataire valide.",
+        "sampleFailed": "Échec de l'envoi : vérifiez le journal des e-mails. Cause la plus courante : SMTP non configuré."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "Général",
         "appearance": "Apparence",
         "email": "E-mail",
+        "templates": "Modèles",
         "emailTracking": "Suivi des e-mails",
         "scoring": "Notation",
         "scheduling": "Planification",

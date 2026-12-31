@@ -67,8 +67,8 @@ Configure SMTP delivery and customise all email templates. Requires **Security: 
 
 | Section | Description |
 |---------|-------------|
-| **SMTP server** | Host, port, username, password, and sender details (from name and address) |
-| **Email templates** | 8 template types with customisable subject lines and body content. Body written in Markdown with a WYSIWYG editor — converted to styled HTML when sent. Supports `{{tokens}}` |
+| **Email** | SMTP host, port, username, password, sender details (from name and address), delivery status, test delivery, and links to email templates and tracking |
+| **Templates** | 8 template types grouped by Assessments and Notifications, with customisable subjects and Markdown bodies, per-template token insertion, live sample preview, rendered HTML preview, sample sends, and per-template reset. Supports `{{tokens}}` |
 
 See [Email Configuration](./email) for template token reference and SMTP setup.
 

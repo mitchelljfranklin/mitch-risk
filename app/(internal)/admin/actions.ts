@@ -99,6 +99,7 @@ import {
 } from "@/lib/settings";
 import { runUpdateCheck } from "@/lib/updates";
 import {
+  buildSampleEmailTokens,
   getEmailTemplateDefaults,
   getEmailTemplateDefinition,
 } from "@/lib/settings/email-templates";
@@ -373,7 +374,7 @@ export async function saveEmailTemplateAction(
   formData: FormData,
 ): Promise<SettingsActionState> {
   await requirePermission(PERMISSIONS.SECURITY_MANAGE);
-  const translations = await getTranslations("Admin.email");
+  const translations = await getTranslations("Admin.templates");
 
   const type = getField(formData, "type") ?? "";
   const definition = getEmailTemplateDefinition(type);
@@ -425,7 +426,7 @@ export async function resetEmailTemplateAction(
   formData: FormData,
 ): Promise<SettingsActionState> {
   await requirePermission(PERMISSIONS.SECURITY_MANAGE);
-  const translations = await getTranslations("Admin.email");
+  const translations = await getTranslations("Admin.templates");
 
   const type = getField(formData, "type") ?? "";
   const definition = getEmailTemplateDefinition(type);
@@ -454,6 +455,59 @@ export async function resetEmailTemplateAction(
     ok: true,
     message: translations("templateReset", { name: templateLabel }),
   };
+}
+
+export async function sendEmailTemplateSampleAction(
+  previousState: SettingsActionState,
+  formData: FormData,
+): Promise<SettingsActionState> {
+  await requirePermission(PERMISSIONS.SECURITY_MANAGE);
+  const translations = await getTranslations("Admin.templates");
+
+  const parsedRecipient = testRecipientSchema.safeParse(
+    getField(formData, "recipient")?.trim() ?? "",
+  );
+  if (!parsedRecipient.success) {
+    return {
+      ok: false,
+      message: translations("errors.invalidRecipient"),
+      field: "recipient",
+    };
+  }
+
+  const type = getField(formData, "type") ?? "";
+  const definition = getEmailTemplateDefinition(type);
+  if (!definition) {
+    return { ok: false, message: translations("errors.unknownTemplate") };
+  }
+
+  const sampleTokens = Object.fromEntries(
+    Object.entries(buildSampleEmailTokens()).filter(
+      ([token]) => token !== "appName",
+    ),
+  );
+  const { sendEmail } = await import("@/lib/email/mailer");
+  const user = await getCurrentUser();
+  const result = await sendEmail(
+    parsedRecipient.data,
+    definition.type,
+    sampleTokens,
+    { sentById: user?.id },
+  );
+
+  if (!result.ok) {
+    return { ok: false, message: translations("errors.sampleFailed") };
+  }
+
+  if (user) {
+    await logAuditBestEffort(
+      user.id,
+      AUDIT_ACTIONS.UPDATE_SETTINGS,
+      "Setting",
+      `email.template.sample.${definition.type}`,
+    );
+  }
+  return { ok: true, message: translations("sampleSent") };
 }
 
 export async function saveScoringSettings(

@@ -42,6 +42,7 @@ test.describe("admin home", () => {
     ).toBeVisible();
     await directory.getByRole("button", { name: "Clear search" }).click();
     await expect(directory.locator('a[href="/admin/users"]')).toBeVisible();
+    await expect(directory.locator('a[href="/admin/templates"]')).toBeVisible();
   });
 
   test("directory links and checklist items open their admin sections", async ({

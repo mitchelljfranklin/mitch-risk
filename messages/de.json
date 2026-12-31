@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Admin – E-Mail",
       "title": "E-Mail",
-      "subtitle": "SMTP-Zustellung und die für Lieferanten- und Prüfer-E-Mails verwendeten Vorlagen.",
+      "subtitle": "SMTP-Zustellung für Erinnerungen, Portal-Links und Passwort-Resets.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Wird zum Versenden von Lieferanteneinladungen und Erinnerungen verwendet. Das Passwort wird im Ruhezustand verschlüsselt.",
+      "statusConfigured": "SMTP konfiguriert",
+      "statusNotConfigured": "Nicht konfiguriert",
+      "missingHostTitle": "SMTP ist noch nicht konfiguriert",
+      "missingHostBody": "Ausgehende E-Mails sind deaktiviert, bis ein SMTP-Host gespeichert wird. Einladungen, Erinnerungen, Eskalationen, Portal-Links und Passwort-Resets können ohne sie nicht zugestellt werden.",
+      "loopbackTitle": "APP_URL zeigt auf eine Loopback-Adresse",
+      "loopbackBody": "APP_URL ist auf eingestellt {appUrl}. E-Mails enthalten daraus erstellte Links – die E-Mail-Clients der Empfänger können eine Loopback-Adresse nicht erreichen, sodass Bilder und Links fehlerhaft ankommen. Stellen Sie APP_URL auf die Adresse ein, die Ihre Empfänger erreichen können (LAN-IP oder öffentliche URL) und starten Sie neu.",
       "form": {
         "host": "SMTP-Host",
+        "hostHint": "Hostname Ihres SMTP-Relays, zum Beispiel smtp.sendgrid.net.",
         "port": "SMTP-Port",
+        "portHint": "Verwenden Sie 587 für STARTTLS oder 465 für implizites TLS (SSL/TLS).",
         "username": "SMTP-Benutzername",
         "password": "SMTP-Passwort",
         "passwordKeep": "Lassen Sie das Feld leer, um das aktuelle Passwort beizubehalten",
@@ -1691,73 +1699,25 @@
         "save": "Speichern"
       },
       "test": {
+        "title": "Testlieferung",
         "label": "Senden Sie eine Test-E-Mail an",
         "placeholder": "you@company.com",
         "sending": "Senden...",
         "send": "Test senden",
         "hint": "Versendet mit Ihren gespeicherten SMTP-Einstellungen. Speichern Sie alle Änderungen zunächst."
       },
-      "templatesTitle": "E-Mail-Vorlagen",
-      "templatesDescription": "Wählen Sie eine Vorlage aus, um deren Betreff und Text zu bearbeiten. Dynamische Werte verwenden Doppel-Klammer-Token.",
-      "subject": "Thema",
-      "body": "Körper",
-      "editorHint": "Markdown-Formatierung wird unterstützt – verwenden Sie **Fett**, *Kursiv*, Listen und Links. Token: {tokens}.",
-      "savingChanges": "Sparen...",
-      "saveChanges": "Änderungen speichern",
-      "resetTitle": "Auf Standard zurücksetzen?",
-      "resetDescription": "Der \"{name}„Betreff und Text werden durch die integrierte Standardeinstellung ersetzt. Jegliche Anpassung geht verloren.",
-      "reset": "Zurücksetzen",
-      "resetting": "Zurücksetzen...",
-      "resetToDefault": "Auf Standard zurücksetzen",
-      "cancel": "Stornieren",
-      "preview": "Vorschau",
-      "templateTypes": {
-        "invite": {
-          "label": "Einladung per E-Mail",
-          "description": "Wird an einen Anbieter gesendet, wenn ein Fragebogen zum ersten Mal geteilt wird."
-        },
-        "invite-password": {
-          "label": "Einladungs-E-Mail (passwortgeschützt)",
-          "description": "Einladungsvariante, die das Portal-Zugangspasswort beinhaltet."
-        },
-        "reminder": {
-          "label": "Erinnerungs-E-Mail",
-          "description": "An einen Lieferanten gesendeter Anstoß, wenn das Fälligkeitsdatum näher rückt."
-        },
-        "escalation": {
-          "label": "Eskalations-E-Mail",
-          "description": "Wird an den Prüfer gesendet, wenn ein Fragebogen überfällig ist."
-        },
-        "submission": {
-          "label": "Übermittlung per E-Mail erhalten",
-          "description": "Benachrichtigt den Prüfer, dass ein Anbieter Antworten eingereicht hat."
-        },
-        "clarification": {
-          "label": "Zur Klärung per E-Mail zurückgeschickt",
-          "description": "Wird an einen Anbieter gesendet, wenn die Bewertung erneut geöffnet wird, um weitere Informationen zu erhalten."
-        },
-        "reset": {
-          "label": "E-Mail zum Zurücksetzen des Passworts",
-          "description": "Wird an interne Mitarbeiter gesendet, die eine Passwortzurücksetzung anfordern."
-        },
-        "expiry": {
-          "label": "E-Mail mit Ablauferinnerung",
-          "description": "Wird an den Risikoverantwortlichen eines Anbieters gesendet, wenn eine Zertifizierung oder ein Vertrag bald abläuft."
-        }
-      },
+      "usesTitle": "Was nutzt E-Mail?",
+      "usesDescription": "Diese Einstellungen versenden Einladungen, Erinnerungen, Eskalations- und Übermittlungsbenachrichtigungen, Rückfragen, Passwort-Resets und Ablaufhinweise.",
+      "linkTemplates": "E-Mail-Vorlagen",
+      "linkEmailTracking": "E-Mail-Tracking",
       "success": "E-Mail-Einstellungen gespeichert.",
       "testSuccess": "Test-E-Mail gesendet an {email}.",
-      "templateSaved": "{name} gespeichert.",
-      "templateReset": "{name} auf Standard zurücksetzen.",
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
         "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
         "invalidPort": "Der SMTP-Port muss zwischen 1 und 65535 liegen",
         "invalidRecipient": "Ungültiger Empfänger.",
-        "smtpNotConfigured": "Speichern Sie Ihre SMTP-Einstellungen, bevor Sie eine Test-E-Mail senden.",
-        "unknownTemplate": "Unbekannte E-Mail-Vorlage.",
-        "subjectRequired": "Betreff ist erforderlich.",
-        "bodyRequired": "Körper ist erforderlich."
+        "smtpNotConfigured": "Speichern Sie Ihre SMTP-Einstellungen, bevor Sie eine Test-E-Mail senden."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Audit-Protokoll",
         "empty": "Noch keine Admin-Aktivität."
       }
+    },
+    "templates": {
+      "metaTitle": "Admin — E-Mail-Vorlagen",
+      "title": "E-Mail-Vorlagen",
+      "subtitle": "Betreff und Text für jede automatisierte E-Mail.",
+      "pickerTitle": "E-Mail-Vorlagen",
+      "pickerHint": "Wählen Sie eine Vorlage aus, um deren Betreff und Text zu bearbeiten. Dynamische Werte verwenden Doppel-Klammer-Token.",
+      "groups": {
+        "assessments": "Beurteilungen",
+        "accountExpiry": "Benachrichtigungen"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "Einladung per E-Mail",
+          "description": "Wird an einen Anbieter gesendet, wenn ein Fragebogen zum ersten Mal geteilt wird."
+        },
+        "invite-password": {
+          "label": "Einladungs-E-Mail (passwortgeschützt)",
+          "description": "Einladungsvariante, die das Portal-Zugangspasswort beinhaltet."
+        },
+        "reminder": {
+          "label": "Erinnerungs-E-Mail",
+          "description": "An einen Lieferanten gesendeter Anstoß, wenn das Fälligkeitsdatum näher rückt."
+        },
+        "escalation": {
+          "label": "Eskalations-E-Mail",
+          "description": "Wird an den Prüfer gesendet, wenn ein Fragebogen überfällig ist."
+        },
+        "submission": {
+          "label": "Übermittlung per E-Mail erhalten",
+          "description": "Benachrichtigt den Prüfer, dass ein Anbieter Antworten eingereicht hat."
+        },
+        "clarification": {
+          "label": "Zur Klärung per E-Mail zurückgeschickt",
+          "description": "Wird an einen Anbieter gesendet, wenn die Bewertung erneut geöffnet wird, um weitere Informationen zu erhalten."
+        },
+        "reset": {
+          "label": "E-Mail zum Zurücksetzen des Passworts",
+          "description": "Wird an interne Mitarbeiter gesendet, die eine Passwortzurücksetzung anfordern."
+        },
+        "expiry": {
+          "label": "E-Mail mit Ablauferinnerung",
+          "description": "Wird an den Risikoverantwortlichen eines Anbieters gesendet, wenn eine Zertifizierung oder ein Vertrag bald abläuft."
+        }
+      },
+      "subject": "Thema",
+      "body": "Körper",
+      "editorHint": "Markdown-Formatierung wird unterstützt – verwenden Sie **Fett**, *Kursiv*, Listen und Links. Token: {tokens}.",
+      "tokenTitle": "Verfügbare Token",
+      "tokenHint": "Es werden nur Token aufgeführt, die diese Vorlage tatsächlich erhält. Klicken Sie auf eines, um es am Cursor in den Betreff oder Textkörper einzufügen.",
+      "tokenTarget": "Einfügen in: {field}",
+      "savingChanges": "Sparen...",
+      "saveChanges": "Änderungen speichern",
+      "resetTitle": "Auf Standard zurücksetzen?",
+      "resetDescription": "Der \"{name}„Betreff und Text werden durch die integrierte Standardeinstellung ersetzt. Jegliche Anpassung geht verloren.",
+      "reset": "Zurücksetzen",
+      "resetting": "Zurücksetzen...",
+      "resetToDefault": "Auf Standard zurücksetzen",
+      "preview": "Vorschau",
+      "sampleTitle": "Senden Sie eine Beispiel-E-Mail",
+      "sampleHint": "Sendet ein Beispiel der ausgewählten Vorlage über Ihr konfiguriertes SMTP mit dem echten Organisationsnamen und Beispiel-Token-Werten. Das Beispiel verwendet die gespeicherte Vorlage. Speichern Sie daher zunächst die Änderungen.",
+      "sampleFor": "Vorlage: {name}",
+      "sampleSavedNote": "Sendet die gespeicherte Version dieser Vorlage. Speichern Sie Ihre Änderungen zunächst, um sie zu testen.",
+      "recipient": "Empfänger",
+      "recipientPlaceholder": "you@company.com",
+      "sending": "Senden...",
+      "send": "Probe senden",
+      "sampleSent": "Beispiel-E-Mail gesendet.",
+      "previewTitle": "Live-Beispielvorschau",
+      "previewDescription": "Gerendert mit dem echten Organisationsnamen und Beispieltokenwerten aus Ihren aktuellen Bearbeitungen.",
+      "previewSubject": "Betreff",
+      "previewBody": "Körper",
+      "unsavedSwitchTitle": "Nicht gespeicherte Änderungen verwerfen?",
+      "unsavedSwitch": "Sie haben nicht gespeicherte Änderungen in dieser Vorlage. Entsorgen und wechseln?",
+      "unsavedSwitchConfirm": "Änderungen verwerfen",
+      "templateSaved": "{name} gespeichert.",
+      "templateReset": "{name} auf Standard zurücksetzen.",
+      "errors": {
+        "unknownTemplate": "Unbekannte E-Mail-Vorlage.",
+        "subjectRequired": "Betreff ist erforderlich.",
+        "bodyRequired": "Körper ist erforderlich.",
+        "invalidRecipient": "Geben Sie eine gültige Empfänger-E-Mail-Adresse ein.",
+        "sampleFailed": "Senden fehlgeschlagen – überprüfen Sie das E-Mail-Protokoll. Häufigste Ursache: SMTP nicht konfiguriert."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "Allgemein",
         "appearance": "Aussehen",
         "email": "E-Mail",
+        "templates": "Vorlagen",
         "emailTracking": "E-Mail-Tracking",
         "scoring": "Wertung",
         "scheduling": "Terminplanung",

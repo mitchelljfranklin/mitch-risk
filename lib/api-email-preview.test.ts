@@ -22,9 +22,15 @@ vi.mock("@/lib/settings", () => ({
   getEmailTemplateSettings: mocks.getEmailTemplateSettings,
   getOrganizationSettings: mocks.getOrganizationSettings,
 }));
-vi.mock("@/lib/settings/email-templates", () => ({
-  getEmailTemplateDefinition: mocks.getEmailTemplateDefinition,
-}));
+vi.mock("@/lib/settings/email-templates", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/lib/settings/email-templates")
+  >("@/lib/settings/email-templates");
+  return {
+    ...actual,
+    getEmailTemplateDefinition: mocks.getEmailTemplateDefinition,
+  };
+});
 vi.mock("react-email", () => ({ render: vi.fn(async () => "<html></html>") }));
 vi.mock("marked", () => ({
   marked: { parse: vi.fn(async () => "<p>body</p>") },

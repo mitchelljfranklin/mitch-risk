@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Amministratore: e-mail",
       "title": "E-mail",
-      "subtitle": "Consegna SMTP e modelli utilizzati per le e-mail di fornitori e revisori.",
+      "subtitle": "Consegna SMTP per promemoria, collegamenti al portale e reimpostazione della password.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Utilizzato per inviare inviti e promemoria ai fornitori. La password è crittografata quando è inattiva.",
+      "statusConfigured": "SMTP configurato",
+      "statusNotConfigured": "Non configurato",
+      "missingHostTitle": "SMTP non è ancora configurato",
+      "missingHostBody": "La posta elettronica in uscita è disabilitata finché non viene salvato un host SMTP. Inviti, promemoria, escalation, collegamenti a portali e reimpostazioni di password non possono essere consegnati senza di esso.",
+      "loopbackTitle": "APP_URL punta a un indirizzo di loopback",
+      "loopbackBody": "APP_URL è impostato su {appUrl}. Le e-mail incorporano collegamenti creati da esso: i client di posta dei destinatari non possono raggiungere un indirizzo di loopback, quindi immagini e collegamenti arrivano interrotti. Imposta APP_URL sull'indirizzo che i tuoi destinatari possono raggiungere (IP LAN o URL pubblico) e riavvia.",
       "form": {
         "host": "Ospite SMTP",
+        "hostHint": "Nome host del tuo inoltro SMTP, ad esempio smtp.sendgrid.net.",
         "port": "Porta SMTP",
+        "portHint": "Utilizzare 587 per STARTTLS o 465 per TLS implicito (SSL/TLS).",
         "username": "Nome utente SMTP",
         "password": "Password SMTP",
         "passwordKeep": "Lascia vuoto per mantenere la password corrente",
@@ -1691,73 +1699,25 @@
         "save": "Salva"
       },
       "test": {
+        "title": "Prova di consegna",
         "label": "Invia un'e-mail di prova a",
         "placeholder": "tu@azienda.com",
         "sending": "Invio...",
         "send": "Invia prova",
         "hint": "Invia utilizzando le impostazioni SMTP salvate. Salva prima eventuali modifiche."
       },
-      "templatesTitle": "Modelli di posta elettronica",
-      "templatesDescription": "Seleziona un modello per modificarne l'oggetto e il corpo. I valori dinamici utilizzano token a doppia parentesi graffa.",
-      "subject": "Soggetto",
-      "body": "Corpo",
-      "editorHint": "È supportata la formattazione Markdown: utilizza **grassetto**, *corsivo*, elenchi e collegamenti. Gettoni: {tokens}.",
-      "savingChanges": "Risparmio...",
-      "saveChanges": "Salva modifiche",
-      "resetTitle": "Ripristinare le impostazioni predefinite?",
-      "resetDescription": "IL \"{name}\" l'oggetto e il corpo verranno sostituiti con quelli predefiniti integrati. Qualsiasi personalizzazione andrà persa.",
-      "reset": "Reset",
-      "resetting": "Reimpostazione...",
-      "resetToDefault": "Ripristina le impostazioni predefinite",
-      "cancel": "Cancellare",
-      "preview": "Anteprima",
-      "templateTypes": {
-        "invite": {
-          "label": "Invita e-mail",
-          "description": "Inviato a un fornitore quando un questionario viene condiviso per la prima volta."
-        },
-        "invite-password": {
-          "label": "Email di invito (protetto da password)",
-          "description": "Variante di invito che include la password di accesso al portale."
-        },
-        "reminder": {
-          "label": "E-mail di promemoria",
-          "description": "Sollecito inviato a un fornitore all'avvicinarsi della data di scadenza."
-        },
-        "escalation": {
-          "label": "E-mail di escalation",
-          "description": "Inviato al revisore quando un questionario scade."
-        },
-        "submission": {
-          "label": "Invio ricevuto via e-mail",
-          "description": "Notifica al revisore che un fornitore ha inviato risposte."
-        },
-        "clarification": {
-          "label": "Rimandato per email di chiarimento",
-          "description": "Inviato a un fornitore alla riapertura della valutazione per ulteriori informazioni."
-        },
-        "reset": {
-          "label": "E-mail di reimpostazione della password",
-          "description": "Inviato al personale interno che richiede la reimpostazione della password."
-        },
-        "expiry": {
-          "label": "E-mail di promemoria scadenza",
-          "description": "Inviato al responsabile del rischio di un fornitore quando una certificazione o un contratto è prossimo alla scadenza."
-        }
-      },
+      "usesTitle": "Cosa utilizza la posta elettronica",
+      "usesDescription": "Queste impostazioni consegnano inviti, promemoria, notifiche di escalation e invio, richieste di chiarimento, reimpostazioni di password e avvisi di scadenza.",
+      "linkTemplates": "Modelli di posta elettronica",
+      "linkEmailTracking": "Monitoraggio della posta elettronica",
       "success": "Impostazioni e-mail salvate.",
       "testSuccess": "E-mail di prova inviata a {email}.",
-      "templateSaved": "{name} salvato.",
-      "templateReset": "{name} ripristinare le impostazioni predefinite.",
       "errors": {
         "invalidInput": "Immissione non valida.",
         "invalidEmail": "Inserisci un indirizzo email valido",
         "invalidPort": "La porta SMTP deve essere compresa tra 1 e 65535",
         "invalidRecipient": "Destinatario non valido.",
-        "smtpNotConfigured": "Salva le tue impostazioni SMTP prima di inviare un'e-mail di prova.",
-        "unknownTemplate": "Modello email sconosciuto.",
-        "subjectRequired": "L'oggetto è obbligatorio.",
-        "bodyRequired": "È richiesto il corpo."
+        "smtpNotConfigured": "Salva le tue impostazioni SMTP prima di inviare un'e-mail di prova."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Registro di controllo",
         "empty": "Ancora nessuna attività amministrativa."
       }
+    },
+    "templates": {
+      "metaTitle": "Admin — Modelli di posta elettronica",
+      "title": "Modelli di posta elettronica",
+      "subtitle": "Oggetto e corpo della copia di ogni email automatizzata.",
+      "pickerTitle": "Modelli di posta elettronica",
+      "pickerHint": "Seleziona un modello per modificarne l'oggetto e il corpo. I valori dinamici utilizzano token a doppia parentesi graffa.",
+      "groups": {
+        "assessments": "Valutazioni",
+        "accountExpiry": "Notifiche"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "Invita e-mail",
+          "description": "Inviato a un fornitore quando un questionario viene condiviso per la prima volta."
+        },
+        "invite-password": {
+          "label": "Email di invito (protetto da password)",
+          "description": "Variante di invito che include la password di accesso al portale."
+        },
+        "reminder": {
+          "label": "E-mail di promemoria",
+          "description": "Sollecito inviato a un fornitore all'avvicinarsi della data di scadenza."
+        },
+        "escalation": {
+          "label": "E-mail di escalation",
+          "description": "Inviato al revisore quando un questionario scade."
+        },
+        "submission": {
+          "label": "Invio ricevuto via e-mail",
+          "description": "Notifica al revisore che un fornitore ha inviato risposte."
+        },
+        "clarification": {
+          "label": "Rimandato per email di chiarimento",
+          "description": "Inviato a un fornitore alla riapertura della valutazione per ulteriori informazioni."
+        },
+        "reset": {
+          "label": "E-mail di reimpostazione della password",
+          "description": "Inviato al personale interno che richiede la reimpostazione della password."
+        },
+        "expiry": {
+          "label": "E-mail di promemoria scadenza",
+          "description": "Inviato al responsabile del rischio di un fornitore quando una certificazione o un contratto è prossimo alla scadenza."
+        }
+      },
+      "subject": "Soggetto",
+      "body": "Corpo",
+      "editorHint": "È supportata la formattazione Markdown: utilizza **grassetto**, *corsivo*, elenchi e collegamenti. Gettoni: {tokens}.",
+      "tokenTitle": "Gettoni disponibili",
+      "tokenHint": "Vengono elencati solo i token effettivamente ricevuti da questo modello. Fare clic su uno per inserirlo nell'oggetto o nel corpo in corrispondenza del cursore.",
+      "tokenTarget": "Inserimento in: {field}",
+      "savingChanges": "Risparmio...",
+      "saveChanges": "Salva modifiche",
+      "resetTitle": "Ripristinare le impostazioni predefinite?",
+      "resetDescription": "IL \"{name}\" l'oggetto e il corpo verranno sostituiti con quelli predefiniti integrati. Qualsiasi personalizzazione andrà persa.",
+      "reset": "Reset",
+      "resetting": "Reimpostazione...",
+      "resetToDefault": "Ripristina le impostazioni predefinite",
+      "preview": "Anteprima",
+      "sampleTitle": "Invia un'e-mail di esempio",
+      "sampleHint": "Invia un esempio del modello selezionato tramite l'SMTP configurato con il nome dell'organizzazione reale e i valori del token di esempio. L'esempio utilizza il modello salvato, quindi salva prima le modifiche.",
+      "sampleFor": "Modello: {name}",
+      "sampleSavedNote": "Invia la versione salvata di questo modello. Salva prima le modifiche per testarle.",
+      "recipient": "Destinatario",
+      "recipientPlaceholder": "tu@azienda.com",
+      "sending": "Invio...",
+      "send": "Invia campione",
+      "sampleSent": "E-mail di esempio inviata.",
+      "previewTitle": "Anteprima del campione dal vivo",
+      "previewDescription": "Resi con il nome reale dell'organizzazione e valori di token di esempio dalle modifiche attuali.",
+      "previewSubject": "Oggetto",
+      "previewBody": "Corpo",
+      "unsavedSwitchTitle": "Eliminare le modifiche non salvate?",
+      "unsavedSwitch": "Sono presenti modifiche non salvate in questo modello. Scartarli e cambiare?",
+      "unsavedSwitchConfirm": "Annulla modifiche",
+      "templateSaved": "{name} salvato.",
+      "templateReset": "{name} ripristinare le impostazioni predefinite.",
+      "errors": {
+        "unknownTemplate": "Modello email sconosciuto.",
+        "subjectRequired": "L'oggetto è obbligatorio.",
+        "bodyRequired": "È richiesto il corpo.",
+        "invalidRecipient": "Inserisci un indirizzo email del destinatario valido.",
+        "sampleFailed": "Invio non riuscito: controlla il registro della posta elettronica. Causa più comune: SMTP non configurato."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "Generale",
         "appearance": "Aspetto",
         "email": "E-mail",
+        "templates": "Modelli",
         "emailTracking": "Monitoraggio della posta elettronica",
         "scoring": "Punteggio",
         "scheduling": "Pianificazione",

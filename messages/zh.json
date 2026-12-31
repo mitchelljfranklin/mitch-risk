@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "管理员 — 电子邮件",
       "title": "电子邮件",
-      "subtitle": "SMTP 传送以及用于供应商和审阅者电子邮件的模板。",
+      "subtitle": "用于提醒、门户链接和密码重置的 SMTP 传送。",
       "smtpTitle": "邮件传输协议",
       "smtpDescription": "用于发送供应商邀请和提醒。密码静态加密。",
+      "statusConfigured": "已配置 SMTP",
+      "statusNotConfigured": "未配置",
+      "missingHostTitle": "尚未配置 SMTP",
+      "missingHostBody": "在保存 SMTP 主机之前，外发电子邮件处于禁用状态。没有它，邀请、提醒、升级、门户链接和密码重置将无法送达。",
+      "loopbackTitle": "APP_URL 指向环回地址",
+      "loopbackBody": "APP_URL 设置为 {appUrl}。电子邮件嵌入了从中构建的链接 - 收件人的邮件客户端无法到达环回地址，因此图像和链接到达时已损坏。将 APP_URL 设置为收件人可以访问的地址（LAN IP 或公共 URL）并重新启动。",
       "form": {
         "host": "SMTP主机",
+        "hostHint": "SMTP 中继的主机名，例如 smtp.sendgrid.net。",
         "port": "SMTP端口",
+        "portHint": "使用 587 表示 STARTTLS，或使用 465 表示隐式 TLS (SSL/TLS)。",
         "username": "SMTP 用户名",
         "password": "SMTP密码",
         "passwordKeep": "留空以保留当前密码",
@@ -1691,73 +1699,25 @@
         "save": "节省"
       },
       "test": {
+        "title": "测试交付",
         "label": "发送测试电子邮件至",
         "placeholder": "你@company.com",
         "sending": "正在发送...",
         "send": "发送测试",
         "hint": "使用您保存的 SMTP 设置发送。首先保存所有更改。"
       },
-      "templatesTitle": "电子邮件模板",
-      "templatesDescription": "选择一个模板来编辑其主题和正文。动态值使用双括号标记。",
-      "subject": "主题",
-      "body": "身体",
-      "editorHint": "支持 Markdown 格式 - 使用**粗体**、*斜体*、列表和链接。代币： {tokens}.",
-      "savingChanges": "保存...",
-      "saveChanges": "保存更改",
-      "resetTitle": "重置为默认值？",
-      "resetDescription": "这 ”{name}\" 主题和正文将替换为内置默认值。任何自定义都将丢失。",
-      "reset": "重置",
-      "resetting": "正在重置...",
-      "resetToDefault": "重置为默认值",
-      "cancel": "取消",
-      "preview": "预览",
-      "templateTypes": {
-        "invite": {
-          "label": "邀请邮件",
-          "description": "首次共享调查问卷时发送给供应商。"
-        },
-        "invite-password": {
-          "label": "邀请电子邮件（受密码保护）",
-          "description": "包含门户访问密码的邀请变体。"
-        },
-        "reminder": {
-          "label": "提醒邮件",
-          "description": "随着截止日期的临近，向供应商发送推送。"
-        },
-        "escalation": {
-          "label": "升级电子邮件",
-          "description": "当调查问卷过期时发送给审阅者。"
-        },
-        "submission": {
-          "label": "提交收到邮件",
-          "description": "通知审阅者供应商已提交答案。"
-        },
-        "clarification": {
-          "label": "发回澄清电子邮件",
-          "description": "当评估重新开放以获取更多信息时发送给供应商。"
-        },
-        "reset": {
-          "label": "密码重置电子邮件",
-          "description": "发送给要求重置密码的内部员工。"
-        },
-        "expiry": {
-          "label": "到期提醒邮件",
-          "description": "当认证或合同即将到期时发送给供应商的风险负责人。"
-        }
-      },
+      "usesTitle": "什么使用电子邮件",
+      "usesDescription": "这些设置用于发送邀请、提醒、升级和提交通知、澄清请求、密码重置以及到期通知。",
+      "linkTemplates": "电子邮件模板",
+      "linkEmailTracking": "电子邮件追踪",
       "success": "电子邮件设置已保存。",
       "testSuccess": "测试电子邮件发送至 {email}.",
-      "templateSaved": "{name} 已保存。",
-      "templateReset": "{name} 重置为默认值。",
       "errors": {
         "invalidInput": "输入无效。",
         "invalidEmail": "输入有效的电子邮件地址",
         "invalidPort": "SMTP 端口必须介于 1 到 65535 之间",
         "invalidRecipient": "收件人无效。",
-        "smtpNotConfigured": "在发送测试电子邮件之前保存您的 SMTP 设置。",
-        "unknownTemplate": "未知的电子邮件模板。",
-        "subjectRequired": "主题为必填项。",
-        "bodyRequired": "身体是必需的。"
+        "smtpNotConfigured": "在发送测试电子邮件之前保存您的 SMTP 设置。"
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "审计日志",
         "empty": "尚无管理活动。"
       }
+    },
+    "templates": {
+      "metaTitle": "管理 — 电子邮件模板",
+      "title": "电子邮件模板",
+      "subtitle": "每封自动电子邮件的主题和正文副本。",
+      "pickerTitle": "电子邮件模板",
+      "pickerHint": "选择一个模板来编辑其主题和正文。动态值使用双括号标记。",
+      "groups": {
+        "assessments": "评估",
+        "accountExpiry": "通知"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "邀请邮件",
+          "description": "首次共享调查问卷时发送给供应商。"
+        },
+        "invite-password": {
+          "label": "邀请电子邮件（受密码保护）",
+          "description": "包含门户访问密码的邀请变体。"
+        },
+        "reminder": {
+          "label": "提醒邮件",
+          "description": "随着截止日期的临近，向供应商发送推送。"
+        },
+        "escalation": {
+          "label": "升级电子邮件",
+          "description": "当调查问卷过期时发送给审阅者。"
+        },
+        "submission": {
+          "label": "提交收到邮件",
+          "description": "通知审阅者供应商已提交答案。"
+        },
+        "clarification": {
+          "label": "发回澄清电子邮件",
+          "description": "当评估重新开放以获取更多信息时发送给供应商。"
+        },
+        "reset": {
+          "label": "密码重置电子邮件",
+          "description": "发送给要求重置密码的内部员工。"
+        },
+        "expiry": {
+          "label": "到期提醒邮件",
+          "description": "当认证或合同即将到期时发送给供应商的风险负责人。"
+        }
+      },
+      "subject": "主题",
+      "body": "身体",
+      "editorHint": "支持 Markdown 格式 - 使用**粗体**、*斜体*、列表和链接。代币： {tokens}.",
+      "tokenTitle": "可用代币",
+      "tokenHint": "仅列出该模板实际接收的令牌。单击其中一个将其插入到光标处的主题或正文中。",
+      "tokenTarget": "插入到： {field}",
+      "savingChanges": "保存...",
+      "saveChanges": "保存更改",
+      "resetTitle": "重置为默认值？",
+      "resetDescription": "这 ”{name}\" 主题和正文将替换为内置默认值。任何自定义都将丢失。",
+      "reset": "重置",
+      "resetting": "正在重置...",
+      "resetToDefault": "重置为默认值",
+      "preview": "预览",
+      "sampleTitle": "发送示例电子邮件",
+      "sampleHint": "通过您配置的 SMTP 发送所选模板的一份示例，其中包含真实组织名称和示例令牌值。该示例使用保存的模板，因此请先保存编辑。",
+      "sampleFor": "模板： {name}",
+      "sampleSavedNote": "发送此模板的保存版本。首先保存您的编辑以进行测试。",
+      "recipient": "接受者",
+      "recipientPlaceholder": "你@company.com",
+      "sending": "正在发送...",
+      "send": "发送样品",
+      "sampleSent": "已发送示例电子邮件。",
+      "previewTitle": "实时样本预览",
+      "previewDescription": "使用真实组织名称和当前编辑的示例标记值进行渲染。",
+      "previewSubject": "主题",
+      "previewBody": "身体",
+      "unsavedSwitchTitle": "放弃未保存的更改？",
+      "unsavedSwitch": "您在此模板中有未保存的更改。丢弃它们并切换？",
+      "unsavedSwitchConfirm": "放弃更改",
+      "templateSaved": "{name} 已保存。",
+      "templateReset": "{name} 重置为默认值。",
+      "errors": {
+        "unknownTemplate": "未知的电子邮件模板。",
+        "subjectRequired": "主题为必填项。",
+        "bodyRequired": "身体是必需的。",
+        "invalidRecipient": "输入有效的收件人电子邮件地址。",
+        "sampleFailed": "发送失败 — 检查电子邮件日志。最常见的原因：未配置 SMTP。"
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "一般的",
         "appearance": "外貌",
         "email": "电子邮件",
+        "templates": "模板",
         "emailTracking": "电子邮件追踪",
         "scoring": "评分",
         "scheduling": "调度",

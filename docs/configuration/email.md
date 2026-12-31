@@ -2,7 +2,7 @@
 
 Mitch‑Risk sends email notifications (assessment invitations, reminders, escalations, password resets) via **Nodemailer over SMTP**. Any standard SMTP relay works — SendGrid, Mailgun, AWS SES, or your organisation's mail server.
 
-Configuration is in-app under **Admin → Email** (requires **Security: manage** permission).
+Configuration is in-app under **Admin → Email** (requires **Security: manage** permission). Email subject and body copy lives on its own **Admin → Templates** page.
 
 ## Setup
 
@@ -15,11 +15,15 @@ Configuration is in-app under **Admin → Email** (requires **Security: manage**
    - **From Address** — email address that sends notifications
    - **From Name** — display name (e.g. "Mitch‑Risk")
 3. Click **Save** to store the SMTP settings
-4. In **Send test email to**, enter a recipient address and click **Send test** to verify delivery using the saved SMTP settings (save any changes first)
+4. In **Test delivery**, enter a recipient address and click **Send test** to verify delivery using the saved SMTP settings (save any changes first)
+
+The page shows whether SMTP is configured and warns when no SMTP host is saved or when `APP_URL` points at a loopback address (emails embed absolute links derived from `APP_URL`, so loopback links arrive broken for recipients). Header actions and the **What uses email** panel link to **Admin → Templates** and **Admin → Email tracking** (tracking requires **Settings: manage**).
 
 ## Email templates
 
-All email subjects and bodies are customisable under **Admin → Email → Email templates**. The body editor is a WYSIWYG Markdown editor with a live preview. When an email is sent, the Markdown body is automatically converted to styled HTML — vendors and reviewers receive properly formatted emails. Tokens work in both subjects and bodies:
+All email subjects and bodies are customisable under **Admin → Templates**. The page lists templates grouped by **Assessments** and **Notifications**; select one to edit its subject and Markdown body. Each template shows only the tokens it actually receives, and clicking a token inserts it into the subject or body at the cursor. The live sample preview renders your current edits with the real organization name and sample values; **Preview** opens the rendered HTML email.
+
+Changes are saved per template. Use **Reset to default** to restore the selected template's subject and body to the built-in default. When an email is sent, the Markdown body is automatically converted to styled HTML - vendors and reviewers receive properly formatted emails. Tokens work in both subjects and bodies:
 
 ```
 {{vendorName}}, {{assessmentTitle}}, {{portalUrl}}, {{dueDate}},
@@ -28,18 +32,20 @@ All email subjects and bodies are customisable under **Admin → Email → Email
 {{portalPassword}}
 ```
 
-| Template type | Trigger |
-|---|---|
-| **Invite** | Assessment sent to vendor |
-| **Invite (password)** | Password-protected assessment sent |
-| **Reminder** | Cron: due in N days (configurable offsets) |
-| **Escalation** | Cron: overdue at or past threshold |
-| **Submission** | Vendor submits assessment |
-| **Clarification** | Reviewer requests more info from vendor |
-| **Reset** | Staff user requests password reset |
-| **Expiry** | Cron: certification or contract expiring |
+| Template type | Group | Trigger |
+|---|---|---|
+| **Invite** | Assessments | Assessment sent to vendor |
+| **Invite (password)** | Assessments | Password-protected assessment sent |
+| **Reminder** | Assessments | Cron: due in N days (configurable offsets) |
+| **Escalation** | Assessments | Cron: overdue at or past threshold |
+| **Submission** | Assessments | Vendor submits assessment |
+| **Clarification** | Assessments | Reviewer requests more info from vendor |
+| **Reset** | Notifications | Staff user requests password reset |
+| **Expiry** | Notifications | Cron: certification or contract expiring |
 
-The scheduled **portfolio board pack** email and PDF attachment are generated from localized built-in text and are not editable in the Email templates editor; configure recipients and schedule under Admin → Scheduling.
+**Send a sample email** delivers the selected saved template to a recipient through the configured SMTP using real organization details and sample token values, and records it in the email log. Save edits before sending a sample.
+
+The scheduled **portfolio board pack** email and PDF attachment are generated from localized built-in text and are not editable on the Templates page; configure recipients and schedule under Admin → Scheduling.
 
 ## Email logging
 

@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Admin — Email",
       "title": "Email",
-      "subtitle": "SMTP delivery and the templates used for vendor and reviewer emails.",
+      "subtitle": "SMTP delivery for reminders, portal links, and password resets.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Used to send vendor invites and reminders. The password is encrypted at rest.",
+      "statusConfigured": "SMTP configured",
+      "statusNotConfigured": "Not configured",
+      "missingHostTitle": "SMTP is not configured yet",
+      "missingHostBody": "Outbound email is disabled until an SMTP host is saved. Invitations, reminders, escalations, portal links and password resets cannot be delivered without it.",
+      "loopbackTitle": "APP_URL points at a loopback address",
+      "loopbackBody": "APP_URL is set to {appUrl}. Emails embed links built from it — recipients' mail clients cannot reach a loopback address, so images and links arrive broken. Set APP_URL to the address your recipients can reach (LAN IP or public URL) and restart.",
       "form": {
         "host": "SMTP host",
+        "hostHint": "Hostname of your SMTP relay, for example smtp.sendgrid.net.",
         "port": "SMTP port",
+        "portHint": "Use 587 for STARTTLS or 465 for implicit TLS (SSL/TLS).",
         "username": "SMTP username",
         "password": "SMTP password",
         "passwordKeep": "Leave blank to keep current password",
@@ -1691,73 +1699,25 @@
         "save": "Save"
       },
       "test": {
+        "title": "Test delivery",
         "label": "Send test email to",
         "placeholder": "you@company.com",
         "sending": "Sending...",
         "send": "Send test",
         "hint": "Sends using your saved SMTP settings. Save any changes first."
       },
-      "templatesTitle": "Email templates",
-      "templatesDescription": "Select a template to edit its subject and body. Dynamic values use double-brace tokens.",
-      "subject": "Subject",
-      "body": "Body",
-      "editorHint": "Markdown formatting is supported — use **bold**, *italic*, lists, and links. Tokens: {tokens}.",
-      "savingChanges": "Saving...",
-      "saveChanges": "Save changes",
-      "resetTitle": "Reset to default?",
-      "resetDescription": "The \"{name}\" subject and body will be replaced with the built-in default. Any customisation will be lost.",
-      "reset": "Reset",
-      "resetting": "Resetting...",
-      "resetToDefault": "Reset to default",
-      "cancel": "Cancel",
-      "preview": "Preview",
-      "templateTypes": {
-        "invite": {
-          "label": "Invite email",
-          "description": "Sent to a vendor when a questionnaire is first shared."
-        },
-        "invite-password": {
-          "label": "Invite email (password protected)",
-          "description": "Invite variant that includes the portal access password."
-        },
-        "reminder": {
-          "label": "Reminder email",
-          "description": "Nudge sent to a vendor as the due date approaches."
-        },
-        "escalation": {
-          "label": "Escalation email",
-          "description": "Sent to the reviewer when a questionnaire becomes overdue."
-        },
-        "submission": {
-          "label": "Submission received email",
-          "description": "Notifies the reviewer that a vendor has submitted answers."
-        },
-        "clarification": {
-          "label": "Sent back for clarification email",
-          "description": "Sent to a vendor when the assessment is reopened for more information."
-        },
-        "reset": {
-          "label": "Password reset email",
-          "description": "Sent to internal staff who request a password reset."
-        },
-        "expiry": {
-          "label": "Expiry reminder email",
-          "description": "Sent to a vendor's risk owner when a certification or contract is nearing expiry."
-        }
-      },
+      "usesTitle": "What uses email",
+      "usesDescription": "These settings deliver assessment invitations, reminders, escalation and submission notifications, clarification requests, password resets and expiry notices.",
+      "linkTemplates": "Email templates",
+      "linkEmailTracking": "Email tracking",
       "success": "Email settings saved.",
       "testSuccess": "Test email sent to {email}.",
-      "templateSaved": "{name} saved.",
-      "templateReset": "{name} reset to default.",
       "errors": {
         "invalidInput": "Invalid input.",
         "invalidEmail": "Enter a valid email address",
         "invalidPort": "SMTP port must be between 1 and 65535",
         "invalidRecipient": "Invalid recipient.",
-        "smtpNotConfigured": "Save your SMTP settings before sending a test email.",
-        "unknownTemplate": "Unknown email template.",
-        "subjectRequired": "Subject is required.",
-        "bodyRequired": "Body is required."
+        "smtpNotConfigured": "Save your SMTP settings before sending a test email."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Audit log",
         "empty": "No admin activity yet."
       }
+    },
+    "templates": {
+      "metaTitle": "Admin — Email templates",
+      "title": "Email templates",
+      "subtitle": "Subject and body copy for every automated email.",
+      "pickerTitle": "Email templates",
+      "pickerHint": "Select a template to edit its subject and body. Dynamic values use double-brace tokens.",
+      "groups": {
+        "assessments": "Assessments",
+        "accountExpiry": "Notifications"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "Invite email",
+          "description": "Sent to a vendor when a questionnaire is first shared."
+        },
+        "invite-password": {
+          "label": "Invite email (password protected)",
+          "description": "Invite variant that includes the portal access password."
+        },
+        "reminder": {
+          "label": "Reminder email",
+          "description": "Nudge sent to a vendor as the due date approaches."
+        },
+        "escalation": {
+          "label": "Escalation email",
+          "description": "Sent to the reviewer when a questionnaire becomes overdue."
+        },
+        "submission": {
+          "label": "Submission received email",
+          "description": "Notifies the reviewer that a vendor has submitted answers."
+        },
+        "clarification": {
+          "label": "Sent back for clarification email",
+          "description": "Sent to a vendor when the assessment is reopened for more information."
+        },
+        "reset": {
+          "label": "Password reset email",
+          "description": "Sent to internal staff who request a password reset."
+        },
+        "expiry": {
+          "label": "Expiry reminder email",
+          "description": "Sent to a vendor's risk owner when a certification or contract is nearing expiry."
+        }
+      },
+      "subject": "Subject",
+      "body": "Body",
+      "editorHint": "Markdown formatting is supported — use **bold**, *italic*, lists, and links. Tokens: {tokens}.",
+      "tokenTitle": "Available tokens",
+      "tokenHint": "Only tokens this template actually receives are listed. Click one to insert it into the subject or body at the cursor.",
+      "tokenTarget": "Inserting into: {field}",
+      "savingChanges": "Saving...",
+      "saveChanges": "Save changes",
+      "resetTitle": "Reset to default?",
+      "resetDescription": "The \"{name}\" subject and body will be replaced with the built-in default. Any customisation will be lost.",
+      "reset": "Reset",
+      "resetting": "Resetting...",
+      "resetToDefault": "Reset to default",
+      "preview": "Preview",
+      "sampleTitle": "Send a sample email",
+      "sampleHint": "Sends one sample of the selected template through your configured SMTP with the real organization name and sample token values. The sample uses the saved template, so save edits first.",
+      "sampleFor": "Template: {name}",
+      "sampleSavedNote": "Sends the saved version of this template. Save your edits first to test them.",
+      "recipient": "Recipient",
+      "recipientPlaceholder": "you@company.com",
+      "sending": "Sending...",
+      "send": "Send sample",
+      "sampleSent": "Sample email sent.",
+      "previewTitle": "Live sample preview",
+      "previewDescription": "Rendered with the real organization name and sample token values from your current edits.",
+      "previewSubject": "Subject",
+      "previewBody": "Body",
+      "unsavedSwitchTitle": "Discard unsaved changes?",
+      "unsavedSwitch": "You have unsaved changes in this template. Discard them and switch?",
+      "unsavedSwitchConfirm": "Discard changes",
+      "templateSaved": "{name} saved.",
+      "templateReset": "{name} reset to default.",
+      "errors": {
+        "unknownTemplate": "Unknown email template.",
+        "subjectRequired": "Subject is required.",
+        "bodyRequired": "Body is required.",
+        "invalidRecipient": "Enter a valid recipient email address.",
+        "sampleFailed": "Send failed — check the email log. Most common cause: SMTP not configured."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "General",
         "appearance": "Appearance",
         "email": "Email",
+        "templates": "Templates",
         "emailTracking": "Email tracking",
         "scoring": "Scoring",
         "scheduling": "Scheduling",
