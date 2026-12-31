@@ -2,7 +2,7 @@
 
 Mitch‑Risk supports full visual customisation to match your organisation's identity. All settings are configured under **Admin → Appearance** and require the **Settings: manage** permission.
 
-Changes take effect immediately — no restart or rebuild required.
+Changes take effect immediately — no restart or rebuild required. The Appearance page includes a live light/dark brand preview, a contrast check, a page-width rules summary and the last-updated audit stamp.
 
 ---
 
@@ -28,7 +28,7 @@ The logo appears in:
 - The **login screen** — centred above the sign-in form
 - The **public Trust Center**
 
-To change it, navigate to **Admin → Appearance** and click the logo area to upload or replace. Click **Remove logo** to revert to the text-only organisation name display.
+To change it, navigate to **Admin → Appearance** and choose a file to upload or replace the logo. Click **Remove logo** to revert to the text-only organisation name display.
 
 ---
 
@@ -41,7 +41,7 @@ To change it, navigate to **Admin → Appearance** and click the logo area to up
 | **Primary colour** | Buttons, links, active navigation items, focus rings, toggle switches, and form accents |
 | **Secondary colour** | Secondary buttons, badges/pills, and neutral secondary surfaces (light mode only; dark mode keeps the built-in palette) |
 
-Both accept any valid CSS hex colour (e.g. `#2563eb`). Leave a field blank to use the default.
+Both accept any valid CSS hex colour (e.g. `#2563eb`). Leave a field blank (or click **Reset**) to use the default. The **Contrast check** beside the colour fields shows the WCAG contrast ratio for primary (light and dark accents), secondary and accent text against their tinted surfaces; 4.5:1 or higher marks the row as passing AA. In dark mode the secondary colour keeps the fixed dark-theme palette.
 
 ### RAG (Red / Amber / Blue / Green) Palette
 
@@ -93,7 +93,9 @@ Affects: cards, buttons, inputs, dropdowns, modals, badges, and tabs.
 | **Wide** | Content is centred with a 96rem maximum width. A middle ground for large displays that still benefits from a readable line length. |
 | **Full** | All page content stretches to the full browser width. Useful for very wide displays or when you want maximum table space. |
 
-Detail, edit, creation, import, and preview routes for vendors, assessments, templates, frameworks and self-assessment share the same content frame (the template preview follows the templates Wide minimum), so moving between them does not change the layout width. The personal profile stays constrained and narrow.
+Detail, edit, creation, import, and preview routes for vendors, assessments, templates, frameworks and self-assessment share the same content frame (the template preview follows the templates Wide minimum), so moving between them does not change the layout width. The personal profile and other routes follow the configured setting.
+
+On the Appearance page, page width is chosen from three cards (Constrained, Wide, Full width) and border radius has both a number input and a slider. The **Page width rules** card summarises which route groups are always full, which keep a Wide minimum, and which follow this global setting.
 
 ---
 
@@ -107,4 +109,6 @@ When you change a colour, the new value is written to the database. The next pag
 
 ## Resetting to Defaults
 
-To restore the default appearance, clear each colour field and save. The application falls back to its built-in design tokens for any blank field. The logo can be removed by clicking **Remove logo**.
+Use **Reset to defaults** in the page header (with confirmation) to restore the built-in design tokens: brand colours are cleared, border radius returns to the default, page width returns to Constrained, and any uploaded logo is removed. This also writes an audit entry, which updates the **Last updated** stamp.
+
+**Reset changes** in the sticky save bar only discards unsaved edits in the current form; **Reset** next to a colour field clears that colour back to the built-in default.

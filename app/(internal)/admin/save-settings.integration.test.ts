@@ -537,6 +537,46 @@ describe("settings save isolation (integration)", () => {
     expect(await getEmailLogRetention()).toBe(18);
   });
 
+  it("resets appearance to defaults and removes the uploaded logo", async () => {
+    await updateAppearanceSettings({
+      primaryHex: "#123456",
+      secondaryHex: "#654321",
+      logoKey: "mitch-risk/reset-logo.png",
+      borderRadius: 14,
+      pageWidth: "full",
+    });
+    const deleteSpy = vi.spyOn(storage, "delete").mockResolvedValue();
+    try {
+      const formData = new FormData();
+      formData.set("resetToDefaults", "true");
+      formData.set("primaryHex", "not-a-colour");
+
+      const result = await saveAppearanceSettings(undefined, formData);
+
+      expect(result).toEqual({
+        ok: true,
+        message: "resetSuccess",
+        savedAppearance: {
+          primaryHex: "",
+          secondaryHex: "",
+          logoKey: "",
+          borderRadius: 10,
+          pageWidth: "constrained",
+        },
+      });
+      expect(deleteSpy).toHaveBeenCalledWith("mitch-risk/reset-logo.png");
+      expect(await getAppearanceSettings()).toEqual({
+        primaryHex: "",
+        secondaryHex: "",
+        logoKey: "",
+        borderRadius: 10,
+        pageWidth: "constrained",
+      });
+    } finally {
+      deleteSpy.mockRestore();
+    }
+  });
+
   it("prefers a newly uploaded logo over a stale removeLogo flag", async () => {
     await updateAppearanceSettings({
       primaryHex: "",

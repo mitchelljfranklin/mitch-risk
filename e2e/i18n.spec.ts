@@ -765,7 +765,7 @@ test.describe("internal shell", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Radio de borde (px)")).toBeVisible();
     await expect(
-      page.getByRole("combobox", { name: "Ancho de página" }),
+      page.getByRole("group", { name: "Ancho de página" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Guardar apariencia" }),

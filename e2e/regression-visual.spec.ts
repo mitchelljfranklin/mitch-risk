@@ -87,8 +87,10 @@ test.describe("visual regression guards", () => {
     try {
       await signInAsAdmin(page);
       await page.goto("/admin/appearance");
-      await page.getByLabel("Page width").click();
-      await page.getByRole("option", { name: "Wide" }).click();
+      await page
+        .getByRole("group", { name: "Page width" })
+        .getByText("Wide", { exact: true })
+        .click();
       await page.getByRole("button", { name: "Save appearance" }).click();
       await expect(page.getByText("Appearance settings saved.")).toBeVisible({
         timeout: 30000,

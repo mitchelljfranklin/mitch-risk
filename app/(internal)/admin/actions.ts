@@ -62,6 +62,7 @@ import {
   DEFAULT_BORDER_RADIUS,
 } from "@/lib/appearance-defaults";
 import { isPageWidth } from "@/lib/page-width";
+import { HEX_COLOR_PATTERN } from "@/lib/theme-colors";
 import {
   isUploadExtension,
   MAX_UPLOAD_MB,
@@ -102,6 +103,7 @@ import {
   getEmailTemplateDefinition,
 } from "@/lib/settings/email-templates";
 import {
+  appearanceSettingsSchema,
   emailSettingsSchema,
   organizationSettingsSchema,
   scoringSettingsSchema,
@@ -899,12 +901,84 @@ export async function generateBreakGlassUrlAction(
   };
 }
 
+const APPEARANCE_AUDIT_FIELDS = [
+  "primaryHex",
+  "secondaryHex",
+  "logo",
+  "borderRadius",
+  "pageWidth",
+];
+
+function appearanceAuditFields(appearance: AppearanceSettings) {
+  return {
+    primaryHex: appearance.primaryHex,
+    secondaryHex: appearance.secondaryHex,
+    logo: appearance.logoKey,
+    borderRadius: appearance.borderRadius,
+    pageWidth: appearance.pageWidth,
+  };
+}
+
+async function logAppearanceSettingsChange(
+  userId: string,
+  before: AppearanceSettings,
+  after: AppearanceSettings,
+): Promise<void> {
+  try {
+    await logSettingsChanges(
+      userId,
+      "appearance",
+      appearanceAuditFields(before),
+      appearanceAuditFields(after),
+      APPEARANCE_AUDIT_FIELDS,
+    );
+  } catch (error: unknown) {
+    console.error(
+      "Failed to audit appearance settings update:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
 export async function saveAppearanceSettings(
   previousState: SettingsActionState,
   formData: FormData,
 ): Promise<SettingsActionState> {
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
   const translations = await getTranslations("Admin.appearance");
+
+  if (formData.get("resetToDefaults") === "true") {
+    const before = await getAppearanceSettings();
+    const defaults = appearanceSettingsSchema.parse({});
+    try {
+      await updateAppearanceSettings(defaults);
+    } catch (error: unknown) {
+      console.error(
+        "Failed to reset appearance settings:",
+        error instanceof Error ? error.message : String(error),
+      );
+      return {
+        ok: false,
+        message: translations("errors.invalidInput"),
+      };
+    }
+    if (before.logoKey) {
+      try {
+        await storage.delete(before.logoKey);
+      } catch {
+        // Best-effort; orphan-sweep cron cleans any leftovers.
+      }
+    }
+    const user = await getCurrentUser();
+    if (user) {
+      await logAppearanceSettingsChange(user.id, before, defaults);
+    }
+    return {
+      ok: true,
+      message: translations("resetSuccess"),
+      savedAppearance: defaults,
+    };
+  }
 
   const primaryHex = getField(formData, "primaryHex") || "";
   const secondaryHex = getField(formData, "secondaryHex") || "";
@@ -914,14 +988,14 @@ export async function saveAppearanceSettings(
   );
   const pageWidth = getField(formData, "pageWidth") || "constrained";
 
-  if (primaryHex && !/^#[0-9a-fA-F]{6}$/.test(primaryHex)) {
+  if (primaryHex && !HEX_COLOR_PATTERN.test(primaryHex)) {
     return {
       ok: false,
       message: translations("errors.primaryHex"),
       field: "primaryHex",
     };
   }
-  if (secondaryHex && !/^#[0-9a-fA-F]{6}$/.test(secondaryHex)) {
+  if (secondaryHex && !HEX_COLOR_PATTERN.test(secondaryHex)) {
     return {
       ok: false,
       message: translations("errors.secondaryHex"),
@@ -1048,41 +1122,7 @@ export async function saveAppearanceSettings(
 
   const user = await getCurrentUser();
   if (user) {
-    const appearanceFields = [
-      "primaryHex",
-      "secondaryHex",
-      "logo",
-      "borderRadius",
-      "pageWidth",
-    ];
-    const beforeFields = {
-      primaryHex: before.primaryHex,
-      secondaryHex: before.secondaryHex,
-      logo: before.logoKey,
-      borderRadius: before.borderRadius,
-      pageWidth: before.pageWidth,
-    };
-    const afterFields = {
-      primaryHex: updated.primaryHex,
-      secondaryHex: updated.secondaryHex,
-      logo: updated.logoKey,
-      borderRadius: updated.borderRadius,
-      pageWidth: updated.pageWidth,
-    };
-    try {
-      await logSettingsChanges(
-        user.id,
-        "appearance",
-        beforeFields,
-        afterFields,
-        appearanceFields,
-      );
-    } catch (error: unknown) {
-      console.error(
-        "Failed to audit appearance settings update:",
-        error instanceof Error ? error.message : String(error),
-      );
-    }
+    await logAppearanceSettingsChange(user.id, before, updated);
   }
   return {
     ok: true,
