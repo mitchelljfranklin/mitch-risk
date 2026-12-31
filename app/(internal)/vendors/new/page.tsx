@@ -4,7 +4,6 @@ import { getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PageHeader } from "@/components/page-header";
-import { SettingsSection } from "@/components/settings-section";
 import { VendorForm } from "@/components/vendor-form";
 import { createVendorAction } from "@/lib/actions/vendors";
 import { requirePermission } from "@/lib/auth";
@@ -40,19 +39,15 @@ export default async function NewVendorPage() {
         ]}
       />
       <PageHeader icon={Building2} title={translations("new.title")} />
-      <SettingsSection
-        icon={Building2}
-        title={translations("new.cardTitle")}
-        description={translations("new.cardDescription")}
-      >
-        <VendorForm
-          action={createVendorAction}
-          owners={owners}
-          cancelHref={
-            canViewVendors ? "/vendors" : resolveLandingPath(user.permissions)
-          }
-        />
-      </SettingsSection>
+      <VendorForm
+        action={createVendorAction}
+        sectionTitle={translations("new.cardTitle")}
+        sectionDescription={translations("new.cardDescription")}
+        owners={owners}
+        cancelHref={
+          canViewVendors ? "/vendors" : resolveLandingPath(user.permissions)
+        }
+      />
     </div>
   );
 }

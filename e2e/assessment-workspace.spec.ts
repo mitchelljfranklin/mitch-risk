@@ -152,6 +152,13 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     ).toBeVisible();
     await expect(page.getByText("Review progress")).toBeVisible();
 
+    const rail = page.locator("#main-content aside");
+    await expect(rail).toBeVisible();
+    await expect(rail).toHaveCSS("position", "sticky");
+    await expect
+      .poll(() => rail.evaluate((element) => getComputedStyle(element).top))
+      .not.toBe("auto");
+
     const requiredCard = page
       .locator("article")
       .filter({ hasText: requiredQuestion });
@@ -187,7 +194,21 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await expect(
       decisionForm.getByText("Visible to vendor", { exact: true }),
     ).toBeVisible();
+    await expect(
+      requiredCard.getByText("Unsaved changes", { exact: true }),
+    ).toBeVisible();
     await requiredCard.getByRole("button", { name: "Collapse" }).click();
+    const discardDialog = page.getByRole("alertdialog");
+    await expect(discardDialog).toBeVisible();
+    await expect(
+      discardDialog.getByText("Discard unsaved changes?"),
+    ).toBeVisible();
+    await discardDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(discardDialog).toBeHidden();
+    await requiredCard.getByRole("button", { name: "Collapse" }).click();
+    await discardDialog
+      .getByRole("button", { name: "Discard changes" })
+      .click();
     await requiredCard.getByRole("button", { name: "Expand" }).click();
     await expect(
       decisionForm.getByRole("combobox", { name: "Review decision" }),
@@ -204,6 +225,10 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
       decisionForm.getByText("Visible to vendor", { exact: true }),
     ).toBeVisible();
     await decisionForm.getByRole("button", { name: "Cancel" }).click();
+    await expect(discardDialog).toBeVisible();
+    await discardDialog
+      .getByRole("button", { name: "Discard changes" })
+      .click();
     const expandButton = requiredCard.getByRole("button", {
       name: "Expand",
     });
@@ -222,6 +247,13 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await filters.getByRole("button", { name: "All (2)" }).click();
     await expect(page.getByText(requiredQuestion)).toBeVisible();
     await expect(page.getByText(optionalQuestion)).toHaveCount(0);
+    await page
+      .getByRole("textbox", { name: "Search responses" })
+      .fill("no such response");
+    await expect(page.getByText("No matching responses")).toBeVisible();
+    await expect(
+      page.getByText("No responses match this filter."),
+    ).toBeVisible();
     await page.getByRole("textbox", { name: "Search responses" }).fill("");
 
     await page.getByRole("button", { name: "Collapse section" }).click();
@@ -267,6 +299,17 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await expect(
       requiredCard.getByRole("button", { name: "Collapse" }),
     ).toBeFocused();
+    await expect(
+      requiredCard.getByText("Unsaved changes", { exact: true }),
+    ).toBeVisible();
+    await requiredCard.getByRole("button", { name: "Collapse" }).click();
+    const commentDialog = page.getByRole("alertdialog");
+    await expect(commentDialog).toBeVisible();
+    await commentDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(commentDialog).toBeHidden();
+    await expect(
+      requiredCard.getByRole("textbox", { name: "Add a comment" }),
+    ).toHaveValue("Draft comment survives save.");
 
     await expect(
       page.getByText("Vendor access", { exact: true }),
@@ -279,6 +322,62 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
         // file already gone
       });
     }
+    await deleteVendor(vendor.id);
+    await prisma.template.deleteMany({ where: { id: template.id } });
+  }
+});
+
+test("assessment detail shows an empty state when no questions remain", async ({
+  page,
+}) => {
+  const timestamp = Date.now();
+  const template = await createTemplate({
+    name: `E2E Empty Assessment ${timestamp}`,
+    description: "",
+  });
+  const section = await addSection(template.id, "General");
+  await addQuestion(
+    section.id,
+    buildQuestion({
+      text: `Optional question ${timestamp}`,
+      type: "FREE_TEXT",
+      required: false,
+    }),
+  );
+  await publishTemplate(template.id);
+
+  const vendor = await createVendor({
+    name: `E2E Empty Assessment Vendor ${timestamp}`,
+    contactName: "",
+    contactEmail: "assessment-empty@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+
+  try {
+    const assessment = await createAssessment(vendor.id, {
+      title: `E2E Empty Assessment ${timestamp}`,
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    await submitAssessment(token);
+    await prisma.assessmentQuestion.deleteMany({
+      where: { assessmentId: assessment.id },
+    });
+
+    await signInAsAdmin(page);
+    await page.goto(`/assessments/${assessment.id}`);
+
+    await expect(
+      page.getByText("No questions in this assessment"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("This assessment has no questions to review."),
+    ).toBeVisible();
+  } finally {
     await deleteVendor(vendor.id);
     await prisma.template.deleteMany({ where: { id: template.id } });
   }

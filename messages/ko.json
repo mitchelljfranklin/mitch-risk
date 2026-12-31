@@ -350,7 +350,10 @@
         "INTERNAL": "내부",
         "CONFIDENTIAL": "비밀의",
         "RESTRICTED": "제한된"
-      }
+      },
+      "dirty": "저장되지 않은 변경사항이 있습니다.",
+      "clean": "모든 변경사항이 저장되었습니다.",
+      "resetChanges": "변경 사항 재설정"
     },
     "new": {
       "title": "새로운 공급업체",
@@ -828,6 +831,9 @@
         "statusUnanswered": "미응답",
         "expected": "예상 {answer}",
         "noMatches": "이 필터와 일치하는 응답이 없습니다.",
+        "noMatchesTitle": "일치하는 응답이 없습니다",
+        "noQuestionsTitle": "이 평가에 질문이 없습니다",
+        "noQuestionsDescription": "이 평가에는 검토할 질문이 없습니다.",
         "progressTitle": "검토 진행률",
         "progressDescription": "미응답 질문 포함",
         "progressAria": "검토 결정 분포",
@@ -866,6 +872,10 @@
         "approved": "승인됨",
         "clarificationRequested": "설명이 요청됨",
         "noReviewYet": "아직 리뷰가 없습니다",
+        "discardChangesTitle": "저장되지 않은 변경사항을 삭제하시겠습니까?",
+        "discardChangesDescription": "이 검토에 저장되지 않은 변경사항이 있습니다. 삭제하시겠습니까?",
+        "discardChanges": "변경사항 취소",
+        "unsavedChanges": "저장되지 않은 변경사항",
         "collapse": "무너지다",
         "expand": "확장하다",
         "reviewPlaceholder": "검토",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "입력이 잘못되었습니다.",
         "invalidEmail": "유효한 이메일 주소를 입력하세요."
-      }
+      },
+      "dirty": "저장되지 않은 변경사항이 있습니다.",
+      "clean": "모든 변경사항이 저장되었습니다.",
+      "resetChanges": "변경 사항 재설정",
+      "lastUpdated": "마지막 업데이트: {date}, {name}",
+      "system": "시스템"
     },
     "permissions": {
       "fullAccess": "전체 액세스",
@@ -2992,7 +3007,8 @@
       "cancel": "취소",
       "moveUp": "이동하다 {name} 위로",
       "moveDown": "이동하다 {name} 아래에",
-      "deleteNamed": "삭제 {name}"
+      "deleteNamed": "삭제 {name}",
+      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨"
     },
     "badges": {
       "cardTitle": "규정 준수 배지",
@@ -3018,7 +3034,6 @@
       "expiresDate": "만료일",
       "issuedOn": "{date} 발급",
       "expiresOn": "{date} 만료",
-      "orderSummary": "/trust에 이 순서로 표시 · {total}개 중 {published}개 게시됨",
       "removeImage": "현재 이미지 제거"
     },
     "documents": {

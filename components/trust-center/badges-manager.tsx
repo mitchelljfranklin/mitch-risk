@@ -2,21 +2,11 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import {
-  BadgeCheck,
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  Pencil,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { BadgeCheck, ExternalLink, Plus, Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -38,10 +28,11 @@ import {
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 import {
-  TRUST_CENTER_DELETE_BUTTON_CLASSES,
-  trustCenterFieldError,
-} from "@/lib/trust-center-form";
+  TrustCenterItemList,
+  TrustCenterManagerItem,
+} from "@/components/trust-center/manager-item";
 
 export type TrustBadgeView = {
   id: string;
@@ -80,7 +71,7 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
       title={translations("cardTitle")}
       description={
         badges.length > 0
-          ? translations("orderSummary", {
+          ? commonTranslations("orderSummary", {
               published: publishedCount,
               total: badges.length,
             })
@@ -97,10 +88,8 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
         {badges.length === 0 ? (
           <EmptyState compact icon="badges" title={translations("empty")} />
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
+          <TrustCenterItemList>
             {badges.map((badge, index) => {
-              const isFirst = index === 0;
-              const isLast = index === badges.length - 1;
               const dateParts: string[] = [];
               if (badge.issuedDate) {
                 dateParts.push(
@@ -117,122 +106,75 @@ export function BadgesManager({ badges }: BadgesManagerProps) {
                 );
               }
               return (
-                <div
+                <TrustCenterManagerItem
                   key={badge.id}
-                  className="flex items-start justify-between gap-2 rounded-md border p-3"
-                >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <BadgeCheck
-                        aria-hidden="true"
-                        className="text-muted-foreground size-4"
-                      />
-                      <span dir="auto" className="truncate text-sm font-medium">
-                        {badge.title}
-                      </span>
-                      {badge.published ? null : (
-                        <Badge variant="secondary" className="text-xs">
-                          {commonTranslations("draft")}
-                        </Badge>
-                      )}
-                    </div>
-                    {badge.issuer ? (
-                      <p
-                        dir="auto"
-                        className="text-muted-foreground truncate text-xs"
-                      >
-                        {badge.issuer}
-                      </p>
-                    ) : null}
-                    {dateParts.length > 0 ? (
-                      <p className="text-muted-foreground text-xs">
-                        {dateParts.join(" · ")}
-                      </p>
-                    ) : null}
-                    {badge.externalUrl ? (
-                      <a
-                        href={badge.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary-text focus-visible:ring-ring inline-flex items-center gap-1 rounded text-xs underline hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
-                      >
-                        {translations("verificationLink")}
-                        <ExternalLink aria-hidden="true" className="size-3" />
-                      </a>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <form
-                      action={moveTrustBadgeAction}
-                      className="flex flex-col"
-                    >
-                      <input type="hidden" name="id" value={badge.id} />
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="up"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isFirst}
-                        aria-label={commonTranslations("moveUp", {
-                          name: badge.title,
-                        })}
-                      >
-                        <ChevronUp aria-hidden="true" className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="down"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isLast}
-                        aria-label={commonTranslations("moveDown", {
-                          name: badge.title,
-                        })}
-                      >
-                        <ChevronDown aria-hidden="true" className="size-3.5" />
-                      </Button>
-                    </form>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditing(badge)}
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                      {commonTranslations("edit")}
-                    </Button>
-                    <form
-                      id={`delete-trust-badge-${badge.id}`}
-                      action={deleteTrustBadgeAction}
-                    >
-                      <input type="hidden" name="id" value={badge.id} />
-                      <ConfirmDialog
-                        title={translations("deleteTitle")}
-                        description={translations("deleteDescription", {
-                          name: badge.title,
-                        })}
-                        formId={`delete-trust-badge-${badge.id}`}
-                      >
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className={TRUST_CENTER_DELETE_BUTTON_CLASSES}
-                          aria-label={commonTranslations("deleteNamed", {
-                            name: badge.title,
-                          })}
+                  icon={
+                    <BadgeCheck
+                      aria-hidden="true"
+                      className="text-muted-foreground size-4"
+                    />
+                  }
+                  title={badge.title}
+                  badges={
+                    badge.published ? undefined : (
+                      <Badge variant="secondary" className="text-xs">
+                        {commonTranslations("draft")}
+                      </Badge>
+                    )
+                  }
+                  details={
+                    <>
+                      {badge.issuer ? (
+                        <p
+                          dir="auto"
+                          className="text-muted-foreground truncate text-xs"
                         >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
-                      </ConfirmDialog>
-                    </form>
-                  </div>
-                </div>
+                          {badge.issuer}
+                        </p>
+                      ) : null}
+                      {dateParts.length > 0 ? (
+                        <p className="text-muted-foreground text-xs">
+                          {dateParts.join(" · ")}
+                        </p>
+                      ) : null}
+                      {badge.externalUrl ? (
+                        <a
+                          href={badge.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary-text focus-visible:ring-ring inline-flex items-center gap-1 rounded text-xs underline hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          {translations("verificationLink")}
+                          <ExternalLink aria-hidden="true" className="size-3" />
+                        </a>
+                      ) : null}
+                    </>
+                  }
+                  isFirst={index === 0}
+                  isLast={index === badges.length - 1}
+                  itemId={badge.id}
+                  moveAction={moveTrustBadgeAction}
+                  moveUpLabel={commonTranslations("moveUp", {
+                    name: badge.title,
+                  })}
+                  moveDownLabel={commonTranslations("moveDown", {
+                    name: badge.title,
+                  })}
+                  editLabel={commonTranslations("edit")}
+                  onEdit={() => setEditing(badge)}
+                  deleteFormId={`delete-trust-badge-${badge.id}`}
+                  deleteAction={deleteTrustBadgeAction}
+                  deleteTitle={translations("deleteTitle")}
+                  deleteDescription={translations("deleteDescription", {
+                    name: badge.title,
+                  })}
+                  deleteAriaLabel={commonTranslations("deleteNamed", {
+                    name: badge.title,
+                  })}
+                />
               );
             })}
-          </div>
+          </TrustCenterItemList>
         )}
       </div>
 

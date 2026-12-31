@@ -350,7 +350,10 @@
         "INTERNAL": "Interne",
         "CONFIDENTIAL": "Confidentiel",
         "RESTRICTED": "Limité"
-      }
+      },
+      "dirty": "Vous avez des modifications non enregistrées.",
+      "clean": "Toutes les modifications enregistrées.",
+      "resetChanges": "Réinitialiser les modifications"
     },
     "new": {
       "title": "Nouveau fournisseur",
@@ -828,6 +831,9 @@
         "statusUnanswered": "Sans réponse",
         "expected": "Attendu {answer}",
         "noMatches": "Aucune réponse ne correspond à ce filtre.",
+        "noMatchesTitle": "Aucune réponse correspondante",
+        "noQuestionsTitle": "Aucune question dans cette évaluation",
+        "noQuestionsDescription": "Cette évaluation ne contient aucune question à examiner.",
         "progressTitle": "Progression de la revue",
         "progressDescription": "Inclut les questions sans réponse",
         "progressAria": "Répartition des décisions de revue",
@@ -866,6 +872,10 @@
         "approved": "Approuvé",
         "clarificationRequested": "Clarification demandée",
         "noReviewYet": "Pas encore d'avis",
+        "discardChangesTitle": "Supprimer les modifications non enregistrées ?",
+        "discardChangesDescription": "Vous avez des modifications non enregistrées dans cet examen. Les abandonner ?",
+        "discardChanges": "Ignorer les modifications",
+        "unsavedChanges": "Modifications non enregistrées",
         "collapse": "Effondrement",
         "expand": "Développer",
         "reviewPlaceholder": "Revoir",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "Entrée invalide.",
         "invalidEmail": "Entrez une adresse e-mail valide."
-      }
+      },
+      "dirty": "Vous avez des modifications non enregistrées.",
+      "clean": "Toutes les modifications enregistrées.",
+      "resetChanges": "Réinitialiser les modifications",
+      "lastUpdated": "Dernière mise à jour {date} par {name}",
+      "system": "Système"
     },
     "permissions": {
       "fullAccess": "Accès complet",
@@ -2992,7 +3007,8 @@
       "cancel": "Annuler",
       "moveUp": "Se déplacer {name} en haut",
       "moveDown": "Se déplacer {name} vers le bas",
-      "deleteNamed": "Supprimer {name}"
+      "deleteNamed": "Supprimer {name}",
+      "orderSummary": "Affiché dans cet ordre sur /trust · {published} sur {total} publiés"
     },
     "badges": {
       "cardTitle": "Insignes de conformité",
@@ -3018,7 +3034,6 @@
       "expiresDate": "Date d'expiration",
       "issuedOn": "Émis le {date}",
       "expiresOn": "Expire le {date}",
-      "orderSummary": "Affiché dans cet ordre sur /trust · {published} sur {total} publiés",
       "removeImage": "Supprimer l'image actuelle"
     },
     "documents": {

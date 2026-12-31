@@ -2,19 +2,11 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  ChevronDown,
-  ChevronUp,
-  Pencil,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { BookOpen, Plus, Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -36,10 +28,11 @@ import {
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 import {
-  TRUST_CENTER_DELETE_BUTTON_CLASSES,
-  trustCenterFieldError,
-} from "@/lib/trust-center-form";
+  TrustCenterItemList,
+  TrustCenterManagerItem,
+} from "@/components/trust-center/manager-item";
 
 export type TrustSectionView = {
   id: string;
@@ -56,10 +49,19 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
   const translations = useTranslations("TrustCenterManager.sections");
   const commonTranslations = useTranslations("TrustCenterManager.common");
   const [editing, setEditing] = useState<"new" | TrustSectionView | null>(null);
+  const publishedCount = sections.filter((section) => section.published).length;
 
   return (
     <SectionCard
       title={translations("cardTitle")}
+      description={
+        sections.length > 0
+          ? commonTranslations("orderSummary", {
+              published: publishedCount,
+              total: sections.length,
+            })
+          : undefined
+      }
       actions={
         <Button size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" />
@@ -71,107 +73,58 @@ export function SectionsManager({ sections }: SectionsManagerProps) {
         {sections.length === 0 ? (
           <EmptyState compact icon="sections" title={translations("empty")} />
         ) : (
-          <div className="flex flex-col divide-y rounded-lg border">
-            {sections.map((section, index) => {
-              const isFirst = index === 0;
-              const isLast = index === sections.length - 1;
-              return (
-                <div
-                  key={section.id}
-                  className="flex items-start justify-between gap-2 p-3"
-                >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <span dir="auto" className="truncate text-sm font-medium">
-                        {section.title}
-                      </span>
-                      {section.published ? null : (
-                        <Badge variant="secondary" className="text-xs">
-                          {commonTranslations("draft")}
-                        </Badge>
-                      )}
-                    </div>
-                    {section.body ? (
-                      <p
-                        dir="auto"
-                        className="text-muted-foreground truncate text-xs"
-                      >
-                        {section.body.slice(0, 120)}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <form
-                      action={moveTrustSectionAction}
-                      className="flex flex-col"
+          <TrustCenterItemList>
+            {sections.map((section, index) => (
+              <TrustCenterManagerItem
+                key={section.id}
+                icon={
+                  <BookOpen
+                    aria-hidden="true"
+                    className="text-muted-foreground size-4"
+                  />
+                }
+                title={section.title}
+                badges={
+                  section.published ? undefined : (
+                    <Badge variant="secondary" className="text-xs">
+                      {commonTranslations("draft")}
+                    </Badge>
+                  )
+                }
+                details={
+                  section.body ? (
+                    <p
+                      dir="auto"
+                      className="text-muted-foreground truncate text-xs"
                     >
-                      <input type="hidden" name="id" value={section.id} />
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="up"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isFirst}
-                        aria-label={commonTranslations("moveUp", {
-                          name: section.title,
-                        })}
-                      >
-                        <ChevronUp aria-hidden="true" className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="down"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isLast}
-                        aria-label={commonTranslations("moveDown", {
-                          name: section.title,
-                        })}
-                      >
-                        <ChevronDown aria-hidden="true" className="size-3.5" />
-                      </Button>
-                    </form>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditing(section)}
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                      {commonTranslations("edit")}
-                    </Button>
-                    <form
-                      id={`delete-trust-section-${section.id}`}
-                      action={deleteTrustSectionAction}
-                    >
-                      <input type="hidden" name="id" value={section.id} />
-                      <ConfirmDialog
-                        title={translations("deleteTitle")}
-                        description={translations("deleteDescription", {
-                          name: section.title,
-                        })}
-                        formId={`delete-trust-section-${section.id}`}
-                      >
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className={TRUST_CENTER_DELETE_BUTTON_CLASSES}
-                          aria-label={commonTranslations("deleteNamed", {
-                            name: section.title,
-                          })}
-                        >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
-                      </ConfirmDialog>
-                    </form>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      {section.body.slice(0, 120)}
+                    </p>
+                  ) : undefined
+                }
+                isFirst={index === 0}
+                isLast={index === sections.length - 1}
+                itemId={section.id}
+                moveAction={moveTrustSectionAction}
+                moveUpLabel={commonTranslations("moveUp", {
+                  name: section.title,
+                })}
+                moveDownLabel={commonTranslations("moveDown", {
+                  name: section.title,
+                })}
+                editLabel={commonTranslations("edit")}
+                onEdit={() => setEditing(section)}
+                deleteFormId={`delete-trust-section-${section.id}`}
+                deleteAction={deleteTrustSectionAction}
+                deleteTitle={translations("deleteTitle")}
+                deleteDescription={translations("deleteDescription", {
+                  name: section.title,
+                })}
+                deleteAriaLabel={commonTranslations("deleteNamed", {
+                  name: section.title,
+                })}
+              />
+            ))}
+          </TrustCenterItemList>
         )}
       </div>
 

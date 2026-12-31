@@ -350,7 +350,10 @@
         "INTERNAL": "内部的",
         "CONFIDENTIAL": "机密的",
         "RESTRICTED": "受限制的"
-      }
+      },
+      "dirty": "您有未保存的更改。",
+      "clean": "所有更改均已保存。",
+      "resetChanges": "重置更改"
     },
     "new": {
       "title": "新供应商",
@@ -828,6 +831,9 @@
         "statusUnanswered": "未回答",
         "expected": "期望 {answer}",
         "noMatches": "没有回答符合此筛选条件。",
+        "noMatchesTitle": "没有匹配的回应",
+        "noQuestionsTitle": "此评估中没有问题",
+        "noQuestionsDescription": "此评估没有需要审查的问题。",
         "progressTitle": "审查进度",
         "progressDescription": "包含未回答的问题",
         "progressAria": "审查决定分布",
@@ -866,6 +872,10 @@
         "approved": "得到正式认可的",
         "clarificationRequested": "要求澄清",
         "noReviewYet": "还没有评论",
+        "discardChangesTitle": "放弃未保存的更改？",
+        "discardChangesDescription": "此审查中有未保存的更改。要放弃吗？",
+        "discardChanges": "放弃更改",
+        "unsavedChanges": "未保存的更改",
         "collapse": "坍塌",
         "expand": "扩张",
         "reviewPlaceholder": "审查",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "输入无效。",
         "invalidEmail": "输入有效的电子邮件地址。"
-      }
+      },
+      "dirty": "您有未保存的更改。",
+      "clean": "所有更改均已保存。",
+      "resetChanges": "重置更改",
+      "lastUpdated": "最后更新：{date}，由 {name}",
+      "system": "系统"
     },
     "permissions": {
       "fullAccess": "完全访问权限",
@@ -2992,7 +3007,8 @@
       "cancel": "取消",
       "moveUp": "移动 {name} 向上",
       "moveDown": "移动 {name} 向下",
-      "deleteNamed": "删除 {name}"
+      "deleteNamed": "删除 {name}",
+      "orderSummary": "在 /trust 上按此顺序显示 · 已发布 {published}/{total}"
     },
     "badges": {
       "cardTitle": "合规徽章",
@@ -3018,7 +3034,6 @@
       "expiresDate": "到期日期",
       "issuedOn": "颁发于 {date}",
       "expiresOn": "到期于 {date}",
-      "orderSummary": "在 /trust 上按此顺序显示 · 已发布 {published}/{total}",
       "removeImage": "移除当前图片"
     },
     "documents": {

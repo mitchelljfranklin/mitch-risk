@@ -350,7 +350,10 @@
         "INTERNAL": "Intern",
         "CONFIDENTIAL": "Vertrouwelijk",
         "RESTRICTED": "Beperkt"
-      }
+      },
+      "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+      "clean": "Alle wijzigingen opgeslagen.",
+      "resetChanges": "Wijzigingen herstellen"
     },
     "new": {
       "title": "Nieuwe leverancier",
@@ -828,6 +831,9 @@
         "statusUnanswered": "Onbeantwoord",
         "expected": "Verwacht {answer}",
         "noMatches": "Geen antwoorden komen overeen met dit filter.",
+        "noMatchesTitle": "Geen overeenkomende antwoorden",
+        "noQuestionsTitle": "Geen vragen in deze beoordeling",
+        "noQuestionsDescription": "Deze beoordeling bevat geen vragen om te beoordelen.",
         "progressTitle": "Beoordelingsvoortgang",
         "progressDescription": "Inclusief onbeantwoorde vragen",
         "progressAria": "Verdeling van beoordelingsbeslissingen",
@@ -866,6 +872,10 @@
         "approved": "Goedgekeurd",
         "clarificationRequested": "Opheldering gevraagd",
         "noReviewYet": "Nog geen recensie",
+        "discardChangesTitle": "Niet-opgeslagen wijzigingen negeren?",
+        "discardChangesDescription": "U heeft niet-opgeslagen wijzigingen in deze beoordeling. Deze negeren?",
+        "discardChanges": "Wijzigingen negeren",
+        "unsavedChanges": "Niet-opgeslagen wijzigingen",
         "collapse": "Instorten",
         "expand": "Uitbreiden",
         "reviewPlaceholder": "Beoordeling",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "Ongeldige invoer.",
         "invalidEmail": "Voer een geldig e-mailadres in."
-      }
+      },
+      "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+      "clean": "Alle wijzigingen opgeslagen.",
+      "resetChanges": "Wijzigingen herstellen",
+      "lastUpdated": "Laatst bijgewerkt {date} door {name}",
+      "system": "Systeem"
     },
     "permissions": {
       "fullAccess": "Volledige toegang",
@@ -2992,7 +3007,8 @@
       "cancel": "Annuleren",
       "moveUp": "Beweging {name} omhoog",
       "moveDown": "Beweging {name} omlaag",
-      "deleteNamed": "Verwijderen {name}"
+      "deleteNamed": "Verwijderen {name}",
+      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd"
     },
     "badges": {
       "cardTitle": "Nalevingsbadges",
@@ -3018,7 +3034,6 @@
       "expiresDate": "Vervaldatum",
       "issuedOn": "Uitgegeven op {date}",
       "expiresOn": "Verloopt op {date}",
-      "orderSummary": "In deze volgorde getoond op /trust · {published} van {total} gepubliceerd",
       "removeImage": "Huidige afbeelding verwijderen"
     },
     "documents": {

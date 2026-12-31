@@ -350,7 +350,10 @@
         "INTERNAL": "Interno",
         "CONFIDENTIAL": "Confidencial",
         "RESTRICTED": "Restringido"
-      }
+      },
+      "dirty": "Tiene cambios sin guardar.",
+      "clean": "Todos los cambios guardados.",
+      "resetChanges": "Restablecer cambios"
     },
     "new": {
       "title": "Nuevo proveedor",
@@ -828,6 +831,9 @@
         "statusUnanswered": "Sin responder",
         "expected": "Esperado {answer}",
         "noMatches": "Ninguna respuesta coincide con este filtro.",
+        "noMatchesTitle": "No hay respuestas coincidentes",
+        "noQuestionsTitle": "No hay preguntas en esta evaluación",
+        "noQuestionsDescription": "Esta evaluación no tiene preguntas para revisar.",
         "progressTitle": "Progreso de la revisión",
         "progressDescription": "Incluye preguntas sin responder",
         "progressAria": "Distribución de decisiones de revisión",
@@ -866,6 +872,10 @@
         "approved": "Aprobada",
         "clarificationRequested": "Aclaración solicitada",
         "noReviewYet": "Aún no hay revisión",
+        "discardChangesTitle": "¿Descartar los cambios no guardados?",
+        "discardChangesDescription": "Tienes cambios no guardados en esta revisión. ¿Descartarlos?",
+        "discardChanges": "Descartar cambios",
+        "unsavedChanges": "Cambios no guardados",
         "collapse": "Contraer",
         "expand": "Expandir",
         "reviewPlaceholder": "Revisar",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "Entrada no válida.",
         "invalidEmail": "Introduce una dirección de correo válida."
-      }
+      },
+      "dirty": "Tiene cambios sin guardar.",
+      "clean": "Todos los cambios guardados.",
+      "resetChanges": "Restablecer cambios",
+      "lastUpdated": "Última actualización {date} por {name}",
+      "system": "Sistema"
     },
     "permissions": {
       "fullAccess": "Acceso completo",
@@ -2992,7 +3007,8 @@
       "cancel": "Cancelar",
       "moveUp": "Mover {name} hacia arriba",
       "moveDown": "Mover {name} hacia abajo",
-      "deleteNamed": "Eliminar {name}"
+      "deleteNamed": "Eliminar {name}",
+      "orderSummary": "Se muestra en este orden en /trust · {published} de {total} publicados"
     },
     "badges": {
       "cardTitle": "Insignias de cumplimiento",
@@ -3018,7 +3034,6 @@
       "expiresDate": "Fecha de caducidad",
       "issuedOn": "Emitido el {date}",
       "expiresOn": "Caduca el {date}",
-      "orderSummary": "Se muestra en este orden en /trust · {published} de {total} publicados",
       "removeImage": "Quitar imagen actual"
     },
     "documents": {

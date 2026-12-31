@@ -350,7 +350,10 @@
         "INTERNAL": "Interno",
         "CONFIDENTIAL": "Confidencial",
         "RESTRICTED": "Restrito"
-      }
+      },
+      "dirty": "Tem alterações não guardadas.",
+      "clean": "Todas as alterações guardadas.",
+      "resetChanges": "Redefinir alterações"
     },
     "new": {
       "title": "Novo fornecedor",
@@ -828,6 +831,9 @@
         "statusUnanswered": "Sem resposta",
         "expected": "Esperado {answer}",
         "noMatches": "Nenhuma resposta corresponde a este filtro.",
+        "noMatchesTitle": "Nenhuma resposta correspondente",
+        "noQuestionsTitle": "Sem perguntas nesta avaliação",
+        "noQuestionsDescription": "Esta avaliação não tem perguntas para revisar.",
         "progressTitle": "Progresso da revisão",
         "progressDescription": "Inclui perguntas sem resposta",
         "progressAria": "Distribuição das decisões de revisão",
@@ -866,6 +872,10 @@
         "approved": "Aprovado",
         "clarificationRequested": "Esclarecimento solicitado",
         "noReviewYet": "Nenhuma revisão ainda",
+        "discardChangesTitle": "Descartar alterações não salvas?",
+        "discardChangesDescription": "Você tem alterações não salvas nesta revisão. Descartá-las?",
+        "discardChanges": "Descartar alterações",
+        "unsavedChanges": "Alterações não salvas",
         "collapse": "Colapso",
         "expand": "Expandir",
         "reviewPlaceholder": "Análise",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "Entrada inválida.",
         "invalidEmail": "Insira um endereço de e-mail válido."
-      }
+      },
+      "dirty": "Tem alterações não guardadas.",
+      "clean": "Todas as alterações guardadas.",
+      "resetChanges": "Redefinir alterações",
+      "lastUpdated": "Última atualização {date} por {name}",
+      "system": "Sistema"
     },
     "permissions": {
       "fullAccess": "Acesso total",
@@ -2992,7 +3007,8 @@
       "cancel": "Cancelar",
       "moveUp": "Mover {name} acima",
       "moveDown": "Mover {name} abaixo",
-      "deleteNamed": "Excluir {name}"
+      "deleteNamed": "Excluir {name}",
+      "orderSummary": "Exibido nesta ordem em /trust · {published} de {total} publicados"
     },
     "badges": {
       "cardTitle": "Selos de conformidade",
@@ -3018,7 +3034,6 @@
       "expiresDate": "Data de validade",
       "issuedOn": "Emitido em {date}",
       "expiresOn": "Expira em {date}",
-      "orderSummary": "Exibido nesta ordem em /trust · {published} de {total} publicados",
       "removeImage": "Remover imagem atual"
     },
     "documents": {

@@ -350,7 +350,10 @@
         "INTERNAL": "आंतरिक",
         "CONFIDENTIAL": "गोपनीय",
         "RESTRICTED": "वर्जित"
-      }
+      },
+      "dirty": "आपके पास सहेजे नहीं गए परिवर्तन हैं।",
+      "clean": "सभी परिवर्तन सहेजे गए।",
+      "resetChanges": "परिवर्तन रीसेट करें"
     },
     "new": {
       "title": "नया विक्रेता",
@@ -828,6 +831,9 @@
         "statusUnanswered": "अनुत्तरित",
         "expected": "अपेक्षित {answer}",
         "noMatches": "इस फ़िल्टर से कोई उत्तर मेल नहीं खाता।",
+        "noMatchesTitle": "कोई मेल खाता उत्तर नहीं",
+        "noQuestionsTitle": "इस मूल्यांकन में कोई प्रश्न नहीं हैं",
+        "noQuestionsDescription": "इस मूल्यांकन में समीक्षा के लिए कोई प्रश्न नहीं हैं।",
         "progressTitle": "समीक्षा प्रगति",
         "progressDescription": "अनुत्तरित प्रश्न शामिल हैं",
         "progressAria": "समीक्षा निर्णयों का वितरण",
@@ -866,6 +872,10 @@
         "approved": "अनुमत",
         "clarificationRequested": "स्पष्टीकरण का अनुरोध किया गया",
         "noReviewYet": "अभी तक कोई समीक्षा नहीं",
+        "discardChangesTitle": "सहेजे न गए परिवर्तन त्यागें?",
+        "discardChangesDescription": "इस समीक्षा में आपके परिवर्तन सहेजे नहीं गए हैं। क्या आप उन्हें त्यागना चाहते हैं?",
+        "discardChanges": "परिवर्तनों को निरस्त करें",
+        "unsavedChanges": "सहेजे न गए परिवर्तन",
         "collapse": "गिर जाना",
         "expand": "बढ़ाना",
         "reviewPlaceholder": "समीक्षा",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "अमान्य निवेश।",
         "invalidEmail": "एक मान्य ईमेल पता दर्ज करें।"
-      }
+      },
+      "dirty": "आपके पास सहेजे नहीं गए परिवर्तन हैं।",
+      "clean": "सभी परिवर्तन सहेजे गए।",
+      "resetChanges": "परिवर्तन रीसेट करें",
+      "lastUpdated": "अंतिम अद्यतन: {date}, {name}",
+      "system": "सिस्टम"
     },
     "permissions": {
       "fullAccess": "पूर्ण पहुँच",
@@ -2992,7 +3007,8 @@
       "cancel": "रद्द करना",
       "moveUp": "कदम {name} ऊपर",
       "moveDown": "कदम {name} नीचे",
-      "deleteNamed": "मिटाना {name}"
+      "deleteNamed": "मिटाना {name}",
+      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित"
     },
     "badges": {
       "cardTitle": "अनुपालन बैज",
@@ -3018,7 +3034,6 @@
       "expiresDate": "समाप्ति तिथि",
       "issuedOn": "{date} को जारी",
       "expiresOn": "{date} को समाप्त",
-      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित",
       "removeImage": "वर्तमान छवि हटाएँ"
     },
     "documents": {

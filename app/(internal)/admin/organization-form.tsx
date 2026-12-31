@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type FormEvent } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -34,9 +34,12 @@ import {
   type Locale,
 } from "@/lib/i18n/config";
 
+import { STICKY_RAIL_CLASS } from "@/lib/layout";
+import { cn } from "@/lib/utils";
+
 import { saveOrganizationSettings, type SettingsActionState } from "./actions";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { useDirtyForm } from "@/hooks/use-dirty-form";
 
 type OrganizationFormProps = {
   name: string;
@@ -53,6 +56,29 @@ type OrganizationFormValues = {
   supportEmail: string;
   defaultLocale: Locale;
 };
+
+function areOrganizationValuesEqual(
+  left: OrganizationFormValues,
+  right: OrganizationFormValues,
+): boolean {
+  return (
+    left.name === right.name &&
+    left.supportEmail === right.supportEmail &&
+    left.defaultLocale === right.defaultLocale
+  );
+}
+
+function savedOrganizationValues(
+  state: SettingsActionState,
+): OrganizationFormValues | undefined {
+  if (!state?.ok || !state.savedOrganization) return undefined;
+  const saved = state.savedOrganization;
+  return {
+    name: saved.name,
+    supportEmail: saved.supportEmail,
+    defaultLocale: saved.defaultLocale,
+  };
+}
 
 const initialState: SettingsActionState = undefined;
 const LINK_ROW_CLASS =
@@ -105,88 +131,19 @@ export function OrganizationForm({
     saveOrganizationSettings,
     initialState,
   );
-  const submitPreserved = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
-  const [values, setValues] = useState<OrganizationFormValues>({
-    name,
-    supportEmail,
-    defaultLocale,
+  const { values, updateField, isDirty, handleSubmit, reset } = useDirtyForm({
+    serverValues: { name, supportEmail, defaultLocale },
+    state,
+    formAction,
+    areEqual: areOrganizationValuesEqual,
+    isSuccessState: (actionState) => Boolean(actionState?.ok),
+    getCanonicalValues: savedOrganizationValues,
   });
-  const [savedBaseline, setSavedBaseline] = useState<OrganizationFormValues>({
-    name,
-    supportEmail,
-    defaultLocale,
-  });
-  const [lastProps, setLastProps] = useState<OrganizationFormValues>({
-    name,
-    supportEmail,
-    defaultLocale,
-  });
-  const [submittedValues, setSubmittedValues] =
-    useState<OrganizationFormValues | null>(null);
-  const [lastActionState, setLastActionState] = useState(state);
-
-  // Adopt refreshed server props only when the form has no local edits
-  // relative to the saved baseline, so edits made while a save is pending
-  // (including reverting a field) are never overwritten.
-  if (
-    name !== lastProps.name ||
-    supportEmail !== lastProps.supportEmail ||
-    defaultLocale !== lastProps.defaultLocale
-  ) {
-    const nextProps = { name, supportEmail, defaultLocale };
-    const hadLocalEdits =
-      values.name !== savedBaseline.name ||
-      values.supportEmail !== savedBaseline.supportEmail ||
-      values.defaultLocale !== savedBaseline.defaultLocale;
-    setLastProps(nextProps);
-    setSavedBaseline(nextProps);
-    if (!hadLocalEdits) {
-      setValues(nextProps);
-    }
-  }
-
-  if (state !== lastActionState) {
-    setLastActionState(state);
-    if (state?.ok && state.savedOrganization) {
-      const canonical = {
-        name: state.savedOrganization.name,
-        supportEmail: state.savedOrganization.supportEmail,
-        defaultLocale: state.savedOrganization.defaultLocale,
-      };
-      const submitted = submittedValues;
-      const matchesSubmitted =
-        submitted !== null &&
-        values.name === submitted.name &&
-        values.supportEmail === submitted.supportEmail &&
-        values.defaultLocale === submitted.defaultLocale;
-      setSubmittedValues(null);
-      setSavedBaseline(canonical);
-      if (matchesSubmitted) {
-        setValues(canonical);
-      }
-    } else if (state && !state.ok) {
-      setSubmittedValues(null);
-    }
-  }
-
-  const isDirty =
-    values.name !== savedBaseline.name ||
-    values.supportEmail !== savedBaseline.supportEmail ||
-    values.defaultLocale !== savedBaseline.defaultLocale;
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    setSubmittedValues(values);
-    submitPreserved(event);
-  }
 
   function fieldError(field: string): string | undefined {
     if (!state || state.ok || state.field !== field) return undefined;
     return state.message;
-  }
-
-  function handleReset() {
-    setValues(savedBaseline);
   }
 
   return (
@@ -211,12 +168,7 @@ export function OrganizationForm({
                 name="name"
                 dir="auto"
                 value={values.name}
-                onChange={(event) =>
-                  setValues((previous) => ({
-                    ...previous,
-                    name: event.target.value,
-                  }))
-                }
+                onChange={(event) => updateField("name", event.target.value)}
                 required
               />
             </FormField>
@@ -231,10 +183,7 @@ export function OrganizationForm({
                 type="email"
                 value={values.supportEmail}
                 onChange={(event) =>
-                  setValues((previous) => ({
-                    ...previous,
-                    supportEmail: event.target.value,
-                  }))
+                  updateField("supportEmail", event.target.value)
                 }
               />
             </FormField>
@@ -249,10 +198,7 @@ export function OrganizationForm({
                   value={values.defaultLocale}
                   onValueChange={(value) => {
                     if (!isLocale(value)) return;
-                    setValues((previous) => ({
-                      ...previous,
-                      defaultLocale: value,
-                    }));
+                    updateField("defaultLocale", value);
                   }}
                 >
                   <SelectTrigger {...controlProps}>
@@ -272,7 +218,7 @@ export function OrganizationForm({
         </SettingsSection>
       </div>
 
-      <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[calc(var(--app-header-height)+1rem)]">
+      <aside className={cn("flex min-w-0 flex-col gap-4", STICKY_RAIL_CLASS)}>
         <SectionCard title={pageTranslations("preview.title")}>
           <div className="border-border/60 bg-muted/20 rounded-xl border p-4">
             <BrandMark
@@ -337,7 +283,7 @@ export function OrganizationForm({
             variant="outline"
             size="sm"
             disabled={!isDirty || isPending}
-            onClick={handleReset}
+            onClick={reset}
           >
             <RotateCcw aria-hidden="true" className="size-4" />
             {translations("resetChanges")}

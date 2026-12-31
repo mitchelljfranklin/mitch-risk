@@ -350,7 +350,10 @@
         "INTERNAL": "Intern",
         "CONFIDENTIAL": "Vertraulich",
         "RESTRICTED": "Eingeschränkt"
-      }
+      },
+      "dirty": "Sie haben nicht gespeicherte Änderungen.",
+      "clean": "Alle Änderungen gespeichert.",
+      "resetChanges": "Änderungen zurücksetzen"
     },
     "new": {
       "title": "Neuer Anbieter",
@@ -828,6 +831,9 @@
         "statusUnanswered": "Unbeantwortet",
         "expected": "Erwartet {answer}",
         "noMatches": "Keine Antworten entsprechen diesem Filter.",
+        "noMatchesTitle": "Keine passenden Antworten",
+        "noQuestionsTitle": "Keine Fragen in dieser Bewertung",
+        "noQuestionsDescription": "Diese Bewertung enthält keine Fragen zur Prüfung.",
         "progressTitle": "Prüfungsfortschritt",
         "progressDescription": "Enthält unbeantwortete Fragen",
         "progressAria": "Verteilung der Prüfentscheidungen",
@@ -866,6 +872,10 @@
         "approved": "Genehmigt",
         "clarificationRequested": "Klarstellung erbeten",
         "noReviewYet": "Noch keine Rezension",
+        "discardChangesTitle": "Nicht gespeicherte Änderungen verwerfen?",
+        "discardChangesDescription": "Sie haben nicht gespeicherte Änderungen in dieser Prüfung. Diese verwerfen?",
+        "discardChanges": "Änderungen verwerfen",
+        "unsavedChanges": "Nicht gespeicherte Änderungen",
         "collapse": "Zusammenbruch",
         "expand": "Expandieren",
         "reviewPlaceholder": "Rezension",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "Ungültige Eingabe.",
         "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
-      }
+      },
+      "dirty": "Sie haben nicht gespeicherte Änderungen.",
+      "clean": "Alle Änderungen gespeichert.",
+      "resetChanges": "Änderungen zurücksetzen",
+      "lastUpdated": "Zuletzt aktualisiert {date} von {name}",
+      "system": "System"
     },
     "permissions": {
       "fullAccess": "Voller Zugriff",
@@ -2992,7 +3007,8 @@
       "cancel": "Stornieren",
       "moveUp": "Bewegen {name} hoch",
       "moveDown": "Bewegen {name} runter",
-      "deleteNamed": "Löschen {name}"
+      "deleteNamed": "Löschen {name}",
+      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht"
     },
     "badges": {
       "cardTitle": "Compliance-Abzeichen",
@@ -3018,7 +3034,6 @@
       "expiresDate": "Ablaufdatum",
       "issuedOn": "Ausgestellt am {date}",
       "expiresOn": "Läuft ab am {date}",
-      "orderSummary": "In dieser Reihenfolge auf /trust angezeigt · {published} von {total} veröffentlicht",
       "removeImage": "Aktuelles Bild entfernen"
     },
     "documents": {

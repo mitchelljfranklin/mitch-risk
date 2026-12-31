@@ -350,7 +350,10 @@
         "INTERNAL": "Interno",
         "CONFIDENTIAL": "Confidenziale",
         "RESTRICTED": "Limitato"
-      }
+      },
+      "dirty": "Sono presenti modifiche non salvate.",
+      "clean": "Tutte le modifiche salvate.",
+      "resetChanges": "Reimposta le modifiche"
     },
     "new": {
       "title": "Nuovo fornitore",
@@ -828,6 +831,9 @@
         "statusUnanswered": "Senza risposta",
         "expected": "Atteso {answer}",
         "noMatches": "Nessuna risposta corrisponde a questo filtro.",
+        "noMatchesTitle": "Nessuna risposta corrispondente",
+        "noQuestionsTitle": "Nessuna domanda in questa valutazione",
+        "noQuestionsDescription": "Questa valutazione non contiene domande da rivedere.",
         "progressTitle": "Avanzamento della revisione",
         "progressDescription": "Include domande senza risposta",
         "progressAria": "Distribuzione delle decisioni di revisione",
@@ -866,6 +872,10 @@
         "approved": "Approvato",
         "clarificationRequested": "Richiesto chiarimento",
         "noReviewYet": "Nessuna recensione ancora",
+        "discardChangesTitle": "Eliminare le modifiche non salvate?",
+        "discardChangesDescription": "Sono presenti modifiche non salvate in questa revisione. Scartarle?",
+        "discardChanges": "Annulla modifiche",
+        "unsavedChanges": "Modifiche non salvate",
         "collapse": "Crollo",
         "expand": "Espandere",
         "reviewPlaceholder": "Revisione",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "Immissione non valida.",
         "invalidEmail": "Inserisci un indirizzo email valido."
-      }
+      },
+      "dirty": "Sono presenti modifiche non salvate.",
+      "clean": "Tutte le modifiche salvate.",
+      "resetChanges": "Reimposta le modifiche",
+      "lastUpdated": "Ultimo aggiornamento {date} di {name}",
+      "system": "Sistema"
     },
     "permissions": {
       "fullAccess": "Accesso completo",
@@ -2992,7 +3007,8 @@
       "cancel": "Cancellare",
       "moveUp": "Mossa {name} su",
       "moveDown": "Mossa {name} giù",
-      "deleteNamed": "Eliminare {name}"
+      "deleteNamed": "Eliminare {name}",
+      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati"
     },
     "badges": {
       "cardTitle": "Badge di conformità",
@@ -3018,7 +3034,6 @@
       "expiresDate": "Data di scadenza",
       "issuedOn": "Emesso il {date}",
       "expiresOn": "Scade il {date}",
-      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati",
       "removeImage": "Rimuovi immagine attuale"
     },
     "documents": {

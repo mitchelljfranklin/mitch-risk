@@ -350,7 +350,10 @@
         "INTERNAL": "内部",
         "CONFIDENTIAL": "機密",
         "RESTRICTED": "制限付き"
-      }
+      },
+      "dirty": "未保存の変更があります。",
+      "clean": "すべての変更が保存されました。",
+      "resetChanges": "変更をリセット"
     },
     "new": {
       "title": "新しいベンダー",
@@ -828,6 +831,9 @@
         "statusUnanswered": "未回答",
         "expected": "期待値 {answer}",
         "noMatches": "このフィルターに一致する回答はありません。",
+        "noMatchesTitle": "一致する回答はありません",
+        "noQuestionsTitle": "この評価に質問はありません",
+        "noQuestionsDescription": "この評価には確認する質問がありません。",
         "progressTitle": "レビュー進捗",
         "progressDescription": "未回答の質問を含む",
         "progressAria": "レビュー決定の内訳",
@@ -866,6 +872,10 @@
         "approved": "承認された",
         "clarificationRequested": "説明が求められています",
         "noReviewYet": "まだレビューはありません",
+        "discardChangesTitle": "保存されていない変更を破棄しますか?",
+        "discardChangesDescription": "このレビューには保存されていない変更があります。破棄しますか？",
+        "discardChanges": "変更を破棄する",
+        "unsavedChanges": "未保存の変更",
         "collapse": "崩壊",
         "expand": "拡大する",
         "reviewPlaceholder": "レビュー",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "無効な入力です。",
         "invalidEmail": "有効な電子メール アドレスを入力してください。"
-      }
+      },
+      "dirty": "未保存の変更があります。",
+      "clean": "すべての変更が保存されました。",
+      "resetChanges": "変更をリセット",
+      "lastUpdated": "最終更新: {date}（{name}）",
+      "system": "システム"
     },
     "permissions": {
       "fullAccess": "フルアクセス",
@@ -2992,7 +3007,8 @@
       "cancel": "キャンセル",
       "moveUp": "動く {name} 上",
       "moveDown": "動く {name} 下",
-      "deleteNamed": "消去 {name}"
+      "deleteNamed": "消去 {name}",
+      "orderSummary": "/trust にこの順で表示 · {total} 件中 {published} 件が公開中"
     },
     "badges": {
       "cardTitle": "コンプライアンスバッジ",
@@ -3018,7 +3034,6 @@
       "expiresDate": "有効期限",
       "issuedOn": "{date} 発行",
       "expiresOn": "{date} 期限切れ",
-      "orderSummary": "/trust にこの順で表示 · {total} 件中 {published} 件が公開中",
       "removeImage": "現在の画像を削除"
     },
     "documents": {

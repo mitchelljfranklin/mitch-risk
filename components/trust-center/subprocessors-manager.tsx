@@ -2,19 +2,11 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  ChevronDown,
-  ChevronUp,
-  Pencil,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { Building2, Plus, Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -36,10 +28,11 @@ import {
 } from "@/lib/actions/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 import {
-  TRUST_CENTER_DELETE_BUTTON_CLASSES,
-  trustCenterFieldError,
-} from "@/lib/trust-center-form";
+  TrustCenterItemList,
+  TrustCenterManagerItem,
+} from "@/components/trust-center/manager-item";
 
 export type TrustSubprocessorView = {
   id: string;
@@ -63,10 +56,21 @@ export function SubprocessorsManager({
   const [editing, setEditing] = useState<"new" | TrustSubprocessorView | null>(
     null,
   );
+  const publishedCount = subprocessors.filter(
+    (subprocessor) => subprocessor.published,
+  ).length;
 
   return (
     <SectionCard
       title={translations("cardTitle")}
+      description={
+        subprocessors.length > 0
+          ? commonTranslations("orderSummary", {
+              published: publishedCount,
+              total: subprocessors.length,
+            })
+          : undefined
+      }
       actions={
         <Button size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" />
@@ -82,35 +86,36 @@ export function SubprocessorsManager({
             title={translations("empty")}
           />
         ) : (
-          <div className="flex flex-col divide-y rounded-lg border">
-            {subprocessors.map((subprocessor, index) => {
-              const isFirst = index === 0;
-              const isLast = index === subprocessors.length - 1;
-              return (
-                <div
-                  key={subprocessor.id}
-                  className="flex items-start justify-between gap-2 p-3"
-                >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      {subprocessor.logoKey ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
-                          alt=""
-                          loading="lazy"
-                          className="size-6 shrink-0 object-contain"
-                        />
-                      ) : null}
-                      <span dir="auto" className="truncate text-sm font-medium">
-                        {subprocessor.name}
-                      </span>
-                      {subprocessor.published ? null : (
-                        <Badge variant="secondary" className="text-xs">
-                          {commonTranslations("draft")}
-                        </Badge>
-                      )}
-                    </div>
+          <TrustCenterItemList>
+            {subprocessors.map((subprocessor, index) => (
+              <TrustCenterManagerItem
+                key={subprocessor.id}
+                icon={
+                  subprocessor.logoKey ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/trust/subprocessors/${subprocessor.id}/image?v=${subprocessor.logoKey}`}
+                      alt=""
+                      loading="lazy"
+                      className="size-6 shrink-0 object-contain"
+                    />
+                  ) : (
+                    <Building2
+                      aria-hidden="true"
+                      className="text-muted-foreground size-4"
+                    />
+                  )
+                }
+                title={subprocessor.name}
+                badges={
+                  subprocessor.published ? undefined : (
+                    <Badge variant="secondary" className="text-xs">
+                      {commonTranslations("draft")}
+                    </Badge>
+                  )
+                }
+                details={
+                  <>
                     {subprocessor.purpose ? (
                       <p
                         dir="auto"
@@ -124,79 +129,32 @@ export function SubprocessorsManager({
                         {subprocessor.location}
                       </p>
                     ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <form
-                      action={moveTrustSubprocessorAction}
-                      className="flex flex-col"
-                    >
-                      <input type="hidden" name="id" value={subprocessor.id} />
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="up"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isFirst}
-                        aria-label={commonTranslations("moveUp", {
-                          name: subprocessor.name,
-                        })}
-                      >
-                        <ChevronUp aria-hidden="true" className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="down"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isLast}
-                        aria-label={commonTranslations("moveDown", {
-                          name: subprocessor.name,
-                        })}
-                      >
-                        <ChevronDown aria-hidden="true" className="size-3.5" />
-                      </Button>
-                    </form>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditing(subprocessor)}
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                      {commonTranslations("edit")}
-                    </Button>
-                    <form
-                      id={`delete-trust-subprocessor-${subprocessor.id}`}
-                      action={deleteTrustSubprocessorAction}
-                    >
-                      <input type="hidden" name="id" value={subprocessor.id} />
-                      <ConfirmDialog
-                        title={translations("deleteTitle")}
-                        description={translations("deleteDescription", {
-                          name: subprocessor.name,
-                        })}
-                        formId={`delete-trust-subprocessor-${subprocessor.id}`}
-                      >
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className={TRUST_CENTER_DELETE_BUTTON_CLASSES}
-                          aria-label={commonTranslations("deleteNamed", {
-                            name: subprocessor.name,
-                          })}
-                        >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
-                      </ConfirmDialog>
-                    </form>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  </>
+                }
+                isFirst={index === 0}
+                isLast={index === subprocessors.length - 1}
+                itemId={subprocessor.id}
+                moveAction={moveTrustSubprocessorAction}
+                moveUpLabel={commonTranslations("moveUp", {
+                  name: subprocessor.name,
+                })}
+                moveDownLabel={commonTranslations("moveDown", {
+                  name: subprocessor.name,
+                })}
+                editLabel={commonTranslations("edit")}
+                onEdit={() => setEditing(subprocessor)}
+                deleteFormId={`delete-trust-subprocessor-${subprocessor.id}`}
+                deleteAction={deleteTrustSubprocessorAction}
+                deleteTitle={translations("deleteTitle")}
+                deleteDescription={translations("deleteDescription", {
+                  name: subprocessor.name,
+                })}
+                deleteAriaLabel={commonTranslations("deleteNamed", {
+                  name: subprocessor.name,
+                })}
+              />
+            ))}
+          </TrustCenterItemList>
         )}
       </div>
 

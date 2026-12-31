@@ -85,13 +85,14 @@ function useCountUp(end: number, durationMs = 800) {
 
 type StatCardProps = {
   label: string;
-  value: number | string | null;
+  value?: number | string | null;
   suffix?: string;
   format?: "number" | "percent";
   trend?: StatTrend;
   trendPolarity?: TrendPolarity;
   sparklineData?: number[];
   icon?: ReactNode;
+  leading?: ReactNode;
   tone?: StatTone;
   note?: string;
   href?: string;
@@ -106,6 +107,7 @@ export function StatCard({
   trendPolarity = "positive-up",
   sparklineData,
   icon,
+  leading,
   tone = "neutral",
   note,
   href,
@@ -115,11 +117,12 @@ export function StatCard({
   const animated = useCountUp(numericValue);
   const TrendIcon = trend ? TREND_ICONS[trend] : null;
   const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
+  const hasValue = value !== undefined;
 
-  let display = "—";
+  let display = "-";
   if (typeof value === "string") {
     display = suffix ? `${value} ${suffix}` : value;
-  } else if (value !== null) {
+  } else if (value !== null && value !== undefined) {
     const formattedValue =
       format === "percent"
         ? formatter.number(animated / 100, {
@@ -137,26 +140,29 @@ export function StatCard({
         href && "hover:border-primary/30",
       )}
     >
-      {icon ? (
-        <div
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-lg",
-            TONE_CLASSES[tone],
-          )}
-        >
-          {icon}
-        </div>
-      ) : null}
+      {leading ??
+        (icon ? (
+          <div
+            className={cn(
+              "grid size-8 shrink-0 place-items-center rounded-lg",
+              TONE_CLASSES[tone],
+            )}
+          >
+            {icon}
+          </div>
+        ) : null)}
       <div className="min-w-0 flex-1">
-        <p className="font-subtext text-2xl leading-tight font-bold tabular-nums">
-          {display}
-          {TrendIcon ? (
-            <TrendIcon
-              aria-hidden="true"
-              className={cn("ms-1 inline size-4 align-middle", trendTone)}
-            />
-          ) : null}
-        </p>
+        {hasValue ? (
+          <p className="font-subtext text-2xl leading-tight font-bold tabular-nums">
+            {display}
+            {TrendIcon ? (
+              <TrendIcon
+                aria-hidden="true"
+                className={cn("ms-1 inline size-4 align-middle", trendTone)}
+              />
+            ) : null}
+          </p>
+        ) : null}
         <p className="font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase">
           {label}
         </p>

@@ -205,6 +205,26 @@ test.describe.serial("trust center journeys", () => {
     await waitForToastToClear(page, "Section saved.");
 
     await expect(page.getByText(SECTION_TITLE).first()).toBeVisible();
+
+    for (const heading of [
+      "Compliance badges",
+      "Security documents",
+      "Subprocessors",
+      "Custom sections",
+    ]) {
+      await expect(page.getByText(heading, { exact: true })).toHaveCount(2);
+      const managerCard = page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name: heading }) });
+      await expect(
+        managerCard.getByText(
+          /Shown in this order on \/trust · \d+ of \d+ published/,
+        ),
+      ).toBeVisible();
+      await expect(
+        managerCard.locator("div.divide-y.rounded-lg"),
+      ).toBeVisible();
+    }
   });
 
   test("public page renders published content and documents download", async ({
@@ -309,24 +329,63 @@ test.describe.serial("trust center journeys", () => {
     const before = await getTrustCenterSettings();
     const updatedEmail = `e2e-trust-settings-${Date.now()}@example.test`;
     try {
-      await page.getByLabel("Contact email").fill(updatedEmail);
+      const contactEmailInput = page.getByLabel("Contact email");
+      const includeInInvitesCheckbox = page.getByLabel(
+        "Link to the trust center in vendor invite emails",
+      );
+      const resetButton = page.getByRole("button", {
+        name: "Reset changes",
+      });
+      await expect(page.getByText("All changes saved.")).toBeVisible();
+      await expect(resetButton).toBeDisabled();
+
+      await contactEmailInput.fill("draft-trust@example.test");
+      await expect(page.getByText("You have unsaved changes.")).toBeVisible();
+      await expect(resetButton).toBeEnabled();
+      await resetButton.click();
+      await expect(contactEmailInput).toHaveValue(before.contactEmail);
+      await expect(page.getByText("All changes saved.")).toBeVisible();
+      await expect(resetButton).toBeDisabled();
+
+      const initialIncludeChecked = before.includeInInvites ? "true" : "false";
+      await expect(includeInInvitesCheckbox).toHaveAttribute(
+        "aria-checked",
+        initialIncludeChecked,
+      );
+      await includeInInvitesCheckbox.click();
+      await expect(page.getByText("You have unsaved changes.")).toBeVisible();
+      await resetButton.click();
+      await expect(includeInInvitesCheckbox).toHaveAttribute(
+        "aria-checked",
+        initialIncludeChecked,
+      );
+      await includeInInvitesCheckbox.click();
+
+      const emailBox = await contactEmailInput.boundingBox();
+      expect(emailBox).not.toBeNull();
+      expect(emailBox?.width ?? 0).toBeGreaterThan(320);
+
+      await contactEmailInput.fill(updatedEmail);
       await page.getByLabel("Public page loads / min (per IP)").fill("41");
       await page.getByLabel("Document downloads / min (per IP)").fill("42");
       await page.getByRole("button", { name: "Save trust center" }).click();
       await expect(page.getByText("Trust center settings saved.")).toBeVisible({
         timeout: 15000,
       });
+      await expect(page.getByText("All changes saved.")).toBeVisible();
       await expect
         .poll(async () => (await getTrustCenterSettings()).contactEmail)
         .toBe(updatedEmail);
       const saved = await getTrustCenterSettings();
       expect(saved.pageLoadsPerMin).toBe(41);
       expect(saved.downloadsPerMin).toBe(42);
+      expect(saved.includeInInvites).toBe(!before.includeInInvites);
       await page.reload();
       await expect(page.getByLabel("Contact email")).toHaveValue(updatedEmail);
       await expect(
         page.getByLabel("Public page loads / min (per IP)"),
       ).toHaveValue("41");
+      await expect(page.getByText(/Last updated .+ by /).first()).toBeVisible();
     } finally {
       await updateTrustCenterSettings(before);
     }

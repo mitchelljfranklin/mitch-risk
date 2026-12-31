@@ -350,7 +350,10 @@
         "INTERNAL": "داخلي",
         "CONFIDENTIAL": "مؤتمن",
         "RESTRICTED": "مقيد"
-      }
+      },
+      "dirty": "لديك تغييرات غير محفوظة.",
+      "clean": "تم حفظ كافة التغييرات.",
+      "resetChanges": "إعادة ضبط التغييرات"
     },
     "new": {
       "title": "مورد جديد",
@@ -828,6 +831,9 @@
         "statusUnanswered": "بدون إجابة",
         "expected": "المتوقع {answer}",
         "noMatches": "لا توجد إجابات تطابق هذا العامل.",
+        "noMatchesTitle": "لا توجد ردود مطابقة",
+        "noQuestionsTitle": "لا توجد أسئلة في هذا التقييم",
+        "noQuestionsDescription": "لا يحتوي هذا التقييم على أسئلة للمراجعة.",
         "progressTitle": "تقدم المراجعة",
         "progressDescription": "يتضمن الأسئلة بدون إجابة",
         "progressAria": "توزيع قرارات المراجعة",
@@ -866,6 +872,10 @@
         "approved": "موافقة",
         "clarificationRequested": "طلب التوضيح",
         "noReviewYet": "لا يوجد مراجعة بعد",
+        "discardChangesTitle": "هل تريد تجاهل التغييرات غير المحفوظة؟",
+        "discardChangesDescription": "لديك تغييرات غير محفوظة في هذه المراجعة. هل تريد تجاهلها؟",
+        "discardChanges": "تجاهل التغييرات",
+        "unsavedChanges": "التغييرات غير المحفوظة",
         "collapse": "ينهار",
         "expand": "يوسع",
         "reviewPlaceholder": "مراجعة",
@@ -2226,7 +2236,12 @@
       "errors": {
         "invalidInput": "إدخال غير صالح.",
         "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا."
-      }
+      },
+      "dirty": "لديك تغييرات غير محفوظة.",
+      "clean": "تم حفظ كافة التغييرات.",
+      "resetChanges": "إعادة ضبط التغييرات",
+      "lastUpdated": "آخر تحديث {date} بواسطة {name}",
+      "system": "نظام"
     },
     "permissions": {
       "fullAccess": "الوصول الكامل",
@@ -2992,7 +3007,8 @@
       "cancel": "يلغي",
       "moveUp": "يتحرك {name} أعلى",
       "moveDown": "يتحرك {name} تحت",
-      "deleteNamed": "يمسح {name}"
+      "deleteNamed": "يمسح {name}",
+      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور"
     },
     "badges": {
       "cardTitle": "شارات الامتثال",
@@ -3018,7 +3034,6 @@
       "expiresDate": "تاريخ الانتهاء",
       "issuedOn": "صدر بتاريخ {date}",
       "expiresOn": "ينتهي بتاريخ {date}",
-      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور",
       "removeImage": "إزالة الصورة الحالية"
     },
     "documents": {

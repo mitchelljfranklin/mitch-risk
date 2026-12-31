@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ActionGroup } from "@/components/action-group";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { InfoCallout } from "@/components/info-callout";
 import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
 import { PendingLink } from "@/components/pending-link";
@@ -50,6 +51,7 @@ import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getAssessment, getAssessmentTitle } from "@/lib/db/assessments";
 import { hasRetryableClarificationEmails } from "@/lib/db/collaboration";
 import { env } from "@/lib/env";
+import { STICKY_RAIL_XL_CLASS } from "@/lib/layout";
 import { decryptAccessToken } from "@/lib/tokens";
 import { ragBand } from "@/lib/dashboard-insights";
 import { getScoringSettings } from "@/lib/settings";
@@ -607,7 +609,7 @@ export default async function AssessmentDetailPage({
       ) : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,0.9fr)] xl:items-start">
           <div className="flex min-w-0 flex-col gap-6">
-            {assessment.questions.length > 0 ? (
+            {workspaceQuestions.length > 0 ? (
               <AssessmentReviewWorkspace
                 assessmentId={assessment.id}
                 questions={workspaceQuestions}
@@ -618,10 +620,21 @@ export default async function AssessmentDetailPage({
                 isReviewable={isReviewable}
                 canEditVendor={canEditVendor}
               />
-            ) : null}
+            ) : (
+              <SectionCard title={translations("responses.title")}>
+                <EmptyState
+                  compact
+                  icon="assessments"
+                  title={translations("responses.noQuestionsTitle")}
+                  description={translations("responses.noQuestionsDescription")}
+                />
+              </SectionCard>
+            )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-6">
+          <aside
+            className={cn("flex min-w-0 flex-col gap-6", STICKY_RAIL_XL_CLASS)}
+          >
             {assessment.score !== null ? (
               <SectionCard
                 title={translations("score.title")}
@@ -1017,7 +1030,7 @@ export default async function AssessmentDetailPage({
                 </p>
               </SectionCard>
             ) : null}
-          </div>
+          </aside>
         </div>
       )}
     </div>

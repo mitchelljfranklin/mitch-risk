@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AttachEvidenceButton } from "@/components/attach-evidence-button";
+import { EmptyState } from "@/components/empty-state";
 import { EvidencePreview } from "@/components/evidence-preview";
 import { ReviewPanel } from "@/components/review-panel";
 import { SectionCard } from "@/components/section-card";
@@ -357,9 +358,12 @@ export function AssessmentReviewWorkspace({
         </div>
 
         {groupedVisible.length === 0 ? (
-          <p className="text-muted-foreground py-6 text-center text-sm">
-            {translations("noMatches")}
-          </p>
+          <EmptyState
+            compact
+            icon="assessments"
+            title={translations("noMatchesTitle")}
+            description={translations("noMatches")}
+          />
         ) : (
           groupedVisible.map(([sectionTitle, sectionQuestions]) => {
             const collapsed = collapsedSections.has(sectionTitle);

@@ -22,7 +22,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { SectionCard } from "@/components/section-card";
 import { SettingsSection } from "@/components/settings-section";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
-import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { useDirtyForm } from "@/hooks/use-dirty-form";
 import {
   BORDER_RADIUS_MAX,
   BORDER_RADIUS_MIN,
@@ -42,7 +42,7 @@ import {
   textColorForTint,
 } from "@/lib/theme-colors";
 import { cn } from "@/lib/utils";
-import { saveAppearanceSettings } from "./actions";
+import { saveAppearanceSettings, type SettingsActionState } from "./actions";
 
 type AppearanceFormProps = {
   orgName: string;
@@ -117,6 +117,38 @@ function ColorField({
   );
 }
 
+type AppearanceFormValues = {
+  primary: string;
+  secondary: string;
+  radiusValue: string;
+  width: PageWidth;
+};
+
+function areAppearanceValuesEqual(
+  left: AppearanceFormValues,
+  right: AppearanceFormValues,
+): boolean {
+  return (
+    left.primary === right.primary &&
+    left.secondary === right.secondary &&
+    left.radiusValue === right.radiusValue &&
+    left.width === right.width
+  );
+}
+
+function savedAppearanceValues(
+  state: SettingsActionState,
+): AppearanceFormValues | undefined {
+  const saved = state?.ok ? state.savedAppearance : undefined;
+  if (!saved) return undefined;
+  return {
+    primary: saved.primaryHex,
+    secondary: saved.secondaryHex,
+    radiusValue: String(saved.borderRadius),
+    width: saved.pageWidth,
+  };
+}
+
 const WIDTH_MODES: PageWidth[] = ["constrained", "wide", "full"];
 
 const PREVIEW_WIDTH_CLASS: Record<PageWidth, string> = {
@@ -142,94 +174,39 @@ export function AppearanceForm({
   const logoFileInputRef = useRef<HTMLInputElement>(null);
   const removeLogoInputRef = useRef<HTMLInputElement>(null);
   const resetToDefaultsInputRef = useRef<HTMLInputElement>(null);
-  const savedSnapshot = {
-    primary: primaryHex,
-    secondary: secondaryHex,
-    radiusValue: String(borderRadius),
-    width: pageWidth,
-  };
   const [state, action, isPending] = useActionState(
     saveAppearanceSettings,
     undefined,
   );
-  const submitPreserved = usePreservedFormSubmit(action);
   useActionFeedback(state);
-  const [primaryColor, setPrimaryColor] = useState(primaryHex);
-  const [secondaryColor, setSecondaryColor] = useState(secondaryHex);
-  const [radiusValue, setRadiusValue] = useState(String(borderRadius));
-  const [widthValue, setWidthValue] = useState<PageWidth>(pageWidth);
+  const {
+    values,
+    updateField,
+    isDirty: hasUnsavedValues,
+    handleSubmit: handleDirtyFormSubmit,
+    reset,
+  } = useDirtyForm({
+    serverValues: {
+      primary: primaryHex,
+      secondary: secondaryHex,
+      radiusValue: String(borderRadius),
+      width: pageWidth,
+    },
+    state,
+    formAction: action,
+    areEqual: areAppearanceValuesEqual,
+    isSuccessState: (actionState) => Boolean(actionState?.ok),
+    getCanonicalValues: savedAppearanceValues,
+  });
+  const {
+    primary: primaryColor,
+    secondary: secondaryColor,
+    radiusValue,
+    width: widthValue,
+  } = values;
   const [previewMode, setPreviewMode] = useState<"light" | "dark">("light");
   const [fileDirty, setFileDirty] = useState(false);
-  const [savedBaseline, setSavedBaseline] = useState(savedSnapshot);
-  const [lastProps, setLastProps] = useState(savedSnapshot);
-  const [submittedValues, setSubmittedValues] = useState<{
-    primary: string;
-    secondary: string;
-    radiusValue: string;
-    width: PageWidth;
-  } | null>(null);
-  const [lastActionState, setLastActionState] = useState(state);
-
-  // Adopt refreshed server props only when the form has no local edits
-  // relative to the saved baseline, so edits made while a save is pending
-  // (including reverting a field) are never overwritten.
-  if (
-    savedSnapshot.primary !== lastProps.primary ||
-    savedSnapshot.secondary !== lastProps.secondary ||
-    savedSnapshot.radiusValue !== lastProps.radiusValue ||
-    savedSnapshot.width !== lastProps.width
-  ) {
-    const hadLocalEdits =
-      primaryColor !== savedBaseline.primary ||
-      secondaryColor !== savedBaseline.secondary ||
-      radiusValue !== savedBaseline.radiusValue ||
-      widthValue !== savedBaseline.width;
-    setLastProps(savedSnapshot);
-    setSavedBaseline(savedSnapshot);
-    if (!hadLocalEdits) {
-      setPrimaryColor(savedSnapshot.primary);
-      setSecondaryColor(savedSnapshot.secondary);
-      setRadiusValue(savedSnapshot.radiusValue);
-      setWidthValue(savedSnapshot.width);
-    }
-  }
-
-  if (state !== lastActionState) {
-    setLastActionState(state);
-    const savedAppearance = state?.ok ? state.savedAppearance : undefined;
-    if (savedAppearance) {
-      const canonical = {
-        primary: savedAppearance.primaryHex,
-        secondary: savedAppearance.secondaryHex,
-        radiusValue: String(savedAppearance.borderRadius),
-        width: savedAppearance.pageWidth,
-      };
-      const submitted = submittedValues;
-      const matchesSubmitted =
-        submitted !== null &&
-        primaryColor === submitted.primary &&
-        secondaryColor === submitted.secondary &&
-        radiusValue === submitted.radiusValue &&
-        widthValue === submitted.width;
-      setSubmittedValues(null);
-      setSavedBaseline(canonical);
-      if (matchesSubmitted) {
-        setPrimaryColor(canonical.primary);
-        setSecondaryColor(canonical.secondary);
-        setRadiusValue(canonical.radiusValue);
-        setWidthValue(canonical.width);
-      }
-    } else if (state && !state.ok) {
-      setSubmittedValues(null);
-    }
-  }
-
-  const isDirty =
-    fileDirty ||
-    primaryColor !== savedBaseline.primary ||
-    secondaryColor !== savedBaseline.secondary ||
-    radiusValue !== savedBaseline.radiusValue ||
-    widthValue !== savedBaseline.width;
+  const isDirty = fileDirty || hasUnsavedValues;
 
   const parsedRadius = Number(radiusValue);
   const previewRadius =
@@ -323,13 +300,7 @@ export function AppearanceForm({
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    setSubmittedValues({
-      primary: primaryColor,
-      secondary: secondaryColor,
-      radiusValue,
-      width: widthValue,
-    });
-    submitPreserved(event);
+    handleDirtyFormSubmit(event);
     // FormData has already been captured, so clear transient flags and file
     // inputs now to avoid stale values on a later attempt.
     setFileDirty(false);
@@ -346,10 +317,7 @@ export function AppearanceForm({
     if (logoFileInputRef.current) {
       logoFileInputRef.current.value = "";
     }
-    setPrimaryColor(savedBaseline.primary);
-    setSecondaryColor(savedBaseline.secondary);
-    setRadiusValue(savedBaseline.radiusValue);
-    setWidthValue(savedBaseline.width);
+    reset();
     setFileDirty(false);
   }
 
@@ -487,7 +455,7 @@ export function AppearanceForm({
                   defaultHex={DEFAULT_PRIMARY_HEX}
                   name="primaryHex"
                   error={fieldError("primaryHex")}
-                  onChange={setPrimaryColor}
+                  onChange={(value) => updateField("primary", value)}
                 />
                 <ColorField
                   label={translations("secondaryColour")}
@@ -496,7 +464,7 @@ export function AppearanceForm({
                   defaultHex={DEFAULT_SECONDARY_HEX}
                   name="secondaryHex"
                   error={fieldError("secondaryHex")}
-                  onChange={setSecondaryColor}
+                  onChange={(value) => updateField("secondary", value)}
                 />
               </div>
 
@@ -568,7 +536,9 @@ export function AppearanceForm({
                       min={BORDER_RADIUS_MIN}
                       max={BORDER_RADIUS_MAX}
                       value={radiusValue}
-                      onChange={(event) => setRadiusValue(event.target.value)}
+                      onChange={(event) =>
+                        updateField("radiusValue", event.target.value)
+                      }
                       className="w-24"
                     />
                     <input
@@ -577,7 +547,9 @@ export function AppearanceForm({
                       max={BORDER_RADIUS_MAX}
                       step={1}
                       value={previewRadius}
-                      onChange={(event) => setRadiusValue(event.target.value)}
+                      onChange={(event) =>
+                        updateField("radiusValue", event.target.value)
+                      }
                       aria-label={translations("radiusSlider")}
                       className="accent-primary w-full cursor-pointer"
                     />
@@ -601,7 +573,7 @@ export function AppearanceForm({
                       name="pageWidth"
                       value={mode}
                       checked={widthValue === mode}
-                      onSelect={setWidthValue}
+                      onSelect={(value) => updateField("width", value)}
                       title={translations(mode)}
                       description={translations(`${mode}Hint`)}
                       selectedIndicator="badge"
