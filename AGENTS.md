@@ -105,7 +105,8 @@ instrumentation.ts   boot: converge system role permissions, start scheduler
 
 ## Docker & deployment gotchas
 
-- On Linux with a Windows-generated lockfile, do not rely on `npm install --production`; use `COPY --from=deps /app/node_modules ./node_modules` then `npm prune --production --legacy-peer-deps`.
+- On Linux with a Windows-generated lockfile, do not rely on `npm install --production`; copy `node_modules` from `deps` into a `prod-deps` stage, run `npm prune --production --legacy-peer-deps` there, and copy the pruned tree into the runner.
+- The runner image is built from a package-manager-free Debian stage with only the Node binary copied in; never reintroduce npm/npx/corepack into the runner. Startup migrations and seeding call `node node_modules/prisma/build/index.js ...` directly.
 - Add `--legacy-peer-deps` to every Dockerfile `npm install`/`ci`/`prune` (next-auth beta / nodemailer peer conflicts).
 - Keep `public/` tracked (`.gitkeep`) and any explicitly copied directory non-empty.
 - Healthchecks use `curl -f`, not `node -e` (dash-based slim image).
