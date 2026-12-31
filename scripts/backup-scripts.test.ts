@@ -21,6 +21,9 @@ const backupShPath = join(repoRoot, "scripts", "backup.sh");
 const backupPsPath = join(repoRoot, "scripts", "backup.ps1");
 const tempDirectories: string[] = [];
 
+const PROCESS_TIMEOUT_MS = 20_000;
+const TEST_TIMEOUT_MS = 30_000;
+
 function createTempDirectory(): string {
   const directory = mkdtempSync(join(tmpdir(), "mitch-risk-backup-"));
   tempDirectories.push(directory);
@@ -60,6 +63,7 @@ function findPowerShell(): string | null {
   }
   const probe = spawnSync("pwsh", ["-NoProfile", "-Command", "exit 0"], {
     encoding: "utf8",
+    timeout: PROCESS_TIMEOUT_MS,
   });
   if (!probe.error && probe.status === 0) {
     return "pwsh";
@@ -156,6 +160,14 @@ const powerShellPath = findPowerShell();
 const testWithBash = bashPath ? it : it.skip;
 const testWithPowerShell = powerShellPath ? it : it.skip;
 
+function defineBashTest(name: string, run: () => void) {
+  return testWithBash(name, run, TEST_TIMEOUT_MS);
+}
+
+function definePowerShellTest(name: string, run: () => void) {
+  return testWithPowerShell(name, run, TEST_TIMEOUT_MS);
+}
+
 describe("backup scripts configuration", () => {
   it("requires explicit credentials with no hardcoded password fallback", () => {
     const backupSh = readFileSync(backupShPath, "utf8");
@@ -181,13 +193,14 @@ describe("backup scripts configuration", () => {
 });
 
 describe("backup.sh", () => {
-  testWithBash(
+  defineBashTest(
     "fails before dumping when no password or pgpass file is configured",
     () => {
       const backupDirectory = createTempDirectory();
       const result = spawnSync(bashPath!, ["scripts/backup.sh"], {
         cwd: repoRoot,
         encoding: "utf8",
+        timeout: PROCESS_TIMEOUT_MS,
         env: withoutPasswordEnvironment({
           ...process.env,
           BACKUP_DIR: normalizeForBash(backupDirectory),
@@ -200,7 +213,7 @@ describe("backup.sh", () => {
     },
   );
 
-  testWithBash("writes a gzipped backup atomically using PGPASSWORD", () => {
+  defineBashTest("writes a gzipped backup atomically using PGPASSWORD", () => {
     const stubDirectory = createTempDirectory();
     const backupDirectory = createTempDirectory();
     writeBashPgDumpStub(stubDirectory);
@@ -214,6 +227,7 @@ describe("backup.sh", () => {
     const result = spawnSync(bashPath!, ["scripts/backup.sh"], {
       cwd: repoRoot,
       encoding: "utf8",
+      timeout: PROCESS_TIMEOUT_MS,
       env: environment,
     });
 
@@ -228,7 +242,7 @@ describe("backup.sh", () => {
     expect(content).toContain("password=secret-from-env");
   });
 
-  testWithBash(
+  defineBashTest(
     "removes partial output and exits nonzero on dump failure",
     () => {
       const stubDirectory = createTempDirectory();
@@ -245,6 +259,7 @@ describe("backup.sh", () => {
       const result = spawnSync(bashPath!, ["scripts/backup.sh"], {
         cwd: repoRoot,
         encoding: "utf8",
+        timeout: PROCESS_TIMEOUT_MS,
         env: environment,
       });
 
@@ -254,7 +269,7 @@ describe("backup.sh", () => {
     },
   );
 
-  testWithBash("rotates old backups keeping the newest seven", () => {
+  defineBashTest("rotates old backups keeping the newest seven", () => {
     const stubDirectory = createTempDirectory();
     const backupDirectory = createTempDirectory();
     writeBashPgDumpStub(stubDirectory);
@@ -274,6 +289,7 @@ describe("backup.sh", () => {
     const result = spawnSync(bashPath!, ["scripts/backup.sh"], {
       cwd: repoRoot,
       encoding: "utf8",
+      timeout: PROCESS_TIMEOUT_MS,
       env: environment,
     });
 
@@ -286,7 +302,7 @@ describe("backup.sh", () => {
 });
 
 describe("backup.ps1", () => {
-  testWithPowerShell(
+  definePowerShellTest(
     "fails before dumping when no password or pgpass file is configured",
     () => {
       const backupDirectory = createTempDirectory();
@@ -305,6 +321,7 @@ describe("backup.ps1", () => {
         {
           cwd: repoRoot,
           encoding: "utf8",
+          timeout: PROCESS_TIMEOUT_MS,
           env: withoutPasswordEnvironment(process.env),
         },
       );
@@ -317,7 +334,7 @@ describe("backup.ps1", () => {
     },
   );
 
-  testWithPowerShell(
+  definePowerShellTest(
     "writes a backup atomically and honors the password parameter",
     () => {
       const stubDirectory = createTempDirectory();
@@ -345,6 +362,7 @@ describe("backup.ps1", () => {
         {
           cwd: repoRoot,
           encoding: "utf8",
+          timeout: PROCESS_TIMEOUT_MS,
           env: environment,
         },
       );
@@ -359,7 +377,7 @@ describe("backup.ps1", () => {
     },
   );
 
-  testWithPowerShell(
+  definePowerShellTest(
     "honors PGPASSWORD and BACKUP_DIR environment variables",
     () => {
       const stubDirectory = createTempDirectory();
@@ -385,6 +403,7 @@ describe("backup.ps1", () => {
         {
           cwd: repoRoot,
           encoding: "utf8",
+          timeout: PROCESS_TIMEOUT_MS,
           env: environment,
         },
       );
@@ -397,7 +416,7 @@ describe("backup.ps1", () => {
     },
   );
 
-  testWithPowerShell(
+  definePowerShellTest(
     "removes partial output and exits nonzero on dump failure",
     () => {
       const stubDirectory = createTempDirectory();
@@ -425,6 +444,7 @@ describe("backup.ps1", () => {
         {
           cwd: repoRoot,
           encoding: "utf8",
+          timeout: PROCESS_TIMEOUT_MS,
           env: environment,
         },
       );

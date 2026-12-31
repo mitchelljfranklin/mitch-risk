@@ -738,7 +738,7 @@ describe("assessment tracking queries (integration)", () => {
     });
     await sendAssessment(submitted.id);
     const submittedQuestion = await prisma.assessmentQuestion.findFirst({
-      where: { assessmentId: submitted.id },
+      where: { assessmentId: submitted.id, text: "Gate?" },
       select: { id: true },
     });
     if (!submittedQuestion) {
@@ -930,7 +930,7 @@ describe("assessment tracking queries (integration)", () => {
     });
     const { accessToken: token } = await sendAssessment(assessment.id);
     const question = await prisma.assessmentQuestion.findFirstOrThrow({
-      where: { assessmentId: assessment.id },
+      where: { assessmentId: assessment.id, text: "Gate?" },
       select: { id: true },
     });
 
@@ -959,7 +959,7 @@ describe("assessment tracking queries (integration)", () => {
     });
     await sendAssessment(assessment.id);
     const question = await prisma.assessmentQuestion.findFirstOrThrow({
-      where: { assessmentId: assessment.id },
+      where: { assessmentId: assessment.id, text: "Gate?" },
       select: { id: true },
     });
     const response = await prisma.response.create({
