@@ -1794,6 +1794,14 @@
         "retentionSaved": "Retenção de log de e-mail salva.",
         "boardPackAutoRetry": "As entregas do pacote de portfólio são tentadas novamente automaticamente pelo agendador e não podem ser reenviadas daqui.",
         "retryInProgress": "Este e-mail já está sendo reenviado. Aguarde a conclusão da tentativa atual."
+      },
+      "summary": {
+        "failed24h": "Falhas em 24 h",
+        "failed24hNote": "Falhas recentes na entrega",
+        "failedTotal": "Total de falhas",
+        "failedTotalNote": "Todos os envios falhados",
+        "sentTotal": "Enviados",
+        "sentTotalNote": "Todos os envios entregues"
       }
     },
     "scoring": {
@@ -1946,7 +1954,7 @@
       "statusNeverTested": "Ainda não testado",
       "statusTestOk": "Aprovado",
       "statusTestFailed": "Falha",
-      "statusSweepTitle": "Varredura órfã",
+      "statusSweepTitle": "Limpeza de arquivos órfãos",
       "statusSweepBody": "O agendador exclui arquivos armazenados com mais de uma hora que nenhum registro faz referência. O agendador integrado é executado a cada 5 minutos.",
       "statusLocalPath": "Os arquivos locais ficam em EVIDENCE_STORAGE_PATH no volume montado.",
       "uploads": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "Selecione pelo menos uma extensão de arquivo.",
         "testOk": "Conexão de armazenamento OK.",
         "testMismatch": "Falha no teste de armazenamento: o arquivo não foi lido corretamente.",
-        "testFailed": "Falha no teste de armazenamento: {detail}"
+        "testFailed": "O teste de armazenamento falhou. Verifique as configurações salvas e tente novamente."
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Desativar login por e-mail/senha (somente SSO)",
         "disableLocalAuthHint": "Oculta o formulário de login local e recusa login por senha; exige pelo menos um provedor SSO completo. Se o SSO ficar indisponível depois, o login local permanece desativado e uma URL de emergência é necessária.",
         "saving": "Salvando...",
-        "save": "Salvar SSO"
+        "save": "Salvar SSO",
+        "disabled": "Desativado",
+        "secretConfigured": "Configurado",
+        "secretNotSet": "Não definido"
       },
       "breakGlass": {
         "title": "Acesso de quebra de vidro",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, one {# webhook ativo} other {# webhooks ativos}}",
         "webhooksNone": "Sem webhooks ativos",
         "dbOk": "Base de dados OK",
-        "dbError": "Erro na base de dados"
+        "dbError": "Erro na base de dados",
+        "templatesDefault": "Padrões integrados",
+        "templatesCustomised": "{count, plural, one {# modelo personalizado} other {# modelos personalizados}}",
+        "ssoNone": "Apenas login com senha",
+        "ssoProviders": "{count, plural, one {# provedor SSO ativado} other {# provedores SSO ativados}}",
+        "rateLimits": "Portal {portal}/min · login {login}/min",
+        "retentionDays": "{days, plural, one {Retenção: # dia} other {Retenção: # dias}}",
+        "retentionIndefinite": "Retenção: indefinida"
       },
       "checklist": {
         "title": "Lista de configuração",

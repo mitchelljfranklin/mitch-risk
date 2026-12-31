@@ -3,7 +3,11 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/prisma";
-import { getNotificationCounts, listEmailLogs } from "@/lib/db/notifications";
+import {
+  getEmailLogSummary,
+  getNotificationCounts,
+  listEmailLogs,
+} from "@/lib/db/notifications";
 import { hashToken } from "@/lib/tokens";
 
 const VENDOR_NAME = "P27 Notif Vendor";
@@ -47,6 +51,50 @@ beforeAll(cleanup);
 afterAll(async () => {
   await cleanup();
   await prisma.$disconnect();
+});
+
+describe("email log summary (integration)", () => {
+  it("counts recent failures, all failures and sent messages", async () => {
+    const now = new Date();
+    const marker = `summary-${randomUUID()}`;
+    const before = await getEmailLogSummary(now);
+    const created = await prisma.notificationLog.createManyAndReturn({
+      data: [
+        {
+          type: "TEST",
+          sentTo: `${marker}-recent@example.test`,
+          subject: "Recent failed",
+          status: "FAILED",
+          sentAt: new Date(now.getTime() - 60 * 60 * 1000),
+        },
+        {
+          type: "TEST",
+          sentTo: `${marker}-old@example.test`,
+          subject: "Old failed",
+          status: "FAILED",
+          sentAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+        },
+        {
+          type: "TEST",
+          sentTo: `${marker}-sent@example.test`,
+          subject: "Sent",
+          status: "SENT",
+          sentAt: now,
+        },
+      ],
+      select: { id: true },
+    });
+    try {
+      const after = await getEmailLogSummary(now);
+      expect(after.failedLast24h).toBe(before.failedLast24h + 1);
+      expect(after.failedTotal).toBe(before.failedTotal + 2);
+      expect(after.sentTotal).toBe(before.sentTotal + 1);
+    } finally {
+      await prisma.notificationLog.deleteMany({
+        where: { id: { in: created.map((log) => log.id) } },
+      });
+    }
+  });
 });
 
 describe("notification counts (integration)", () => {

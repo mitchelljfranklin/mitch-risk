@@ -34,6 +34,7 @@ import {
 import {
   buildSetupChecklist,
   canAccessSetupChecklistItem,
+  countCustomisedEmailTemplates,
 } from "@/lib/admin-home";
 import { listAuditLogs } from "@/lib/db/audit";
 import { auditActionLabel } from "@/lib/audit-meta";
@@ -44,16 +45,26 @@ import { listWebhookEndpoints } from "@/lib/db/webhooks";
 import {
   getApiEnabled,
   getAppearanceSettings,
+  getAssessmentSettings,
+  getAuditRetention,
   getCronSettings,
+  getEmailLogRetention,
   getEmailSettings,
+  getEmailTemplateSettings,
   getOrganizationSettings,
   getScoringRescorePending,
+  getSsoSecretConfigured,
+  getSsoSettings,
   getStorageSettingsView,
   getTrustCenterSettings,
   type StorageSettingsView,
 } from "@/lib/settings";
 import { resolveLandingPath } from "@/lib/landing";
 import { parseSchedulerTimestamp } from "@/lib/scheduler-status";
+import {
+  countConfiguredSsoProviders,
+  getEntraIdTenantIssuerFromEnv,
+} from "@/lib/sso-policy";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -139,6 +150,10 @@ export default async function AdminIndexPage() {
   const canStorage = canAccessSection("/admin/storage");
   const canApi = canAccessSection("/admin/api");
   const canWebhooks = canAccessSection("/admin/webhooks");
+  const canTemplates = canAccessSection("/admin/templates");
+  const canEmailTracking = canAccessSection("/admin/email-tracking");
+  const canSignIn = canAccessSection("/admin/sign-in");
+  const canRateLimits = canAccessSection("/admin/rate-limits");
   const canTrustCenter = hasPermission(
     permissions,
     PERMISSIONS.TRUSTCENTER_MANAGE,
@@ -148,6 +163,12 @@ export default async function AdminIndexPage() {
     organization,
     appearance,
     emailSettings,
+    emailTemplates,
+    ssoSettings,
+    ssoSecrets,
+    assessmentSettings,
+    emailLogRetention,
+    auditRetention,
     rescorePending,
     cronSettings,
     cronLastRunRow,
@@ -162,6 +183,12 @@ export default async function AdminIndexPage() {
     getOrganizationSettings(),
     canAppearance ? getAppearanceSettings() : Promise.resolve(null),
     canEmail ? getEmailSettings() : Promise.resolve(null),
+    canTemplates ? getEmailTemplateSettings() : Promise.resolve(null),
+    canSignIn ? getSsoSettings() : Promise.resolve(null),
+    canSignIn ? getSsoSecretConfigured() : Promise.resolve(null),
+    canRateLimits ? getAssessmentSettings() : Promise.resolve(null),
+    canEmailTracking ? getEmailLogRetention() : Promise.resolve(null),
+    canAudit ? getAuditRetention() : Promise.resolve(null),
     canScoring ? getScoringRescorePending() : Promise.resolve(false),
     canHealth || canScheduling ? getCronSettings() : Promise.resolve(null),
     canHealth ? getAppSettingRow("cron.lastRun") : Promise.resolve(null),
@@ -192,6 +219,17 @@ export default async function AdminIndexPage() {
   const smtpConfigured = (emailSettings?.smtpHost.trim().length ?? 0) > 0;
   const logoUploaded = Boolean(appearance?.logoKey);
   const storageSummary = storageView ? describeStorage(storageView) : null;
+  const customisedTemplateCount = emailTemplates
+    ? countCustomisedEmailTemplates(emailTemplates)
+    : 0;
+  let configuredSsoProviderCount = 0;
+  if (ssoSettings && ssoSecrets) {
+    configuredSsoProviderCount = countConfiguredSsoProviders(
+      ssoSettings,
+      ssoSecrets,
+      { entraIdTenantPinned: getEntraIdTenantIssuerFromEnv() !== null },
+    );
+  }
 
   const hintMap = new Map<
     string,
@@ -217,6 +255,59 @@ export default async function AdminIndexPage() {
         smtpConfigured ? "hints.smtpConfigured" : "hints.smtpMissing",
       ),
       tone: smtpConfigured ? "ok" : "warn",
+    });
+  }
+  if (canTemplates && emailTemplates) {
+    const hasCustomisations = customisedTemplateCount > 0;
+    hintMap.set("/admin/templates", {
+      text: hasCustomisations
+        ? translate("hints.templatesCustomised", {
+            count: customisedTemplateCount,
+          })
+        : translate("hints.templatesDefault"),
+      tone: hasCustomisations ? "ok" : "muted",
+    });
+  }
+  if (canSignIn && ssoSettings) {
+    const hasSsoProviders = configuredSsoProviderCount > 0;
+    hintMap.set("/admin/sign-in", {
+      text: hasSsoProviders
+        ? translate("hints.ssoProviders", {
+            count: configuredSsoProviderCount,
+          })
+        : translate("hints.ssoNone"),
+      tone: hasSsoProviders ? "ok" : "muted",
+    });
+  }
+  if (canRateLimits && assessmentSettings) {
+    hintMap.set("/admin/rate-limits", {
+      text: translate("hints.rateLimits", {
+        portal: assessmentSettings.portalPageLoadsPerMin,
+        login: assessmentSettings.loginRateLimitPerMin,
+      }),
+      tone: "muted",
+    });
+  }
+  if (canEmailTracking && emailLogRetention !== null) {
+    hintMap.set("/admin/email-tracking", {
+      text: translate(
+        emailLogRetention > 0
+          ? "hints.retentionDays"
+          : "hints.retentionIndefinite",
+        { days: emailLogRetention },
+      ),
+      tone: "muted",
+    });
+  }
+  if (canAudit && auditRetention !== null) {
+    hintMap.set("/admin/audit", {
+      text: translate(
+        auditRetention > 0
+          ? "hints.retentionDays"
+          : "hints.retentionIndefinite",
+        { days: auditRetention },
+      ),
+      tone: "muted",
     });
   }
   if (canScoring) {

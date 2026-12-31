@@ -1794,6 +1794,14 @@
         "retentionSaved": "Conservazione del registro email salvata.",
         "boardPackAutoRetry": "Le consegne del pacchetto portfolio vengono ritentate automaticamente dallo scheduler e non possono essere reinviate da qui.",
         "retryInProgress": "Questa email è già in fase di nuovo invio. Attendi il completamento del tentativo corrente."
+      },
+      "summary": {
+        "failed24h": "Falliti in 24 ore",
+        "failed24hNote": "Errori di consegna recenti",
+        "failedTotal": "Totale falliti",
+        "failedTotalNote": "Tutti gli invii non riusciti",
+        "sentTotal": "Inviati",
+        "sentTotalNote": "Tutti gli invii consegnati"
       }
     },
     "scoring": {
@@ -1946,7 +1954,7 @@
       "statusNeverTested": "Non ancora testato",
       "statusTestOk": "Superato",
       "statusTestFailed": "Fallito",
-      "statusSweepTitle": "Spazzatura orfana",
+      "statusSweepTitle": "Pulizia dei file orfani",
       "statusSweepBody": "Lo scheduler elimina i file memorizzati più vecchi di un'ora a cui nessun record fa riferimento. Lo scheduler integrato viene eseguito ogni 5 minuti.",
       "statusLocalPath": "I file locali risiedono in EVIDENCE_STORAGE_PATH sul volume montato.",
       "uploads": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "Seleziona almeno un'estensione di file.",
         "testOk": "Connessione di archiviazione OK.",
         "testMismatch": "Test di archiviazione fallito: il file non è stato riletto correttamente.",
-        "testFailed": "Test di archiviazione fallito: {detail}"
+        "testFailed": "Test di archiviazione non riuscito. Controlla le impostazioni salvate e riprova."
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Disattiva l'accesso tramite email/password (solo SSO)",
         "disableLocalAuthHint": "Nasconde il modulo di accesso locale e rifiuta l’accesso con password; richiede almeno un provider SSO completo. Se in seguito l’SSO non è disponibile, l’accesso locale resta disabilitato e serve un URL di emergenza.",
         "saving": "Risparmio...",
-        "save": "Salva SSO"
+        "save": "Salva SSO",
+        "disabled": "Disabilitato",
+        "secretConfigured": "Configurato",
+        "secretNotSet": "Non impostato"
       },
       "breakGlass": {
         "title": "Accesso antirottura",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, one {# webhook attivo} other {# webhook attivi}}",
         "webhooksNone": "Nessun webhook attivo",
         "dbOk": "Database OK",
-        "dbError": "Errore del database"
+        "dbError": "Errore del database",
+        "templatesDefault": "Impostazioni predefinite integrate",
+        "templatesCustomised": "{count, plural, one {# modello personalizzato} other {# modelli personalizzati}}",
+        "ssoNone": "Solo accesso con password",
+        "ssoProviders": "{count, plural, one {# provider SSO abilitato} other {# provider SSO abilitati}}",
+        "rateLimits": "Portale {portal}/min · accesso {login}/min",
+        "retentionDays": "{days, plural, one {Conservazione: # giorno} other {Conservazione: # giorni}}",
+        "retentionIndefinite": "Conservazione: indefinita"
       },
       "checklist": {
         "title": "Lista di configurazione",
@@ -2751,7 +2769,7 @@
       "subject": "Soggetto",
       "body": "Corpo",
       "editorHint": "È supportata la formattazione Markdown: utilizza **grassetto**, *corsivo*, elenchi e collegamenti. Gettoni: {tokens}.",
-      "tokenTitle": "Gettoni disponibili",
+      "tokenTitle": "Token disponibili",
       "tokenHint": "Vengono elencati solo i token effettivamente ricevuti da questo modello. Fare clic su uno per inserirlo nell'oggetto o nel corpo in corrispondenza del cursore.",
       "tokenTarget": "Inserimento in: {field}",
       "savingChanges": "Risparmio...",

@@ -1794,6 +1794,14 @@
         "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen.",
         "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden.",
         "retryInProgress": "Deze e-mail wordt al opnieuw verzonden. Wacht tot de huidige poging is voltooid."
+      },
+      "summary": {
+        "failed24h": "Mislukt in 24 u",
+        "failed24hNote": "Recente afleverfouten",
+        "failedTotal": "Totaal mislukt",
+        "failedTotalNote": "Alle mislukte verzendingen",
+        "sentTotal": "Verzonden",
+        "sentTotalNote": "Alle afgeleverde verzendingen"
       }
     },
     "scoring": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "Selecteer minstens één bestandsextensie.",
         "testOk": "Storageverbinding OK.",
         "testMismatch": "Opslagtest mislukt: het bestand kon niet correct worden teruggelezen.",
-        "testFailed": "Opslagtest mislukt: {detail}"
+        "testFailed": "Opslagtest mislukt. Controleer de opgeslagen instellingen en probeer het opnieuw."
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Aanmelden via e-mail/wachtwoord uitschakelen (alleen SSO)",
         "disableLocalAuthHint": "Verbergt het lokale inlogformulier en weigert wachtwoordaanmelding; vereist ten minste één volledige SSO-provider. Als SSO later niet beschikbaar is, blijft lokale aanmelding uitgeschakeld en is een break-glass-URL nodig.",
         "saving": "Besparing...",
-        "save": "SSO opslaan"
+        "save": "SSO opslaan",
+        "disabled": "Uitgeschakeld",
+        "secretConfigured": "Geconfigureerd",
+        "secretNotSet": "Niet ingesteld"
       },
       "breakGlass": {
         "title": "Toegang tot breekglas",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, one {# actieve webhook} other {# actieve webhooks}}",
         "webhooksNone": "Geen actieve webhooks",
         "dbOk": "Database OK",
-        "dbError": "Databasefout"
+        "dbError": "Databasefout",
+        "templatesDefault": "Ingebouwde standaardwaarden",
+        "templatesCustomised": "{count, plural, one {# sjabloon aangepast} other {# sjablonen aangepast}}",
+        "ssoNone": "Alleen wachtwoordaanmelding",
+        "ssoProviders": "{count, plural, one {# SSO-provider ingeschakeld} other {# SSO-providers ingeschakeld}}",
+        "rateLimits": "Portaal {portal}/min · aanmelden {login}/min",
+        "retentionDays": "{days, plural, one {Bewaring: # dag} other {Bewaring: # dagen}}",
+        "retentionIndefinite": "Bewaring: onbeperkt"
       },
       "checklist": {
         "title": "Installatiechecklist",

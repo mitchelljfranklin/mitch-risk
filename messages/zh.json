@@ -1794,6 +1794,14 @@
         "retentionSaved": "已保存电子邮件日志保留。",
         "boardPackAutoRetry": "投资组合董事会报告的发送由调度程序自动重试，无法在此重新发送。",
         "retryInProgress": "此邮件已在重试发送中。请等待当前尝试完成。"
+      },
+      "summary": {
+        "failed24h": "24 小时内失败",
+        "failed24hNote": "最近的投递失败",
+        "failedTotal": "失败总数",
+        "failedTotalNote": "所有失败发送",
+        "sentTotal": "已发送",
+        "sentTotalNote": "所有已送达的发送"
       }
     },
     "scoring": {
@@ -1946,7 +1954,7 @@
       "statusNeverTested": "尚未测试",
       "statusTestOk": "通过",
       "statusTestFailed": "失败的",
-      "statusSweepTitle": "孤儿横扫",
+      "statusSweepTitle": "孤儿文件清理",
       "statusSweepBody": "调度程序将删除超过一小时且没有记录引用的存储文件。内置调度程序每 5 分钟运行一次。",
       "statusLocalPath": "本地文件位于已安装卷上的 EVIDENCE_STORAGE_PATH 下。",
       "uploads": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "请至少选择一个文件扩展名。",
         "testOk": "存储连接正常。",
         "testMismatch": "存储测试失败：文件未正确读回。",
-        "testFailed": "存储测试失败：{detail}"
+        "testFailed": "存储测试失败。请检查已保存的设置并重试。"
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "禁用电子邮件/密码登录（仅限 SSO）",
         "disableLocalAuthHint": "隐藏本地登录表单并拒绝密码登录；至少需要一个完整的 SSO 提供商。如果之后 SSO 不可用，本地登录将保持禁用，需要使用应急访问 URL。",
         "saving": "保存...",
-        "save": "保存单点登录"
+        "save": "保存单点登录",
+        "disabled": "已禁用",
+        "secretConfigured": "已配置",
+        "secretNotSet": "未设置"
       },
       "breakGlass": {
         "title": "打破玻璃通道",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, other {# 个有效 Webhook}}",
         "webhooksNone": "没有有效的 Webhook",
         "dbOk": "数据库正常",
-        "dbError": "数据库错误"
+        "dbError": "数据库错误",
+        "templatesDefault": "内置默认值",
+        "templatesCustomised": "{count, plural, one {已自定义 # 个模板} other {已自定义 # 个模板}}",
+        "ssoNone": "仅密码登录",
+        "ssoProviders": "{count, plural, one {已启用 # 个 SSO 提供商} other {已启用 # 个 SSO 提供商}}",
+        "rateLimits": "门户 {portal}/分钟 · 登录 {login}/分钟",
+        "retentionDays": "{days, plural, one {保留：# 天} other {保留：# 天}}",
+        "retentionIndefinite": "保留：永久"
       },
       "checklist": {
         "title": "设置检查清单",
@@ -2749,9 +2767,9 @@
         }
       },
       "subject": "主题",
-      "body": "身体",
-      "editorHint": "支持 Markdown 格式 - 使用**粗体**、*斜体*、列表和链接。代币： {tokens}.",
-      "tokenTitle": "可用代币",
+      "body": "正文",
+      "editorHint": "支持 Markdown 格式 - 使用**粗体**、*斜体*、列表和链接。令牌：{tokens}。",
+      "tokenTitle": "可用令牌",
       "tokenHint": "仅列出该模板实际接收的令牌。单击其中一个将其插入到光标处的主题或正文中。",
       "tokenTarget": "插入到： {field}",
       "savingChanges": "保存...",
@@ -2772,7 +2790,7 @@
       "send": "发送样品",
       "sampleSent": "已发送示例电子邮件。",
       "previewTitle": "实时样本预览",
-      "previewDescription": "使用真实组织名称和当前编辑的示例标记值进行渲染。",
+      "previewDescription": "使用真实组织名称和当前编辑的示例令牌值进行渲染。",
       "previewSubject": "主题",
       "previewBody": "身体",
       "unsavedSwitchTitle": "放弃未保存的更改？",

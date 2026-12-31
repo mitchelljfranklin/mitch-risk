@@ -216,11 +216,10 @@ export function ScoringForm({
         </div>
       </fieldset>
 
-      <p className="text-muted-foreground text-xs">
-        {translations("appliesImmediately")}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="border-border/60 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <p className="text-muted-foreground text-xs">
+          {translations("appliesImmediately")}
+        </p>
         <Button type="submit" disabled={isPending} size="sm">
           <Save aria-hidden="true" className="size-4" />
           {isPending ? translations("saving") : translations("save")}

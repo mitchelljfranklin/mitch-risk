@@ -1794,6 +1794,14 @@
         "retentionSaved": "Conservation du journal des e-mails enregistrée.",
         "boardPackAutoRetry": "Les envois du dossier de portefeuille sont réessayés automatiquement par le planificateur et ne peuvent pas être renvoyés depuis ici.",
         "retryInProgress": "Cet e-mail est déjà en cours de nouvel envoi. Attendez la fin de la tentative en cours."
+      },
+      "summary": {
+        "failed24h": "Échecs sur 24 h",
+        "failed24hNote": "Échecs de livraison récents",
+        "failedTotal": "Total des échecs",
+        "failedTotalNote": "Tous les envois échoués",
+        "sentTotal": "Envoyés",
+        "sentTotalNote": "Tous les envois livrés"
       }
     },
     "scoring": {
@@ -1946,7 +1954,7 @@
       "statusNeverTested": "Pas encore testé",
       "statusTestOk": "Réussi",
       "statusTestFailed": "Échec",
-      "statusSweepTitle": "Balayage des orphelins",
+      "statusSweepTitle": "Nettoyage des fichiers orphelins",
       "statusSweepBody": "Le planificateur supprime les fichiers stockés datant de plus d’une heure et auxquels aucun enregistrement ne fait référence. Le planificateur intégré s'exécute toutes les 5 minutes.",
       "statusLocalPath": "Les fichiers locaux se trouvent sous EVIDENCE_STORAGE_PATH sur le volume monté.",
       "uploads": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "Sélectionnez au moins une extension de fichier.",
         "testOk": "Connexion de stockage OK.",
         "testMismatch": "Échec du test de stockage : le fichier n'a pas été relu correctement.",
-        "testFailed": "Le test de stockage a échoué : {detail}"
+        "testFailed": "Le test de stockage a échoué. Vérifiez les paramètres enregistrés et réessayez."
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Désactiver la connexion par e-mail/mot de passe (SSO uniquement)",
         "disableLocalAuthHint": "Masque le formulaire de connexion local et refuse la connexion par mot de passe ; exige au moins un fournisseur SSO complet. Si le SSO devient indisponible, la connexion locale reste désactivée et une URL de secours est requise.",
         "saving": "Économie...",
-        "save": "Enregistrer l'authentification unique"
+        "save": "Enregistrer l'authentification unique",
+        "disabled": "Désactivé",
+        "secretConfigured": "Configuré",
+        "secretNotSet": "Non défini"
       },
       "breakGlass": {
         "title": "Accès bris de vitre",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, one {# webhook actif} other {# webhooks actifs}}",
         "webhooksNone": "Aucun webhook actif",
         "dbOk": "Base de données OK",
-        "dbError": "Erreur de base de données"
+        "dbError": "Erreur de base de données",
+        "templatesDefault": "Valeurs par défaut intégrées",
+        "templatesCustomised": "{count, plural, one {# modèle personnalisé} other {# modèles personnalisés}}",
+        "ssoNone": "Connexion par mot de passe uniquement",
+        "ssoProviders": "{count, plural, one {# fournisseur SSO activé} other {# fournisseurs SSO activés}}",
+        "rateLimits": "Portail {portal}/min · connexion {login}/min",
+        "retentionDays": "{days, plural, one {Conservation : # jour} other {Conservation : # jours}}",
+        "retentionIndefinite": "Conservation : indéfinie"
       },
       "checklist": {
         "title": "Liste de configuration",

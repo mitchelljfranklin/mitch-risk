@@ -563,44 +563,64 @@ describe("storage connection test action", () => {
     );
   });
 
-  it("reports probe failures with detail and cleans up after a successful save", async () => {
+  it("reports a generic probe failure, logs detail server-side and cleans up", async () => {
     mocks.storageRead.mockRejectedValueOnce(new Error("read failed"));
-
-    await expect(
-      testStorageConnectionAction(undefined, new FormData()),
-    ).resolves.toEqual({
-      ok: false,
-      message: "errors.testFailed",
-      refresh: true,
-    });
-    expect(translatorCalls).toContainEqual({
-      key: "errors.testFailed",
-      values: { detail: "read failed" },
-    });
-    expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
-    expect(mocks.saveStorageTestResult).toHaveBeenCalledWith(
-      expect.objectContaining({ ok: false, provider: "local" }),
-    );
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      await expect(
+        testStorageConnectionAction(undefined, new FormData()),
+      ).resolves.toEqual({
+        ok: false,
+        message: "errors.testFailed",
+        refresh: true,
+      });
+      const failureCall = translatorCalls.find(
+        (call) => call.key === "errors.testFailed",
+      );
+      expect(failureCall?.values).toBeUndefined();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Storage connection test failed:",
+        "read failed",
+      );
+      expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
+      expect(mocks.saveStorageTestResult).toHaveBeenCalledWith(
+        expect.objectContaining({ ok: false, provider: "local" }),
+      );
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 
-  it("stringifies non-Error failures and skips deletion when the probe save fails", async () => {
+  it("stringifies non-Error failures, logs them and skips deletion when save fails", async () => {
     mocks.storageSave.mockRejectedValueOnce("save failed");
-
-    await expect(
-      testStorageConnectionAction(undefined, new FormData()),
-    ).resolves.toEqual({
-      ok: false,
-      message: "errors.testFailed",
-      refresh: true,
-    });
-    expect(translatorCalls).toContainEqual({
-      key: "errors.testFailed",
-      values: { detail: "save failed" },
-    });
-    expect(mocks.storageDelete).not.toHaveBeenCalled();
-    expect(mocks.saveStorageTestResult).toHaveBeenCalledWith(
-      expect.objectContaining({ ok: false, provider: "local" }),
-    );
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      await expect(
+        testStorageConnectionAction(undefined, new FormData()),
+      ).resolves.toEqual({
+        ok: false,
+        message: "errors.testFailed",
+        refresh: true,
+      });
+      const failureCall = translatorCalls.find(
+        (call) => call.key === "errors.testFailed",
+      );
+      expect(failureCall?.values).toBeUndefined();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Storage connection test failed:",
+        "save failed",
+      );
+      expect(mocks.storageDelete).not.toHaveBeenCalled();
+      expect(mocks.saveStorageTestResult).toHaveBeenCalledWith(
+        expect.objectContaining({ ok: false, provider: "local" }),
+      );
+    } finally {
+      consoleErrorSpy.mockRestore();
+    }
   });
 
   it("requires settings:manage", async () => {

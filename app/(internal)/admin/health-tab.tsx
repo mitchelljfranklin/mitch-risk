@@ -347,6 +347,7 @@ export async function HealthTab({
                     ? formatter.dateTime(cronLastRunDate, {
                         dateStyle: "medium",
                         timeStyle: "short",
+                        timeZone: "UTC",
                       })
                     : translations("schedulerNever")}
                 </p>
@@ -440,6 +441,7 @@ export async function HealthTab({
                   {formatter.dateTime(new Date(updateState.checkedAt), {
                     dateStyle: "medium",
                     timeStyle: "short",
+                    timeZone: "UTC",
                   })}
                 </span>
               </div>

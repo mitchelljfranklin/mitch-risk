@@ -1794,6 +1794,14 @@
         "retentionSaved": "Email log retention saved.",
         "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here.",
         "retryInProgress": "This email is already being retried. Wait for the current attempt to finish."
+      },
+      "summary": {
+        "failed24h": "Failed in 24h",
+        "failed24hNote": "Recent delivery failures",
+        "failedTotal": "Failed total",
+        "failedTotalNote": "All failed sends",
+        "sentTotal": "Sent",
+        "sentTotalNote": "All delivered sends"
       }
     },
     "scoring": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "Select at least one file extension.",
         "testOk": "Storage connection OK.",
         "testMismatch": "Storage test failed: the file did not read back correctly.",
-        "testFailed": "Storage test failed: {detail}"
+        "testFailed": "Storage test failed. Check the saved settings and try again."
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Disable email/password sign-in (SSO only)",
         "disableLocalAuthHint": "Hides the local login form and rejects password sign-in; requires at least one complete SSO provider. If SSO later becomes unavailable, local sign-in stays disabled and a break-glass URL is required.",
         "saving": "Saving...",
-        "save": "Save SSO"
+        "save": "Save SSO",
+        "disabled": "Disabled",
+        "secretConfigured": "Configured",
+        "secretNotSet": "Not set"
       },
       "breakGlass": {
         "title": "Break-glass access",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, one {# active webhook} other {# active webhooks}}",
         "webhooksNone": "No active webhooks",
         "dbOk": "Database OK",
-        "dbError": "Database error"
+        "dbError": "Database error",
+        "templatesDefault": "Built-in defaults",
+        "templatesCustomised": "{count, plural, one {# template customised} other {# templates customised}}",
+        "ssoNone": "Password sign-in only",
+        "ssoProviders": "{count, plural, one {# SSO provider enabled} other {# SSO providers enabled}}",
+        "rateLimits": "Portal {portal}/min · login {login}/min",
+        "retentionDays": "{days, plural, one {Retention: # day} other {Retention: # days}}",
+        "retentionIndefinite": "Retention: indefinite"
       },
       "checklist": {
         "title": "Setup checklist",

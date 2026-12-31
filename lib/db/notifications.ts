@@ -101,6 +101,25 @@ export const getNotificationCounts = cache(
   },
 );
 
+export type EmailLogSummary = {
+  failedLast24h: number;
+  failedTotal: number;
+  sentTotal: number;
+};
+
+export async function getEmailLogSummary(
+  now: Date = new Date(),
+): Promise<EmailLogSummary> {
+  const [failedLast24h, failedTotal, sentTotal] = await Promise.all([
+    prisma.notificationLog.count({
+      where: failedEmailAttentionWhere(now),
+    }),
+    prisma.notificationLog.count({ where: { status: "FAILED" } }),
+    prisma.notificationLog.count({ where: { status: "SENT" } }),
+  ]);
+  return { failedLast24h, failedTotal, sentTotal };
+}
+
 const DEFAULT_EMAIL_LOG_PAGE_SIZE = 10;
 
 export async function listEmailLogs(

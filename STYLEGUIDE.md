@@ -151,6 +151,8 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; required `icon` key (`vendors`, `assessments`, `templates`, `frameworks`, `findings`, `audit`, `email`, `badges`, `documents`, `subprocessors`, `sections`, `users`, `roles`, `webhooks`, `keys`, `calendar`); pass `action` to render the primary next step inside the empty state |
 | `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring; use render-prop children for `Select`/`Combobox` triggers |
 | `Combobox` | `components/ui/combobox.tsx` | Searchable combobox with hidden input, accessible label via `FormField`, and `aria-describedby`/`aria-invalid` wiring |
+| `RadioCard` | `components/ui/radio-card.tsx` | Generic string-valued radio card for settings/provider/layout choices; `aria-labelledby` names the radio from the title while `description`/`note` use `aria-describedby`; `selectedIndicator` picks the check icon or `Selected` badge (`selectedLabel`); `radioClassName="sr-only"` for card-only selection |
+| `SecretStatusBadge` | `components/ui/secret-status-badge.tsx` | Configured / not-set pill for secret fields whose stored value is never returned; pass translated labels |
 | `Link` | `components/ui/link.tsx` | Shared text-link primitive with focus ring and `default` / `muted` / `unstyled` variants |
 | `MarkdownContent` | `components/markdown-content.tsx` | Safe markdown renderer with token-based headings, lists, tables, code, and `dir="auto"` |
 | `RouteError` | `components/route-error.tsx` | Shared route error boundary body with title, description, and retry action; defaults to `h1`/`role="alert"`, with `headingLevel`/`liveAlert` overrides for embedded samples |
@@ -189,8 +191,9 @@ errors are wired with `aria-describedby` and `aria-invalid`; validation also app
 controls stack on mobile.
 
 Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`. The Appearance
-form adds a light/dark brand preview, contrast-check list, radio-card layout choices and a
-header reset-to-defaults confirmation. Other admin sections still use the single-column
+form adds a light/dark brand preview, contrast-check list, `RadioCard` page-width choices and a
+header reset-to-defaults confirmation; Storage uses `RadioCard` provider choices and
+`SecretStatusBadge` secret indicators. Other admin sections still use the single-column
 `SettingsSection` form.
 
 **Create/edit page**

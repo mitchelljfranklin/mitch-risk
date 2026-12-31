@@ -1,4 +1,21 @@
 import { PERMISSIONS, type Permission, hasPermission } from "@/lib/permissions";
+import {
+  EMAIL_TEMPLATE_DEFINITIONS,
+  getEmailTemplateDefaults,
+} from "@/lib/settings/email-templates";
+import { type EmailTemplateSettings } from "@/lib/settings/schema";
+
+export function countCustomisedEmailTemplates(
+  templates: EmailTemplateSettings,
+): number {
+  const defaults = getEmailTemplateDefaults();
+  return EMAIL_TEMPLATE_DEFINITIONS.filter(
+    (definition) =>
+      templates[definition.subjectField] !==
+        defaults[definition.subjectField] ||
+      templates[definition.bodyField] !== defaults[definition.bodyField],
+  ).length;
+}
 
 export type SetupChecklistId =
   "organization" | "branding" | "smtp" | "api" | "webhooks" | "trustCenter";

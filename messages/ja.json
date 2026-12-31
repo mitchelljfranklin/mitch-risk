@@ -1794,6 +1794,14 @@
         "retentionSaved": "メールログの保存が保存されました。",
         "boardPackAutoRetry": "ポートフォリオ パケットの配信はスケジューラが自動的に再試行するため、ここから再送信できません。",
         "retryInProgress": "このメールはすでに再送中です。現在の試行が完了するまでお待ちください。"
+      },
+      "summary": {
+        "failed24h": "24時間以内の失敗",
+        "failed24hNote": "最近の配信失敗",
+        "failedTotal": "失敗合計",
+        "failedTotalNote": "失敗したすべての送信",
+        "sentTotal": "送信済み",
+        "sentTotalNote": "配信済みの送信総数"
       }
     },
     "scoring": {
@@ -1946,7 +1954,7 @@
       "statusNeverTested": "まだテストされていません",
       "statusTestOk": "合格",
       "statusTestFailed": "失敗しました",
-      "statusSweepTitle": "孤立したスイープ",
+      "statusSweepTitle": "孤立ファイルの削除",
       "statusSweepBody": "スケジューラは、レコードが参照していない 1 時間より古い保存ファイルを削除します。組み込みのスケジューラは 5 分ごとに実行されます。",
       "statusLocalPath": "ローカル ファイルは、マウントされたボリュームの EVIDENCE_STORAGE_PATH の下に存在します。",
       "uploads": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "ファイル拡張子を少なくとも 1 つ選択してください。",
         "testOk": "ストレージ接続OK。",
         "testMismatch": "ストレージ テストに失敗しました: ファイルが正しく読み戻されませんでした。",
-        "testFailed": "ストレージテストが失敗しました: {detail}"
+        "testFailed": "ストレージ テストに失敗しました。保存された設定を確認して、もう一度お試しください。"
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "電子メール/パスワードによるサインインを無効にする (SSO のみ)",
         "disableLocalAuthHint": "ローカルログインフォームを非表示にし、パスワードサインインを拒否します。完全な SSO プロバイダーが少なくとも 1 つ必要です。後で SSO が利用できなくなった場合、ローカルサインインは無効のままで、ブレークグラス URL が必要です。",
         "saving": "保存中...",
-        "save": "SSO の保存"
+        "save": "SSO の保存",
+        "disabled": "無効",
+        "secretConfigured": "設定済み",
+        "secretNotSet": "未設定"
       },
       "breakGlass": {
         "title": "ガラス破りによるアクセス",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, other {有効な Webhook # 件}}",
         "webhooksNone": "有効な Webhook なし",
         "dbOk": "データベース正常",
-        "dbError": "データベースエラー"
+        "dbError": "データベースエラー",
+        "templatesDefault": "組み込みの既定値",
+        "templatesCustomised": "{count, plural, one {# 個のテンプレートをカスタマイズ済み} other {# 個のテンプレートをカスタマイズ済み}}",
+        "ssoNone": "パスワード サインインのみ",
+        "ssoProviders": "{count, plural, one {# 個の SSO プロバイダーが有効} other {# 個の SSO プロバイダーが有効}}",
+        "rateLimits": "ポータル {portal}/分 · ログイン {login}/分",
+        "retentionDays": "{days, plural, one {保持: # 日} other {保持: # 日}}",
+        "retentionIndefinite": "保持: 無期限"
       },
       "checklist": {
         "title": "セットアップチェックリスト",
@@ -2748,8 +2766,8 @@
           "description": "認定または契約の有効期限が近づくと、ベンダーのリスク所有者に送信されます。"
         }
       },
-      "subject": "主題",
-      "body": "体",
+      "subject": "件名",
+      "body": "本文",
       "editorHint": "マークダウン形式がサポートされています。**太字**、*斜体*、リスト、リンクを使用します。トークン: {tokens}.",
       "tokenTitle": "利用可能なトークン",
       "tokenHint": "このテンプレートが実際に受け取るトークンのみがリストされます。いずれかをクリックすると、件名または本文のカーソル位置に挿入されます。",

@@ -1794,6 +1794,14 @@
         "retentionSaved": "Aufbewahrung des E-Mail-Protokolls gespeichert.",
         "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden.",
         "retryInProgress": "Diese E-Mail wird bereits erneut gesendet. Warte, bis der aktuelle Versuch abgeschlossen ist."
+      },
+      "summary": {
+        "failed24h": "Fehlgeschlagen in 24 Std.",
+        "failed24hNote": "Aktuelle Lieferausfälle",
+        "failedTotal": "Fehlgeschlagen gesamt",
+        "failedTotalNote": "Alle fehlgeschlagenen Sendungen",
+        "sentTotal": "Gesendet",
+        "sentTotalNote": "Alle gelieferten Sendungen"
       }
     },
     "scoring": {
@@ -1946,7 +1954,7 @@
       "statusNeverTested": "Noch nicht getestet",
       "statusTestOk": "Bestanden",
       "statusTestFailed": "Fehlgeschlagen",
-      "statusSweepTitle": "Waisen-Sweep",
+      "statusSweepTitle": "Bereinigung verwaister Dateien",
       "statusSweepBody": "Der Planer löscht gespeicherte Dateien, die älter als eine Stunde sind und auf die kein Datensatz verweist. Der integrierte Zeitplaner läuft alle 5 Minuten.",
       "statusLocalPath": "Lokale Dateien befinden sich unter EVIDENCE_STORAGE_PATH auf dem bereitgestellten Volume.",
       "uploads": {
@@ -1965,7 +1973,7 @@
         "extensionsRequired": "Wählen Sie mindestens eine Dateierweiterung aus.",
         "testOk": "Speicherverbindung OK.",
         "testMismatch": "Speichertest fehlgeschlagen: Die Datei wurde nicht korrekt zurückgelesen.",
-        "testFailed": "Speichertest fehlgeschlagen: {detail}"
+        "testFailed": "Speichertest fehlgeschlagen. Überprüfen Sie die gespeicherten Einstellungen und versuchen Sie es erneut."
       }
     },
     "signIn": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "E-Mail-/Passwort-Anmeldung deaktivieren (nur SSO)",
         "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus und lehnt die Passwort-Anmeldung ab; erfordert mindestens einen vollständig eingerichteten SSO-Anbieter. Falls SSO später nicht verfügbar ist, bleibt die lokale Anmeldung deaktiviert und eine Break-Glass-URL ist erforderlich.",
         "saving": "Sparen...",
-        "save": "Speichern Sie SSO"
+        "save": "Speichern Sie SSO",
+        "disabled": "Deaktiviert",
+        "secretConfigured": "Konfiguriert",
+        "secretNotSet": "Nicht festgelegt"
       },
       "breakGlass": {
         "title": "Zugang gegen Glasbruch",
@@ -2657,7 +2668,14 @@
         "webhooksActive": "{count, plural, one {# aktiver Webhook} other {# aktive Webhooks}}",
         "webhooksNone": "Keine aktiven Webhooks",
         "dbOk": "Datenbank OK",
-        "dbError": "Datenbankfehler"
+        "dbError": "Datenbankfehler",
+        "templatesDefault": "Integrierte Standardwerte",
+        "templatesCustomised": "{count, plural, one {# Vorlage angepasst} other {# Vorlagen angepasst}}",
+        "ssoNone": "Nur Passwort-Anmeldung",
+        "ssoProviders": "{count, plural, one {# SSO-Anbieter aktiviert} other {# SSO-Anbieter aktiviert}}",
+        "rateLimits": "Portal {portal}/Min. · Anmeldung {login}/Min.",
+        "retentionDays": "{days, plural, one {Aufbewahrung: # Tag} other {Aufbewahrung: # Tage}}",
+        "retentionIndefinite": "Aufbewahrung: unbegrenzt"
       },
       "checklist": {
         "title": "Einrichtungs-Checkliste",
@@ -2748,8 +2766,8 @@
           "description": "Wird an den Risikoverantwortlichen eines Anbieters gesendet, wenn eine Zertifizierung oder ein Vertrag bald abläuft."
         }
       },
-      "subject": "Thema",
-      "body": "Körper",
+      "subject": "Betreff",
+      "body": "Nachrichtentext",
       "editorHint": "Markdown-Formatierung wird unterstützt – verwenden Sie **Fett**, *Kursiv*, Listen und Links. Token: {tokens}.",
       "tokenTitle": "Verfügbare Token",
       "tokenHint": "Es werden nur Token aufgeführt, die diese Vorlage tatsächlich erhält. Klicken Sie auf eines, um es am Cursor in den Betreff oder Textkörper einzufügen.",

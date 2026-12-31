@@ -8,14 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import {
-  CheckCircle2,
-  Monitor,
-  Palette,
-  RotateCcw,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { Monitor, Palette, RotateCcw, Save, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +16,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Link as UiLink } from "@/components/ui/link";
+import { RadioCard } from "@/components/ui/radio-card";
 import { PageHeader } from "@/components/page-header";
 import { BrandMark } from "@/components/brand-mark";
 import { SectionCard } from "@/components/section-card";
@@ -601,54 +595,21 @@ export function AppearanceForm({
                   <legend className="sr-only">
                     {translations("pageWidth")}
                   </legend>
-                  {WIDTH_MODES.map((mode) => {
-                    const selected = widthValue === mode;
-                    return (
-                      <label
-                        key={mode}
-                        className={cn(
-                          "focus-within:ring-ring/50 relative flex cursor-pointer flex-col gap-1 rounded-xl border p-3 transition-colors focus-within:ring-2",
-                          selected
-                            ? "border-primary bg-primary/5"
-                            : "border-border/60 hover:bg-muted/30",
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name="pageWidth"
-                          value={mode}
-                          checked={selected}
-                          onChange={() => setWidthValue(mode)}
-                          className="sr-only"
-                        />
-                        <span className="flex items-center justify-between gap-2">
-                          <span
-                            className={cn(
-                              "text-sm font-medium",
-                              selected && "text-primary-text",
-                            )}
-                          >
-                            {translations(mode)}
-                          </span>
-                          {selected ? (
-                            <Badge
-                              variant="secondary"
-                              className="gap-1 text-xs"
-                            >
-                              <CheckCircle2
-                                aria-hidden="true"
-                                className="size-3"
-                              />
-                              {translations("selected")}
-                            </Badge>
-                          ) : null}
-                        </span>
-                        <span className="text-muted-foreground text-xs">
-                          {translations(`${mode}Hint`)}
-                        </span>
-                      </label>
-                    );
-                  })}
+                  {WIDTH_MODES.map((mode) => (
+                    <RadioCard
+                      key={mode}
+                      name="pageWidth"
+                      value={mode}
+                      checked={widthValue === mode}
+                      onSelect={setWidthValue}
+                      title={translations(mode)}
+                      description={translations(`${mode}Hint`)}
+                      selectedIndicator="badge"
+                      selectedLabel={translations("selected")}
+                      radioClassName="sr-only"
+                      className="gap-1 p-3"
+                    />
+                  ))}
                 </fieldset>
               </div>
             </div>

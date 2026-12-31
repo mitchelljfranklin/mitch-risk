@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildSetupChecklist,
   canAccessSetupChecklistItem,
+  countCustomisedEmailTemplates,
   type SetupChecklistInput,
 } from "@/lib/admin-home";
 import { ALL_PERMISSIONS, PERMISSIONS } from "@/lib/permissions";
+import { getEmailTemplateDefaults } from "@/lib/settings/email-templates";
 
 const COMPLETE: SetupChecklistInput = {
   organizationName: "Acme Risk",
@@ -72,6 +74,23 @@ describe("buildSetupChecklist", () => {
       webhooks: "/admin/webhooks",
       trustCenter: "/trust-center",
     });
+  });
+});
+
+describe("countCustomisedEmailTemplates", () => {
+  it("returns zero when every template matches the built-in defaults", () => {
+    expect(countCustomisedEmailTemplates(getEmailTemplateDefaults())).toBe(0);
+  });
+
+  it("counts a template once when either its subject or body is customised", () => {
+    const templates = {
+      ...getEmailTemplateDefaults(),
+      inviteSubject: "Custom subject",
+      inviteBody: "Custom body",
+      reminderSubject: "Custom reminder",
+      clarificationBody: "Custom clarification body",
+    };
+    expect(countCustomisedEmailTemplates(templates)).toBe(3);
   });
 });
 
