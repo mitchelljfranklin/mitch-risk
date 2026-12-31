@@ -17,6 +17,7 @@ describe("admin nav definition", () => {
       "/admin/general",
       "/admin/appearance",
       "/admin/email",
+      "/admin/templates",
       "/admin/email-tracking",
       "/admin/scoring",
       "/admin/scheduling",
@@ -60,12 +61,17 @@ describe("admin nav definition", () => {
     expect(settingsOnly).toContain("/admin/general");
     expect(settingsOnly).toContain("/admin/email-tracking");
     expect(settingsOnly).not.toContain("/admin/email");
+    expect(settingsOnly).not.toContain("/admin/templates");
     expect(settingsOnly).not.toContain("/admin/sign-in");
 
     const securityOnly = listAccessibleAdminSections([
       PERMISSIONS.SECURITY_MANAGE,
     ]).map((section) => section.href);
-    expect(securityOnly).toEqual(["/admin/email", "/admin/sign-in"]);
+    expect(securityOnly).toEqual([
+      "/admin/email",
+      "/admin/templates",
+      "/admin/sign-in",
+    ]);
   });
 
   it("hides webhooks from a role without vendor and assessment read access", () => {

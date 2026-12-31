@@ -74,6 +74,13 @@ export const ADMIN_SECTION_GROUPS: readonly AdminSectionGroup[] = [
         keywords: ["smtp", "mail server", "from address", "password"],
       },
       {
+        key: "templates",
+        label: "Templates",
+        href: "/admin/templates",
+        permission: PERMISSIONS.SECURITY_MANAGE,
+        keywords: ["email copy", "subject", "body", "template", "copy"],
+      },
+      {
         key: "emailTracking",
         label: "Email tracking",
         href: "/admin/email-tracking",

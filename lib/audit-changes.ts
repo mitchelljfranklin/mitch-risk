@@ -30,7 +30,7 @@ const FIELD_LABELS: Record<string, string> = {
   serviceDescription: "Service description",
 };
 
-const FIELD_TRANSLATION_KEYS: Record<string, readonly string[]> = {
+export const AUDIT_FIELD_TRANSLATION_KEYS: Record<string, readonly string[]> = {
   name: ["Admin.roles.name"],
   externalId: ["Vendors.form.externalId"],
   contactName: ["Vendors.form.contactName"],
@@ -256,6 +256,7 @@ export function auditFieldLabel(field: string): string {
   const override = Object.hasOwn(FIELD_LABELS, field)
     ? FIELD_LABELS[field]
     : undefined;
+
   if (override) {
     return override;
   }
@@ -267,17 +268,17 @@ export function auditFieldLabel(field: string): string {
 }
 
 export function auditFieldTranslationKeys(field: string): readonly string[] {
-  const keys = Object.hasOwn(FIELD_TRANSLATION_KEYS, field)
-    ? FIELD_TRANSLATION_KEYS[field]
+  const keys = Object.hasOwn(AUDIT_FIELD_TRANSLATION_KEYS, field)
+    ? AUDIT_FIELD_TRANSLATION_KEYS[field]
     : undefined;
   if (keys) {
     return keys;
   }
   if (field.endsWith("Subject")) {
-    return ["Admin.email.subject"];
+    return ["Admin.templates.subject"];
   }
   if (field.endsWith("Body")) {
-    return ["Admin.email.body"];
+    return ["Admin.templates.body"];
   }
   return [];
 }

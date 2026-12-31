@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Administración — Correo",
       "title": "Correo",
-      "subtitle": "Entrega SMTP y las plantillas usadas para los correos a proveedores y revisores.",
+      "subtitle": "Entrega SMTP para recordatorios, enlaces del portal y restablecimientos de contraseña.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Se usa para enviar invitaciones y recordatorios a proveedores. La contraseña se cifra en reposo.",
+      "statusConfigured": "SMTP configurado",
+      "statusNotConfigured": "No configurado",
+      "missingHostTitle": "SMTP aún no está configurado",
+      "missingHostBody": "El correo electrónico saliente está deshabilitado hasta que se guarde un host SMTP. Sin él, no se pueden enviar invitaciones, recordatorios, escalaciones, enlaces a portales ni restablecimientos de contraseña.",
+      "loopbackTitle": "APP_URL apunta a una dirección local",
+      "loopbackBody": "APP_URL está configurada como {appUrl}. Los correos incluyen enlaces construidos a partir de ella — los clientes de correo de los destinatarios no pueden acceder a una dirección local, así que las imágenes y los enlaces llegan rotos. Configura APP_URL con la dirección a la que pueden acceder tus destinatarios (IP de red local o URL pública) y reinicia.",
       "form": {
         "host": "Servidor SMTP",
+        "hostHint": "Nombre de host de su retransmisión SMTP, por ejemplo smtp.sendgrid.net.",
         "port": "Puerto SMTP",
+        "portHint": "Utilice 587 para STARTTLS o 465 para TLS implícito (SSL/TLS).",
         "username": "Usuario SMTP",
         "password": "Contraseña SMTP",
         "passwordKeep": "Déjalo vacío para mantener la contraseña actual",
@@ -1691,73 +1699,25 @@
         "save": "Guardar"
       },
       "test": {
+        "title": "Entrega de prueba",
         "label": "Enviar correo de prueba a",
         "placeholder": "tu@empresa.com",
         "sending": "Enviando...",
         "send": "Enviar prueba",
         "hint": "Se envía con tu configuración SMTP guardada. Guarda los cambios primero."
       },
-      "templatesTitle": "Plantillas de correo",
-      "templatesDescription": "Selecciona una plantilla para editar su asunto y cuerpo. Los valores dinámicos usan tokens entre llaves dobles.",
-      "subject": "Asunto",
-      "body": "Cuerpo",
-      "editorHint": "Se admite formato Markdown: usa **negrita**, *cursiva*, listas y enlaces. Tokens: {tokens}.",
-      "savingChanges": "Guardando...",
-      "saveChanges": "Guardar cambios",
-      "resetTitle": "¿Restablecer al valor predeterminado?",
-      "resetDescription": "El asunto y el cuerpo de «{name}» se sustituirán por el valor predeterminado integrado. Se perderá cualquier personalización.",
-      "reset": "Restablecer",
-      "resetting": "Restableciendo...",
-      "resetToDefault": "Restablecer al valor predeterminado",
-      "cancel": "Cancelar",
-      "preview": "Vista previa",
-      "templateTypes": {
-        "invite": {
-          "label": "Correo de invitación",
-          "description": "Se envía al proveedor cuando se comparte un cuestionario por primera vez."
-        },
-        "invite-password": {
-          "label": "Correo de invitación (protegido con contraseña)",
-          "description": "Variante de la invitación que incluye la contraseña de acceso al portal."
-        },
-        "reminder": {
-          "label": "Correo de recordatorio",
-          "description": "Aviso enviado al proveedor cuando se acerca la fecha de vencimiento."
-        },
-        "escalation": {
-          "label": "Correo de escalado",
-          "description": "Se envía al revisor cuando un cuestionario está vencido."
-        },
-        "submission": {
-          "label": "Correo de envío recibido",
-          "description": "Notifica al revisor que un proveedor ha enviado sus respuestas."
-        },
-        "clarification": {
-          "label": "Correo de devolución para aclaración",
-          "description": "Se envía al proveedor cuando la evaluación se reabre para pedir más información."
-        },
-        "reset": {
-          "label": "Correo de restablecimiento de contraseña",
-          "description": "Se envía al personal interno que solicita restablecer su contraseña."
-        },
-        "expiry": {
-          "label": "Correo de recordatorio de caducidad",
-          "description": "Se envía al responsable del riesgo del proveedor cuando una certificación o contrato está a punto de caducar."
-        }
-      },
+      "usesTitle": "¿Qué utiliza el correo electrónico?",
+      "usesDescription": "Esta configuración entrega invitaciones, recordatorios, notificaciones de escalado y envío, solicitudes de aclaración, restablecimientos de contraseña y avisos de caducidad.",
+      "linkTemplates": "Plantillas de correo",
+      "linkEmailTracking": "Seguimiento de correo",
       "success": "Configuración de correo guardada.",
       "testSuccess": "Correo de prueba enviado a {email}.",
-      "templateSaved": "{name} guardada.",
-      "templateReset": "{name} restablecida al valor predeterminado.",
       "errors": {
         "invalidInput": "Entrada no válida.",
         "invalidEmail": "Introduce una dirección de correo válida",
         "invalidPort": "El puerto SMTP debe estar entre 1 y 65535",
         "invalidRecipient": "Destinatario no válido.",
-        "smtpNotConfigured": "Guarda tu configuración SMTP antes de enviar un correo de prueba.",
-        "unknownTemplate": "Plantilla de correo desconocida.",
-        "subjectRequired": "El asunto es obligatorio.",
-        "bodyRequired": "El cuerpo es obligatorio."
+        "smtpNotConfigured": "Guarda tu configuración SMTP antes de enviar un correo de prueba."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Registro de auditoría",
         "empty": "Aún no hay actividad de administración."
       }
+    },
+    "templates": {
+      "metaTitle": "Administración — Plantillas de correo",
+      "title": "Plantillas de correo",
+      "subtitle": "Asunto y cuerpo de cada correo automático.",
+      "pickerTitle": "Plantillas de correo electrónico",
+      "pickerHint": "Selecciona una plantilla para editar su asunto y cuerpo. Los valores dinámicos usan tokens entre llaves dobles.",
+      "groups": {
+        "assessments": "Evaluaciones",
+        "accountExpiry": "Notificaciones"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "Correo de invitación",
+          "description": "Se envía al proveedor cuando se comparte un cuestionario por primera vez."
+        },
+        "invite-password": {
+          "label": "Correo de invitación (protegido con contraseña)",
+          "description": "Variante de la invitación que incluye la contraseña de acceso al portal."
+        },
+        "reminder": {
+          "label": "Correo de recordatorio",
+          "description": "Aviso enviado al proveedor cuando se acerca la fecha de vencimiento."
+        },
+        "escalation": {
+          "label": "Correo de escalado",
+          "description": "Se envía al revisor cuando un cuestionario está vencido."
+        },
+        "submission": {
+          "label": "Correo de envío recibido",
+          "description": "Notifica al revisor que un proveedor ha enviado sus respuestas."
+        },
+        "clarification": {
+          "label": "Correo de devolución para aclaración",
+          "description": "Se envía al proveedor cuando la evaluación se reabre para pedir más información."
+        },
+        "reset": {
+          "label": "Correo de restablecimiento de contraseña",
+          "description": "Se envía al personal interno que solicita restablecer su contraseña."
+        },
+        "expiry": {
+          "label": "Correo de recordatorio de caducidad",
+          "description": "Se envía al responsable del riesgo del proveedor cuando una certificación o contrato está a punto de caducar."
+        }
+      },
+      "subject": "Asunto",
+      "body": "Cuerpo",
+      "editorHint": "Se admite formato Markdown: usa **negrita**, *cursiva*, listas y enlaces. Tokens: {tokens}.",
+      "tokenTitle": "Fichas disponibles",
+      "tokenHint": "Solo se enumeran los tokens que esta plantilla realmente recibe. Haga clic en uno para insertarlo en el asunto o cuerpo en el que se encuentra el cursor.",
+      "tokenTarget": "Insertando en: {field}",
+      "savingChanges": "Guardando...",
+      "saveChanges": "Guardar cambios",
+      "resetTitle": "¿Restablecer al valor predeterminado?",
+      "resetDescription": "El asunto y el cuerpo de «{name}» se sustituirán por el valor predeterminado integrado. Se perderá cualquier personalización.",
+      "reset": "Restablecer",
+      "resetting": "Restableciendo...",
+      "resetToDefault": "Restablecer al valor predeterminado",
+      "preview": "Vista previa",
+      "sampleTitle": "Enviar un correo electrónico de muestra",
+      "sampleHint": "Envía una muestra de la plantilla seleccionada a través de su SMTP configurado con el nombre real de la organización y los valores del token de muestra. La muestra utiliza la plantilla guardada, así que primero guarde las ediciones.",
+      "sampleFor": "Plantilla: {name}",
+      "sampleSavedNote": "Envía la versión guardada de esta plantilla. Guarde sus ediciones primero para probarlas.",
+      "recipient": "Destinatario",
+      "recipientPlaceholder": "tu@empresa.com",
+      "sending": "Enviando...",
+      "send": "Enviar muestra",
+      "sampleSent": "Correo electrónico de muestra enviado.",
+      "previewTitle": "Vista previa de muestra en vivo",
+      "previewDescription": "Representado con el nombre real de la organización y valores de token de muestra de sus ediciones actuales.",
+      "previewSubject": "Asunto",
+      "previewBody": "cuerpo",
+      "unsavedSwitchTitle": "¿Descartar los cambios no guardados?",
+      "unsavedSwitch": "Tienes cambios no guardados en esta plantilla. ¿Descartarlos y cambiar?",
+      "unsavedSwitchConfirm": "Descartar cambios",
+      "templateSaved": "{name} guardada.",
+      "templateReset": "{name} restablecida al valor predeterminado.",
+      "errors": {
+        "unknownTemplate": "Plantilla de correo desconocida.",
+        "subjectRequired": "El asunto es obligatorio.",
+        "bodyRequired": "El cuerpo es obligatorio.",
+        "invalidRecipient": "Introduce una dirección de correo válida.",
+        "sampleFailed": "El envío falló — revisa el registro de correo. Causa más habitual: SMTP no configurado."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "General",
         "appearance": "Apariencia",
         "email": "Correo electrónico",
+        "templates": "Plantillas",
         "emailTracking": "Seguimiento de correo",
         "scoring": "Puntuación",
         "scheduling": "Programación",

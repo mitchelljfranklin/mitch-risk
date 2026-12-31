@@ -11,16 +11,13 @@ import {
   getOrganizationSettings,
 } from "@/lib/settings";
 import { localizeEmailTemplates } from "@/lib/settings/email-template-defaults";
-import { getEmailTemplateDefinition } from "@/lib/settings/email-templates";
+import {
+  buildSampleEmailTokens,
+  getEmailTemplateDefinition,
+  replaceEmailTemplateTokens,
+} from "@/lib/settings/email-templates";
 import { localeDirection } from "@/lib/i18n/config";
 import { DynamicEmail } from "@/emails/dynamic";
-
-function replaceTokens(text: string, tokens: Record<string, string>): string {
-  return text.replace(
-    /\{\{(\w+)\}\}/g,
-    (_, key: string) => tokens[key] ?? `{{${key}}}`,
-  );
-}
 
 const PREVIEW_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
@@ -30,30 +27,6 @@ const PREVIEW_HEADERS = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "no-referrer",
 };
-
-function buildSampleTokens(
-  overrides: Record<string, string> = {},
-): Record<string, string> {
-  return {
-    vendorName: "Acme Logistics",
-    assessmentTitle: "Annual security review",
-    portalUrl: "https://mitch-risk.local/portal/sample-token",
-    dueDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-    reviewerName: "Internal reviewer",
-    assessmentUrl: "https://mitch-risk.local/assessments/sample-id",
-    portalPassword: "sample-password",
-    message: "Please review these items and respond by the due date.",
-    appName: "Mitch‑Risk",
-    resetUrl: "https://mitch-risk.local/reset-password#token=sample-token",
-    expiresIn: "24 hours",
-    itemName: "SOC 2 Type II",
-    expiresDate: new Date(Date.now() + 60 * 86400000)
-      .toISOString()
-      .slice(0, 10),
-    vendorUrl: "https://mitch-risk.local/vendors/sample-id",
-    ...overrides,
-  };
-}
 
 async function renderPreview(
   templateType: string,
@@ -79,9 +52,9 @@ async function renderPreview(
     settings[definition.bodyField] ??
       "This is a sample email body. Configure this template in Settings → Email.",
   );
-  const sampleTokens = buildSampleTokens(tokenOverrides);
-  const heading = replaceTokens(rawSubject, sampleTokens);
-  const bodyText = replaceTokens(rawBody, sampleTokens);
+  const sampleTokens = buildSampleEmailTokens(tokenOverrides);
+  const heading = replaceEmailTemplateTokens(rawSubject, sampleTokens);
+  const bodyText = replaceEmailTemplateTokens(rawBody, sampleTokens);
 
   try {
     const htmlBody = await marked.parse(bodyText);

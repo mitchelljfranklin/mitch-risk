@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import englishMessages from "../messages/en.json";
 import {
+  AUDIT_FIELD_TRANSLATION_KEYS,
   auditChangesMeta,
   auditChangeValues,
   auditFieldLabel,
@@ -8,6 +10,18 @@ import {
   auditValuesEqual,
   changedAuditFields,
 } from "@/lib/audit-changes";
+import { EMAIL_TEMPLATE_DEFINITIONS } from "@/lib/settings/email-templates";
+
+function catalogHasKey(key: string): boolean {
+  let node: unknown = englishMessages;
+  for (const part of key.split(".")) {
+    if (typeof node !== "object" || node === null || !(part in node)) {
+      return false;
+    }
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === "string" && node.length > 0;
+}
 
 describe("audit value comparison", () => {
   it("treats empty forms as equal to null", () => {
@@ -153,14 +167,32 @@ describe("auditFieldTranslationKeys", () => {
 
   it("maps email template subject and body fields generically", () => {
     expect(auditFieldTranslationKeys("inviteSubject")).toEqual([
-      "Admin.email.subject",
+      "Admin.templates.subject",
     ]);
     expect(auditFieldTranslationKeys("reminderBody")).toEqual([
-      "Admin.email.body",
+      "Admin.templates.body",
     ]);
   });
 
   it("returns no keys for unknown fields", () => {
     expect(auditFieldTranslationKeys("someCustomField")).toEqual([]);
+  });
+
+  it("maps every known translation key to an existing English message", () => {
+    for (const keys of Object.values(AUDIT_FIELD_TRANSLATION_KEYS)) {
+      for (const key of keys) {
+        expect(catalogHasKey(key), key).toBe(true);
+      }
+    }
+    for (const definition of EMAIL_TEMPLATE_DEFINITIONS) {
+      for (const field of [
+        definition.subjectField,
+        definition.bodyField,
+      ] as const) {
+        for (const key of auditFieldTranslationKeys(field)) {
+          expect(catalogHasKey(key), key).toBe(true);
+        }
+      }
+    }
   });
 });

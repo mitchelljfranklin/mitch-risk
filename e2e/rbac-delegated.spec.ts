@@ -384,9 +384,14 @@ test("a settings-only role cannot see board-pack health or configuration", async
       page.getByRole("link", { name: "Email", exact: true }),
     ).toHaveCount(0);
     await expect(
+      page.getByRole("link", { name: "Templates", exact: true }),
+    ).toHaveCount(0);
+    await expect(
       page.getByRole("link", { name: "Sign-in", exact: true }),
     ).toHaveCount(0);
     await page.goto("/admin/email");
+    await page.waitForURL("**/admin");
+    await page.goto("/admin/templates");
     await page.waitForURL("**/admin");
     await page.goto("/admin/sign-in");
     await page.waitForURL("**/admin");
@@ -414,6 +419,19 @@ test("a security-only role can manage sign-in and email but not general settings
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "General", exact: true }),
+    ).toHaveCount(0);
+
+    await page.goto("/admin/templates");
+    await expect(
+      page.getByRole("heading", { name: "Email templates", level: 1 }),
+    ).toBeVisible();
+
+    await page.goto("/admin/email");
+    await expect(
+      page.getByRole("link", { name: "Email templates" }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Email tracking" }),
     ).toHaveCount(0);
 
     await page.goto("/admin/sign-in");

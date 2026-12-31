@@ -88,6 +88,21 @@ export function isTrustedProxyConfigured(values: {
   return values.TRUSTED_PROXY_COUNT > 0 || Boolean(values.CLIENT_IP_HEADER);
 }
 
+export function isLoopbackUrl(appUrl: string): boolean {
+  try {
+    const url = new URL(appUrl);
+    return (
+      url.hostname === "localhost" ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]" ||
+      url.hostname === "::1" ||
+      url.hostname.endsWith(".localhost")
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function deriveAuthUrl(
   existingAuthUrl: string | undefined,
   appUrl: string,

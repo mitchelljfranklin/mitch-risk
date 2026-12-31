@@ -1674,12 +1674,20 @@
     "email": {
       "metaTitle": "Administrador – E-mail",
       "title": "E-mail",
-      "subtitle": "Entrega SMTP e os modelos usados ​​para emails de fornecedores e revisores.",
+      "subtitle": "Entrega SMTP para lembretes, links de portais e redefinições de senha.",
       "smtpTitle": "SMTP",
       "smtpDescription": "Usado para enviar convites e lembretes de fornecedores. A senha é criptografada em repouso.",
+      "statusConfigured": "SMTP configurado",
+      "statusNotConfigured": "Não configurado",
+      "missingHostTitle": "SMTP ainda não está configurado",
+      "missingHostBody": "O e-mail de saída fica desativado até que um host SMTP seja salvo. Convites, lembretes, escalonamentos, links de portais e redefinições de senha não podem ser entregues sem ele.",
+      "loopbackTitle": "APP_URL aponta para um endereço de loopback",
+      "loopbackBody": "APP_URL está definido como {appUrl}. Os e-mails incorporam links criados a partir dele – os clientes de e-mail dos destinatários não conseguem acessar um endereço de loopback, então imagens e links chegam quebrados. Defina APP_URL como o endereço que seus destinatários podem acessar (IP da LAN ou URL público) e reinicie.",
       "form": {
         "host": "Anfitrião SMTP",
+        "hostHint": "Nome do host da sua retransmissão SMTP, por exemplo smtp.sendgrid.net.",
         "port": "Porta SMTP",
+        "portHint": "Use 587 para STARTTLS ou 465 para TLS implícito (SSL/TLS).",
         "username": "Nome de usuário SMTP",
         "password": "Senha SMTP",
         "passwordKeep": "Deixe em branco para manter a senha atual",
@@ -1691,73 +1699,25 @@
         "save": "Salvar"
       },
       "test": {
+        "title": "Entrega de teste",
         "label": "Enviar e-mail de teste para",
         "placeholder": "você@empresa.com",
         "sending": "Enviando...",
         "send": "Enviar teste",
         "hint": "Envia usando suas configurações SMTP salvas. Salve todas as alterações primeiro."
       },
-      "templatesTitle": "Modelos de e-mail",
-      "templatesDescription": "Selecione um modelo para editar seu assunto e corpo. Os valores dinâmicos usam tokens de colchetes duplos.",
-      "subject": "Assunto",
-      "body": "Corpo",
-      "editorHint": "A formatação Markdown é suportada — use **negrito**, *itálico*, listas e links. Fichas: {tokens}.",
-      "savingChanges": "Salvando...",
-      "saveChanges": "Salvar alterações",
-      "resetTitle": "Redefinir para o padrão?",
-      "resetDescription": "O \"{name}\"assunto e corpo serão substituídos pelo padrão integrado. Qualquer personalização será perdida.",
-      "reset": "Reiniciar",
-      "resetting": "Redefinindo...",
-      "resetToDefault": "Redefinir para o padrão",
-      "cancel": "Cancelar",
-      "preview": "Visualização",
-      "templateTypes": {
-        "invite": {
-          "label": "E-mail de convite",
-          "description": "Enviado a um fornecedor quando um questionário é compartilhado pela primeira vez."
-        },
-        "invite-password": {
-          "label": "E-mail de convite (protegido por senha)",
-          "description": "Variante de convite que inclui a senha de acesso ao portal."
-        },
-        "reminder": {
-          "label": "E-mail de lembrete",
-          "description": "Nudge enviado a um fornecedor conforme a data de vencimento se aproxima."
-        },
-        "escalation": {
-          "label": "E-mail de escalonamento",
-          "description": "Enviado ao revisor quando um questionário está atrasado."
-        },
-        "submission": {
-          "label": "E-mail de envio recebido",
-          "description": "Notifica o revisor de que um fornecedor enviou respostas."
-        },
-        "clarification": {
-          "label": "Enviado de volta para e-mail de esclarecimento",
-          "description": "Enviado a um fornecedor quando a avaliação for reaberta para obter mais informações."
-        },
-        "reset": {
-          "label": "E-mail de redefinição de senha",
-          "description": "Enviado para funcionários internos que solicitam redefinição de senha."
-        },
-        "expiry": {
-          "label": "E-mail de lembrete de expiração",
-          "description": "Enviado ao proprietário do risco de um fornecedor quando uma certificação ou contrato está próximo de expirar."
-        }
-      },
+      "usesTitle": "O que usa e-mail",
+      "usesDescription": "Essas configurações enviam convites, lembretes, notificações de escalonamento e envio, solicitações de esclarecimento, redefinições de senha e avisos de expiração.",
+      "linkTemplates": "Modelos de e-mail",
+      "linkEmailTracking": "Rastreamento de e-mail",
       "success": "Configurações de e-mail salvas.",
       "testSuccess": "E-mail de teste enviado para {email}.",
-      "templateSaved": "{name} salvo.",
-      "templateReset": "{name} redefinir para o padrão.",
       "errors": {
         "invalidInput": "Entrada inválida.",
         "invalidEmail": "Insira um endereço de e-mail válido",
         "invalidPort": "A porta SMTP deve estar entre 1 e 65535",
         "invalidRecipient": "Destinatário inválido.",
-        "smtpNotConfigured": "Salve suas configurações de SMTP antes de enviar um e-mail de teste.",
-        "unknownTemplate": "Modelo de e-mail desconhecido.",
-        "subjectRequired": "O assunto é obrigatório.",
-        "bodyRequired": "O corpo é necessário."
+        "smtpNotConfigured": "Salve suas configurações de SMTP antes de enviar um e-mail de teste."
       }
     },
     "emailTracking": {
@@ -2716,6 +2676,90 @@
         "view": "Registo de auditoria",
         "empty": "Ainda não há atividade administrativa."
       }
+    },
+    "templates": {
+      "metaTitle": "Admin — Modelos de e-mail",
+      "title": "Modelos de e-mail",
+      "subtitle": "Assunto e texto do corpo de cada e-mail automatizado.",
+      "pickerTitle": "Modelos de e-mail",
+      "pickerHint": "Selecione um modelo para editar seu assunto e corpo. Os valores dinâmicos usam tokens de colchetes duplos.",
+      "groups": {
+        "assessments": "Avaliações",
+        "accountExpiry": "Notificações"
+      },
+      "templateTypes": {
+        "invite": {
+          "label": "E-mail de convite",
+          "description": "Enviado a um fornecedor quando um questionário é compartilhado pela primeira vez."
+        },
+        "invite-password": {
+          "label": "E-mail de convite (protegido por senha)",
+          "description": "Variante de convite que inclui a senha de acesso ao portal."
+        },
+        "reminder": {
+          "label": "E-mail de lembrete",
+          "description": "Nudge enviado a um fornecedor conforme a data de vencimento se aproxima."
+        },
+        "escalation": {
+          "label": "E-mail de escalonamento",
+          "description": "Enviado ao revisor quando um questionário está atrasado."
+        },
+        "submission": {
+          "label": "E-mail de envio recebido",
+          "description": "Notifica o revisor de que um fornecedor enviou respostas."
+        },
+        "clarification": {
+          "label": "Enviado de volta para e-mail de esclarecimento",
+          "description": "Enviado a um fornecedor quando a avaliação for reaberta para obter mais informações."
+        },
+        "reset": {
+          "label": "E-mail de redefinição de senha",
+          "description": "Enviado para funcionários internos que solicitam redefinição de senha."
+        },
+        "expiry": {
+          "label": "E-mail de lembrete de expiração",
+          "description": "Enviado ao proprietário do risco de um fornecedor quando uma certificação ou contrato está próximo de expirar."
+        }
+      },
+      "subject": "Assunto",
+      "body": "Corpo",
+      "editorHint": "A formatação Markdown é suportada — use **negrito**, *itálico*, listas e links. Fichas: {tokens}.",
+      "tokenTitle": "Tokens disponíveis",
+      "tokenHint": "Apenas os tokens que este modelo realmente recebe são listados. Clique em um para inseri-lo no assunto ou corpo no cursor.",
+      "tokenTarget": "Inserindo em: {field}",
+      "savingChanges": "Salvando...",
+      "saveChanges": "Salvar alterações",
+      "resetTitle": "Redefinir para o padrão?",
+      "resetDescription": "O \"{name}\"assunto e corpo serão substituídos pelo padrão integrado. Qualquer personalização será perdida.",
+      "reset": "Reiniciar",
+      "resetting": "Redefinindo...",
+      "resetToDefault": "Redefinir para o padrão",
+      "preview": "Visualização",
+      "sampleTitle": "Envie um exemplo de e-mail",
+      "sampleHint": "Envia uma amostra do modelo selecionado por meio do SMTP configurado com o nome real da organização e valores de token de amostra. A amostra usa o modelo salvo, então salve as edições primeiro.",
+      "sampleFor": "Modelo: {name}",
+      "sampleSavedNote": "Envia a versão salva deste modelo. Salve suas edições primeiro para testá-las.",
+      "recipient": "Destinatário",
+      "recipientPlaceholder": "você@empresa.com",
+      "sending": "Enviando...",
+      "send": "Enviar amostra",
+      "sampleSent": "Exemplo de e-mail enviado.",
+      "previewTitle": "Visualização de amostra ao vivo",
+      "previewDescription": "Renderizado com o nome real da organização e exemplos de valores de token de suas edições atuais.",
+      "previewSubject": "Assunto",
+      "previewBody": "Corpo",
+      "unsavedSwitchTitle": "Descartar alterações não salvas?",
+      "unsavedSwitch": "Você tem alterações não salvas neste modelo. Descartá-los e trocar?",
+      "unsavedSwitchConfirm": "Descartar alterações",
+      "templateSaved": "{name} salvo.",
+      "templateReset": "{name} redefinir para o padrão.",
+      "errors": {
+        "unknownTemplate": "Modelo de e-mail desconhecido.",
+        "subjectRequired": "O assunto é obrigatório.",
+        "bodyRequired": "O corpo é necessário.",
+        "invalidRecipient": "Insira um endereço de e-mail de destinatário válido.",
+        "sampleFailed": "Falha no envio — verifique o registro de e-mail. Causa mais comum: SMTP não configurado."
+      }
     }
   },
   "NotFound": {
@@ -3066,6 +3110,7 @@
         "general": "Em geral",
         "appearance": "Aparência",
         "email": "E-mail",
+        "templates": "Modelos",
         "emailTracking": "Rastreamento de e-mail",
         "scoring": "Pontuação",
         "scheduling": "Agendamento",

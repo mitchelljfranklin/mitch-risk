@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   generateBreakGlassToken: vi.fn(),
   hashBreakGlassToken: vi.fn(),
   sendTestEmail: vi.fn(),
+  sendEmail: vi.fn(),
   toggleWebhookEndpoint: vi.fn(),
   canManageWebhookData: vi.fn(),
   validateWebhookTargetWithDns: vi.fn(),
@@ -122,7 +123,7 @@ vi.mock("@/lib/env", () => ({
 }));
 vi.mock("@/lib/email/mailer", () => ({
   sendTestEmail: mocks.sendTestEmail,
-  sendEmail: vi.fn(),
+  sendEmail: mocks.sendEmail,
 }));
 vi.mock("@/lib/webhooks", () => ({
   WEBHOOK_EVENT_VALUES: ["ASSESSMENT_SUBMITTED"],
@@ -157,6 +158,7 @@ import {
   saveSignInSecuritySettings,
   saveSsoSettings,
   saveUpdateSettingsAction,
+  sendEmailTemplateSampleAction,
   sendSmtpTestAction,
   toggleWebhookAction,
 } from "@/app/(internal)/admin/actions";
@@ -598,6 +600,83 @@ describe("email template actions", () => {
       { changes: ["inviteSubject", "inviteBody"] },
     );
   });
+
+  it("rejects invalid recipients and unknown types for sample sends", async () => {
+    await expect(
+      sendEmailTemplateSampleAction(
+        undefined,
+        formDataWith({ type: "invite", recipient: "not-an-email" }),
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      message: "errors.invalidRecipient",
+      field: "recipient",
+    });
+
+    await expect(
+      sendEmailTemplateSampleAction(
+        undefined,
+        formDataWith({ type: "unknown", recipient: "ops@example.test" }),
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      message: "errors.unknownTemplate",
+    });
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+  });
+
+  it("sends a sample with sample token values and the real app name", async () => {
+    mocks.sendEmail.mockResolvedValueOnce({
+      ok: true,
+      subject: "Sample",
+      notificationLogId: "log-1",
+    });
+
+    await expect(
+      sendEmailTemplateSampleAction(
+        undefined,
+        formDataWith({ type: "invite", recipient: " ops@example.test " }),
+      ),
+    ).resolves.toEqual({ ok: true, message: "sampleSent" });
+
+    expect(mocks.sendEmail).toHaveBeenCalledTimes(1);
+    const [recipient, templateType, tokens, options] = mocks.sendEmail.mock
+      .calls[0] as [
+      string,
+      string,
+      Record<string, string>,
+      { sentById?: string },
+    ];
+    expect(recipient).toBe("ops@example.test");
+    expect(templateType).toBe("invite");
+    expect(tokens.vendorName).toBe("Acme Logistics");
+    expect(tokens.assessmentTitle).toBe("Annual security review");
+    expect(tokens.appName).toBeUndefined();
+    expect(options).toEqual({ sentById: "user-1" });
+    expect(mocks.logAudit).toHaveBeenCalledWith(
+      "user-1",
+      "UPDATE_SETTINGS",
+      "Setting",
+      "email.template.sample.invite",
+    );
+  });
+
+  it("reports a generic failure and skips audit when sample delivery fails", async () => {
+    mocks.sendEmail.mockResolvedValueOnce({
+      ok: false,
+      subject: "Sample",
+      notificationLogId: "",
+    });
+
+    await expect(
+      sendEmailTemplateSampleAction(
+        undefined,
+        formDataWith({ type: "invite", recipient: "ops@example.test" }),
+      ),
+    ).resolves.toEqual({ ok: false, message: "errors.sampleFailed" });
+    expect(mocks.logAudit).not.toHaveBeenCalled();
+  });
 });
 
 describe("update settings action", () => {
@@ -652,6 +731,7 @@ describe("security settings authorization", () => {
       () => sendSmtpTestAction(undefined, formDataWith({})),
       () => saveEmailTemplateAction(undefined, formDataWith({})),
       () => resetEmailTemplateAction(undefined, formDataWith({})),
+      () => sendEmailTemplateSampleAction(undefined, formDataWith({})),
       () => generateBreakGlassUrlAction(undefined, formDataWith({})),
     ];
     for (const runAction of actions) {
