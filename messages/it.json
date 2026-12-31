@@ -1796,11 +1796,11 @@
         "retryInProgress": "Questa email è già in fase di nuovo invio. Attendi il completamento del tentativo corrente."
       },
       "summary": {
-        "failed24h": "Fallito in 24 ore",
+        "failed24h": "Falliti in 24 ore",
         "failed24hNote": "Errori di consegna recenti",
-        "failedTotal": "Totale fallito",
+        "failedTotal": "Totale falliti",
         "failedTotalNote": "Tutti gli invii non riusciti",
-        "sentTotal": "Inviato",
+        "sentTotal": "Inviati",
         "sentTotalNote": "Tutti gli invii consegnati"
       }
     },
@@ -1954,7 +1954,7 @@
       "statusNeverTested": "Non ancora testato",
       "statusTestOk": "Superato",
       "statusTestFailed": "Fallito",
-      "statusSweepTitle": "Spazzatura orfana",
+      "statusSweepTitle": "Pulizia dei file orfani",
       "statusSweepBody": "Lo scheduler elimina i file memorizzati più vecchi di un'ora a cui nessun record fa riferimento. Lo scheduler integrato viene eseguito ogni 5 minuti.",
       "statusLocalPath": "I file locali risiedono in EVIDENCE_STORAGE_PATH sul volume montato.",
       "uploads": {
@@ -2769,7 +2769,7 @@
       "subject": "Soggetto",
       "body": "Corpo",
       "editorHint": "È supportata la formattazione Markdown: utilizza **grassetto**, *corsivo*, elenchi e collegamenti. Gettoni: {tokens}.",
-      "tokenTitle": "Gettoni disponibili",
+      "tokenTitle": "Token disponibili",
       "tokenHint": "Vengono elencati solo i token effettivamente ricevuti da questo modello. Fare clic su uno per inserirlo nell'oggetto o nel corpo in corrispondenza del cursore.",
       "tokenTarget": "Inserimento in: {field}",
       "savingChanges": "Risparmio...",

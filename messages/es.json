@@ -1796,11 +1796,11 @@
         "retryInProgress": "Este correo electrónico ya se está reintentando. Espera a que finalice el intento actual."
       },
       "summary": {
-        "failed24h": "Falló en 24h",
+        "failed24h": "Fallidos en 24 h",
         "failed24hNote": "Fallos de entrega recientes",
-        "failedTotal": "Total fallido",
+        "failedTotal": "Fallidos totales",
         "failedTotalNote": "Todos los envíos fallidos",
-        "sentTotal": "Enviado",
+        "sentTotal": "Enviados",
         "sentTotalNote": "Todos los envíos entregados"
       }
     },
@@ -1954,8 +1954,8 @@
       "statusNeverTested": "Aún no probado",
       "statusTestOk": "Aprobado",
       "statusTestFailed": "Fallido",
-      "statusSweepTitle": "barrido huérfano",
-      "statusSweepBody": "El programador elimina archivos almacenados de más de una hora a los que ningún registro hace referencia. El programador incorporado se ejecuta cada 5 minutos.",
+      "statusSweepTitle": "Barrido de archivos huérfanos",
+      "statusSweepBody": "El planificador elimina archivos almacenados de más de una hora a los que ningún registro hace referencia. El planificador incorporado se ejecuta cada 5 minutos.",
       "statusLocalPath": "Los archivos locales se encuentran en EVIDENCE_STORAGE_PATH en el volumen montado.",
       "uploads": {
         "maxSize": "Tamaño máximo de archivo (MB)",
@@ -2769,8 +2769,8 @@
       "subject": "Asunto",
       "body": "Cuerpo",
       "editorHint": "Se admite formato Markdown: usa **negrita**, *cursiva*, listas y enlaces. Tokens: {tokens}.",
-      "tokenTitle": "Fichas disponibles",
-      "tokenHint": "Solo se enumeran los tokens que esta plantilla realmente recibe. Haga clic en uno para insertarlo en el asunto o cuerpo en el que se encuentra el cursor.",
+      "tokenTitle": "Tokens disponibles",
+      "tokenHint": "Solo se enumeran los tokens que esta plantilla recibe realmente. Haz clic en uno para insertarlo en el asunto o cuerpo en la posición del cursor.",
       "tokenTarget": "Insertando en: {field}",
       "savingChanges": "Guardando...",
       "saveChanges": "Guardar cambios",
@@ -2790,7 +2790,7 @@
       "send": "Enviar muestra",
       "sampleSent": "Correo electrónico de muestra enviado.",
       "previewTitle": "Vista previa de muestra en vivo",
-      "previewDescription": "Representado con el nombre real de la organización y valores de token de muestra de sus ediciones actuales.",
+      "previewDescription": "Renderizado con el nombre real de la organización y valores de token de muestra de tus ediciones actuales.",
       "previewSubject": "Asunto",
       "previewBody": "cuerpo",
       "unsavedSwitchTitle": "¿Descartar los cambios no guardados?",

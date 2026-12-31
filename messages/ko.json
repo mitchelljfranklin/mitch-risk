@@ -1796,12 +1796,12 @@
         "retryInProgress": "이 이메일은 이미 다시 보내는 중입니다. 현재 시도가 끝날 때까지 기다리세요."
       },
       "summary": {
-        "failed24h": "24시간 안에 실패함",
+        "failed24h": "24시간 내 실패",
         "failed24hNote": "최근 배송 실패",
-        "failedTotal": "실패한 합계",
+        "failedTotal": "총 실패",
         "failedTotalNote": "실패한 모든 전송",
-        "sentTotal": "전송된",
-        "sentTotalNote": "모든 배송된 전송"
+        "sentTotal": "전송",
+        "sentTotalNote": "배달된 모든 전송"
       }
     },
     "scoring": {
@@ -1954,7 +1954,7 @@
       "statusNeverTested": "아직 테스트되지 않음",
       "statusTestOk": "합격",
       "statusTestFailed": "실패한",
-      "statusSweepTitle": "고아 청소",
+      "statusSweepTitle": "고아 파일 정리",
       "statusSweepBody": "스케줄러는 기록이 참조되지 않는 1시간보다 오래된 저장된 파일을 삭제합니다. 내장된 스케줄러는 5분마다 실행됩니다.",
       "statusLocalPath": "로컬 파일은 마운트된 볼륨의 EVIDENCE_STORAGE_PATH 아래에 있습니다.",
       "uploads": {

@@ -1796,9 +1796,9 @@
         "retryInProgress": "Diese E-Mail wird bereits erneut gesendet. Warte, bis der aktuelle Versuch abgeschlossen ist."
       },
       "summary": {
-        "failed24h": "Innerhalb von 24 Stunden fehlgeschlagen",
+        "failed24h": "Fehlgeschlagen in 24 Std.",
         "failed24hNote": "Aktuelle Lieferausfälle",
-        "failedTotal": "Insgesamt fehlgeschlagen",
+        "failedTotal": "Fehlgeschlagen gesamt",
         "failedTotalNote": "Alle fehlgeschlagenen Sendungen",
         "sentTotal": "Gesendet",
         "sentTotalNote": "Alle gelieferten Sendungen"
@@ -1954,7 +1954,7 @@
       "statusNeverTested": "Noch nicht getestet",
       "statusTestOk": "Bestanden",
       "statusTestFailed": "Fehlgeschlagen",
-      "statusSweepTitle": "Waisen-Sweep",
+      "statusSweepTitle": "Bereinigung verwaister Dateien",
       "statusSweepBody": "Der Planer löscht gespeicherte Dateien, die älter als eine Stunde sind und auf die kein Datensatz verweist. Der integrierte Zeitplaner läuft alle 5 Minuten.",
       "statusLocalPath": "Lokale Dateien befinden sich unter EVIDENCE_STORAGE_PATH auf dem bereitgestellten Volume.",
       "uploads": {
@@ -2766,8 +2766,8 @@
           "description": "Wird an den Risikoverantwortlichen eines Anbieters gesendet, wenn eine Zertifizierung oder ein Vertrag bald abläuft."
         }
       },
-      "subject": "Thema",
-      "body": "Körper",
+      "subject": "Betreff",
+      "body": "Nachrichtentext",
       "editorHint": "Markdown-Formatierung wird unterstützt – verwenden Sie **Fett**, *Kursiv*, Listen und Links. Token: {tokens}.",
       "tokenTitle": "Verfügbare Token",
       "tokenHint": "Es werden nur Token aufgeführt, die diese Vorlage tatsächlich erhält. Klicken Sie auf eines, um es am Cursor in den Betreff oder Textkörper einzufügen.",

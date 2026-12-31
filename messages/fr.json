@@ -1796,11 +1796,11 @@
         "retryInProgress": "Cet e-mail est déjà en cours de nouvel envoi. Attendez la fin de la tentative en cours."
       },
       "summary": {
-        "failed24h": "Échec en 24h",
+        "failed24h": "Échecs sur 24 h",
         "failed24hNote": "Échecs de livraison récents",
         "failedTotal": "Total des échecs",
         "failedTotalNote": "Tous les envois échoués",
-        "sentTotal": "Envoyé",
+        "sentTotal": "Envoyés",
         "sentTotalNote": "Tous les envois livrés"
       }
     },
@@ -1954,7 +1954,7 @@
       "statusNeverTested": "Pas encore testé",
       "statusTestOk": "Réussi",
       "statusTestFailed": "Échec",
-      "statusSweepTitle": "Balayage des orphelins",
+      "statusSweepTitle": "Nettoyage des fichiers orphelins",
       "statusSweepBody": "Le planificateur supprime les fichiers stockés datant de plus d’une heure et auxquels aucun enregistrement ne fait référence. Le planificateur intégré s'exécute toutes les 5 minutes.",
       "statusLocalPath": "Les fichiers locaux se trouvent sous EVIDENCE_STORAGE_PATH sur le volume monté.",
       "uploads": {

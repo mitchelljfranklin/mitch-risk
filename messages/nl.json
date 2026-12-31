@@ -1796,7 +1796,7 @@
         "retryInProgress": "Deze e-mail wordt al opnieuw verzonden. Wacht tot de huidige poging is voltooid."
       },
       "summary": {
-        "failed24h": "Mislukt in 24u",
+        "failed24h": "Mislukt in 24 u",
         "failed24hNote": "Recente afleverfouten",
         "failedTotal": "Totaal mislukt",
         "failedTotalNote": "Alle mislukte verzendingen",
