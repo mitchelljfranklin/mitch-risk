@@ -219,10 +219,13 @@ export function AssessmentReviewWorkspace({
     });
   }
 
-  function requestWorkspaceChange(
-    apply: () => void,
-    hidesDirtyQuestion: boolean,
-  ) {
+  function requestWorkspaceChange({
+    apply,
+    hidesDirtyQuestion,
+  }: {
+    apply: () => void;
+    hidesDirtyQuestion: boolean;
+  }) {
     if (hidesDirtyQuestion) {
       setPendingWorkspaceChange({ apply });
       return;
@@ -237,7 +240,10 @@ export function AssessmentReviewWorkspace({
         dirtyQuestionIds.has(question.id) &&
         !matchesReviewFilter(question.response ?? undefined, nextFilter),
     );
-    requestWorkspaceChange(() => applyFilter(nextFilter), hidesDirtyQuestion);
+    requestWorkspaceChange({
+      apply: () => applyFilter(nextFilter),
+      hidesDirtyQuestion,
+    });
   }
 
   function handleQueryChange(nextQuery: string) {
@@ -248,7 +254,10 @@ export function AssessmentReviewWorkspace({
         dirtyQuestionIds.has(question.id) &&
         !questionMatchesQuery(question, nextNormalizedQuery),
     );
-    requestWorkspaceChange(() => setQuery(nextQuery), hidesDirtyQuestion);
+    requestWorkspaceChange({
+      apply: () => setQuery(nextQuery),
+      hidesDirtyQuestion,
+    });
   }
 
   function toggleSection(sectionTitle: string) {
@@ -272,10 +281,10 @@ export function AssessmentReviewWorkspace({
           dirtyQuestionIds.has(question.id) &&
           question.sectionTitle === sectionTitle,
       );
-    requestWorkspaceChange(
-      () => toggleSection(sectionTitle),
+    requestWorkspaceChange({
+      apply: () => toggleSection(sectionTitle),
       hidesDirtyQuestion,
-    );
+    });
   }
 
   function toggleQuestion(questionId: string) {
