@@ -4,15 +4,9 @@ export function isPageWidth(value: unknown): value is PageWidth {
   return value === "constrained" || value === "wide" || value === "full";
 }
 
-export const FULL_WIDTH_ROUTES = ["/dashboard", "/reports/portfolio"];
+export const FULL_WIDTH_ROUTES = ["/admin", "/dashboard", "/reports/portfolio"];
 
 export const WIDE_ROUTES = [
-  "/admin/api",
-  "/admin/audit",
-  "/admin/email-tracking",
-  "/admin/roles",
-  "/admin/users",
-  "/admin/webhooks",
   "/assessments",
   "/frameworks",
   "/risk-register",
