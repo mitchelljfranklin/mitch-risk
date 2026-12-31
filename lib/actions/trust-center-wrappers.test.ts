@@ -189,7 +189,18 @@ describe("saveTrustCenterSettings", () => {
       }),
     );
 
-    expect(result).toEqual({ ok: true, message: "success" });
+    expect(result).toEqual({
+      ok: true,
+      message: "success",
+      savedTrustCenterSettings: {
+        enabled: true,
+        intro: "New intro",
+        contactEmail: "security@example.test",
+        includeInInvites: false,
+        pageLoadsPerMin: 40,
+        downloadsPerMin: 20,
+      },
+    });
     expect(mocks.updateTrustCenterSettings).toHaveBeenCalledWith({
       enabled: true,
       intro: "New intro",
@@ -237,7 +248,18 @@ describe("saveTrustCenterSettings", () => {
           downloadsPerMin: "30",
         }),
       ),
-    ).resolves.toEqual({ ok: true, message: "success" });
+    ).resolves.toEqual({
+      ok: true,
+      message: "success",
+      savedTrustCenterSettings: {
+        enabled: true,
+        intro: "Same",
+        contactEmail: "security@example.test",
+        includeInInvites: false,
+        pageLoadsPerMin: 30,
+        downloadsPerMin: 30,
+      },
+    });
     expect(mocks.updateTrustCenterSettings).toHaveBeenCalledTimes(1);
     expect(mocks.logAudit).not.toHaveBeenCalled();
   });

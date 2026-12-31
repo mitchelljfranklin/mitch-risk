@@ -2236,7 +2236,12 @@
       "errors": {
         "invalidInput": "Invalid input.",
         "invalidEmail": "Enter a valid email address."
-      }
+      },
+      "dirty": "You have unsaved changes.",
+      "clean": "All changes saved.",
+      "resetChanges": "Reset changes",
+      "lastUpdated": "Last updated {date} by {name}",
+      "system": "System"
     },
     "permissions": {
       "fullAccess": "Full access",
@@ -3002,7 +3007,8 @@
       "cancel": "Cancel",
       "moveUp": "Move {name} up",
       "moveDown": "Move {name} down",
-      "deleteNamed": "Delete {name}"
+      "deleteNamed": "Delete {name}",
+      "orderSummary": "Shown in this order on /trust · {published} of {total} published"
     },
     "badges": {
       "cardTitle": "Compliance badges",
@@ -3028,7 +3034,6 @@
       "expiresDate": "Expiry date",
       "issuedOn": "Issued {date}",
       "expiresOn": "Expires {date}",
-      "orderSummary": "Shown in this order on /trust · {published} of {total} published",
       "removeImage": "Remove current image"
     },
     "documents": {

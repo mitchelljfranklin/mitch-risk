@@ -14,7 +14,10 @@ import {
   getTrustCenterSettings,
   updateTrustCenterSettings,
 } from "@/lib/settings";
-import { trustCenterSettingsSchema } from "@/lib/settings/schema";
+import {
+  trustCenterSettingsSchema,
+  type TrustCenterSettings,
+} from "@/lib/settings/schema";
 import {
   createTrustBadge,
   createTrustDocumentWithFile,
@@ -65,7 +68,13 @@ import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 import { trustCenterDateToInput } from "@/lib/trust-center-form";
 
 export type TrustCenterActionState =
-  { ok: boolean; message: string; field?: string } | undefined;
+  | {
+      ok: boolean;
+      message: string;
+      field?: string;
+      savedTrustCenterSettings?: TrustCenterSettings;
+    }
+  | undefined;
 
 export async function saveTrustCenterSettings(
   _previousState: TrustCenterActionState,
@@ -119,7 +128,11 @@ export async function saveTrustCenterSettings(
     }
   }
 
-  return { ok: true, message: translations("success") };
+  return {
+    ok: true,
+    message: translations("success"),
+    savedTrustCenterSettings: parsed.data,
+  };
 }
 
 class TrustCenterValidationError extends Error {

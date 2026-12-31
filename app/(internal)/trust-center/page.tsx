@@ -1,6 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, ShieldCheck } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  BookOpen,
+  Building2,
+  ExternalLink,
+  FileText,
+  ShieldCheck,
+} from "lucide-react";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +16,7 @@ import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InfoCallout } from "@/components/info-callout";
 import { PageHeader } from "@/components/page-header";
 import { SectionCard } from "@/components/section-card";
+import { StatCard } from "@/components/stat-card";
 import { UrlTabs } from "@/components/url-tabs";
 import { BadgesManager } from "@/components/trust-center/badges-manager";
 import { DocumentsManager } from "@/components/trust-center/documents-manager";
@@ -17,6 +26,7 @@ import { SubprocessorsManager } from "@/components/trust-center/subprocessors-ma
 import { requirePermission } from "@/lib/auth";
 import { hasWorkspaceLandingPage } from "@/lib/landing";
 import { PERMISSIONS } from "@/lib/permissions";
+import { getLatestSettingUpdate } from "@/lib/db/audit";
 import {
   listTrustCenterBadges,
   listTrustCenterDocuments,
@@ -35,17 +45,20 @@ export default async function TrustCenterPage() {
   const user = await requirePermission(PERMISSIONS.TRUSTCENTER_MANAGE);
   const canReturnToWorkspace = hasWorkspaceLandingPage(user.permissions);
   const translations = await getTranslations("TrustCenterManager");
+  const commonTranslations = await getTranslations("TrustCenterManager.common");
   const settingsTranslations = await getTranslations("Admin.trustCenter");
   const shellTranslations = await getTranslations("Shell.admin");
+  const dateFormatter = await getFormatter();
   const allowedTabs = ["content", "settings"];
 
-  const [badges, documents, subprocessors, sections, settings] =
+  const [badges, documents, subprocessors, sections, settings, latestUpdate] =
     await Promise.all([
       listTrustCenterBadges(),
       listTrustCenterDocuments(),
       listTrustCenterSubprocessors(),
       listTrustCenterSections(),
       getTrustCenterSettings(),
+      getLatestSettingUpdate("trustcenter"),
     ]);
   const badgeViews = badges.map((badge) => ({
     id: badge.id,
@@ -62,6 +75,37 @@ export default async function TrustCenterPage() {
       : null,
     published: badge.published,
   }));
+  const summaryItems = [
+    {
+      key: "badges",
+      label: translations("badges.cardTitle"),
+      icon: BadgeCheck,
+      published: badges.filter((badge) => badge.published).length,
+      total: badges.length,
+    },
+    {
+      key: "documents",
+      label: translations("documents.cardTitle"),
+      icon: FileText,
+      published: documents.filter((document) => document.published).length,
+      total: documents.length,
+    },
+    {
+      key: "subprocessors",
+      label: translations("subprocessors.cardTitle"),
+      icon: Building2,
+      published: subprocessors.filter((subprocessor) => subprocessor.published)
+        .length,
+      total: subprocessors.length,
+    },
+    {
+      key: "sections",
+      label: translations("sections.cardTitle"),
+      icon: BookOpen,
+      published: sections.filter((section) => section.published).length,
+      total: sections.length,
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,7 +123,7 @@ export default async function TrustCenterPage() {
               }
             >
               {settings.enabled
-                ? translations("common.published")
+                ? commonTranslations("published")
                 : translations("disabled")}
             </Badge>
           </span>
@@ -135,6 +179,22 @@ export default async function TrustCenterPage() {
           <InfoCallout title={translations("publishingTitle")}>
             {translations("publishingBody")}
           </InfoCallout>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {summaryItems.map((item) => {
+              const SummaryIcon = item.icon;
+              return (
+                <StatCard
+                  key={item.key}
+                  label={item.label}
+                  value={item.published}
+                  suffix={`/ ${item.total}`}
+                  icon={<SummaryIcon aria-hidden="true" className="size-4" />}
+                  tone="neutral"
+                  note={commonTranslations("published")}
+                />
+              );
+            })}
+          </div>
           <BadgesManager badges={badgeViews} />
           <DocumentsManager documents={documents} />
           <SubprocessorsManager subprocessors={subprocessors} />
@@ -145,6 +205,21 @@ export default async function TrustCenterPage() {
           <SectionCard
             title={settingsTranslations("cardTitle")}
             description={settingsTranslations("cardDescription")}
+            actions={
+              latestUpdate ? (
+                <span className="text-muted-foreground text-sm">
+                  {settingsTranslations("lastUpdated", {
+                    date: dateFormatter.dateTime(latestUpdate.createdAt, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      timeZone: "UTC",
+                    }),
+                    name:
+                      latestUpdate.userName ?? settingsTranslations("system"),
+                  })}
+                </span>
+              ) : undefined
+            }
           >
             <TrustCenterSettingsForm
               enabled={settings.enabled}

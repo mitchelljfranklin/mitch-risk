@@ -2,20 +2,11 @@
 
 import { useEffect, useActionState, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import {
-  ChevronDown,
-  ChevronUp,
-  FileText,
-  Pencil,
-  Plus,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { FileText, Plus, Save } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -45,10 +36,11 @@ import {
 import { TRUST_CENTER_DOCUMENT_CATEGORIES } from "@/lib/schemas/trust-center";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
+import { trustCenterFieldError } from "@/lib/trust-center-form";
 import {
-  TRUST_CENTER_DELETE_BUTTON_CLASSES,
-  trustCenterFieldError,
-} from "@/lib/trust-center-form";
+  TrustCenterItemList,
+  TrustCenterManagerItem,
+} from "@/components/trust-center/manager-item";
 
 export type TrustDocumentView = {
   id: string;
@@ -74,6 +66,9 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
   const [editing, setEditing] = useState<"new" | TrustDocumentView | null>(
     null,
   );
+  const publishedCount = documents.filter(
+    (document) => document.published,
+  ).length;
 
   function formatSize(bytes: number): string {
     if (bytes < 1024) {
@@ -103,6 +98,14 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
   return (
     <SectionCard
       title={translations("cardTitle")}
+      description={
+        documents.length > 0
+          ? commonTranslations("orderSummary", {
+              published: publishedCount,
+              total: documents.length,
+            })
+          : undefined
+      }
       actions={
         <Button size="sm" onClick={() => setEditing("new")}>
           <Plus aria-hidden="true" className="size-4" />
@@ -114,33 +117,31 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
         {documents.length === 0 ? (
           <EmptyState compact icon="documents" title={translations("empty")} />
         ) : (
-          <div className="flex flex-col divide-y rounded-lg border">
-            {documents.map((document, index) => {
-              const isFirst = index === 0;
-              const isLast = index === documents.length - 1;
-              return (
-                <div
-                  key={document.id}
-                  className="flex items-start justify-between gap-2 p-3"
-                >
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex items-center gap-2">
-                      <FileText
-                        aria-hidden="true"
-                        className="text-muted-foreground size-4"
-                      />
-                      <span dir="auto" className="truncate text-sm font-medium">
-                        {document.title}
-                      </span>
+          <TrustCenterItemList>
+            {documents.map((document, index) => (
+              <TrustCenterManagerItem
+                key={document.id}
+                icon={
+                  <FileText
+                    aria-hidden="true"
+                    className="text-muted-foreground size-4"
+                  />
+                }
+                title={document.title}
+                badges={
+                  <>
+                    <Badge variant="secondary" className="text-xs">
+                      {translations(`categories.${document.category}`)}
+                    </Badge>
+                    {document.published ? null : (
                       <Badge variant="secondary" className="text-xs">
-                        {translations(`categories.${document.category}`)}
+                        {commonTranslations("draft")}
                       </Badge>
-                      {document.published ? null : (
-                        <Badge variant="secondary" className="text-xs">
-                          {commonTranslations("draft")}
-                        </Badge>
-                      )}
-                    </div>
+                    )}
+                  </>
+                }
+                details={
+                  <>
                     {document.description ? (
                       <p
                         dir="auto"
@@ -154,79 +155,32 @@ export function DocumentsManager({ documents }: DocumentsManagerProps) {
                         ? `${document.file.fileName} · ${formatSize(document.file.sizeBytes)}`
                         : translations("noFile")}
                     </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <form
-                      action={moveTrustDocumentAction}
-                      className="flex flex-col"
-                    >
-                      <input type="hidden" name="id" value={document.id} />
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="up"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isFirst}
-                        aria-label={commonTranslations("moveUp", {
-                          name: document.title,
-                        })}
-                      >
-                        <ChevronUp aria-hidden="true" className="size-3.5" />
-                      </Button>
-                      <Button
-                        type="submit"
-                        name="direction"
-                        value="down"
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={isLast}
-                        aria-label={commonTranslations("moveDown", {
-                          name: document.title,
-                        })}
-                      >
-                        <ChevronDown aria-hidden="true" className="size-3.5" />
-                      </Button>
-                    </form>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditing(document)}
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                      {commonTranslations("edit")}
-                    </Button>
-                    <form
-                      id={`delete-trust-document-${document.id}`}
-                      action={deleteTrustDocumentAction}
-                    >
-                      <input type="hidden" name="id" value={document.id} />
-                      <ConfirmDialog
-                        title={translations("deleteTitle")}
-                        description={translations("deleteDescription", {
-                          name: document.title,
-                        })}
-                        formId={`delete-trust-document-${document.id}`}
-                      >
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className={TRUST_CENTER_DELETE_BUTTON_CLASSES}
-                          aria-label={commonTranslations("deleteNamed", {
-                            name: document.title,
-                          })}
-                        >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
-                      </ConfirmDialog>
-                    </form>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  </>
+                }
+                isFirst={index === 0}
+                isLast={index === documents.length - 1}
+                itemId={document.id}
+                moveAction={moveTrustDocumentAction}
+                moveUpLabel={commonTranslations("moveUp", {
+                  name: document.title,
+                })}
+                moveDownLabel={commonTranslations("moveDown", {
+                  name: document.title,
+                })}
+                editLabel={commonTranslations("edit")}
+                onEdit={() => setEditing(document)}
+                deleteFormId={`delete-trust-document-${document.id}`}
+                deleteAction={deleteTrustDocumentAction}
+                deleteTitle={translations("deleteTitle")}
+                deleteDescription={translations("deleteDescription", {
+                  name: document.title,
+                })}
+                deleteAriaLabel={commonTranslations("deleteNamed", {
+                  name: document.title,
+                })}
+              />
+            ))}
+          </TrustCenterItemList>
         )}
       </div>
 

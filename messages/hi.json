@@ -2236,7 +2236,12 @@
       "errors": {
         "invalidInput": "अमान्य निवेश।",
         "invalidEmail": "एक मान्य ईमेल पता दर्ज करें।"
-      }
+      },
+      "dirty": "आपके पास सहेजे नहीं गए परिवर्तन हैं।",
+      "clean": "सभी परिवर्तन सहेजे गए।",
+      "resetChanges": "परिवर्तन रीसेट करें",
+      "lastUpdated": "अंतिम अद्यतन: {date}, {name}",
+      "system": "सिस्टम"
     },
     "permissions": {
       "fullAccess": "पूर्ण पहुँच",
@@ -3002,7 +3007,8 @@
       "cancel": "रद्द करना",
       "moveUp": "कदम {name} ऊपर",
       "moveDown": "कदम {name} नीचे",
-      "deleteNamed": "मिटाना {name}"
+      "deleteNamed": "मिटाना {name}",
+      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित"
     },
     "badges": {
       "cardTitle": "अनुपालन बैज",
@@ -3028,7 +3034,6 @@
       "expiresDate": "समाप्ति तिथि",
       "issuedOn": "{date} को जारी",
       "expiresOn": "{date} को समाप्त",
-      "orderSummary": "/trust पर इस क्रम में दिखाया गया · {total} में से {published} प्रकाशित",
       "removeImage": "वर्तमान छवि हटाएँ"
     },
     "documents": {

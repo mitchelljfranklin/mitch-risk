@@ -2236,7 +2236,12 @@
       "errors": {
         "invalidInput": "Immissione non valida.",
         "invalidEmail": "Inserisci un indirizzo email valido."
-      }
+      },
+      "dirty": "Sono presenti modifiche non salvate.",
+      "clean": "Tutte le modifiche salvate.",
+      "resetChanges": "Reimposta le modifiche",
+      "lastUpdated": "Ultimo aggiornamento {date} di {name}",
+      "system": "Sistema"
     },
     "permissions": {
       "fullAccess": "Accesso completo",
@@ -3002,7 +3007,8 @@
       "cancel": "Cancellare",
       "moveUp": "Mossa {name} su",
       "moveDown": "Mossa {name} giù",
-      "deleteNamed": "Eliminare {name}"
+      "deleteNamed": "Eliminare {name}",
+      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati"
     },
     "badges": {
       "cardTitle": "Badge di conformità",
@@ -3028,7 +3034,6 @@
       "expiresDate": "Data di scadenza",
       "issuedOn": "Emesso il {date}",
       "expiresOn": "Scade il {date}",
-      "orderSummary": "Mostrato in questo ordine su /trust · {published} di {total} pubblicati",
       "removeImage": "Rimuovi immagine attuale"
     },
     "documents": {

@@ -1180,16 +1180,16 @@ test.describe("internal shell", () => {
       page.getByRole("heading", { level: 1, name: "Trust Center" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Insignias de cumplimiento", { exact: true }),
+      page.getByRole("heading", { name: "Insignias de cumplimiento" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Documentos de seguridad", { exact: true }),
+      page.getByRole("heading", { name: "Documentos de seguridad" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Subencargados", { exact: true }),
+      page.getByRole("heading", { name: "Subencargados" }),
     ).toBeVisible();
     await expect(
-      page.getByText("Secciones personalizadas", { exact: true }),
+      page.getByRole("heading", { name: "Secciones personalizadas" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Añadir insignia" }),

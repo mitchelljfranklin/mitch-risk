@@ -2236,7 +2236,12 @@
       "errors": {
         "invalidInput": "إدخال غير صالح.",
         "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا."
-      }
+      },
+      "dirty": "لديك تغييرات غير محفوظة.",
+      "clean": "تم حفظ كافة التغييرات.",
+      "resetChanges": "إعادة ضبط التغييرات",
+      "lastUpdated": "آخر تحديث {date} بواسطة {name}",
+      "system": "نظام"
     },
     "permissions": {
       "fullAccess": "الوصول الكامل",
@@ -3002,7 +3007,8 @@
       "cancel": "يلغي",
       "moveUp": "يتحرك {name} أعلى",
       "moveDown": "يتحرك {name} تحت",
-      "deleteNamed": "يمسح {name}"
+      "deleteNamed": "يمسح {name}",
+      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور"
     },
     "badges": {
       "cardTitle": "شارات الامتثال",
@@ -3028,7 +3034,6 @@
       "expiresDate": "تاريخ الانتهاء",
       "issuedOn": "صدر بتاريخ {date}",
       "expiresOn": "ينتهي بتاريخ {date}",
-      "orderSummary": "يُعرض بهذا الترتيب على /trust · {published} من {total} منشور",
       "removeImage": "إزالة الصورة الحالية"
     },
     "documents": {
