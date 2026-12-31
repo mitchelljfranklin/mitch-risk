@@ -1,11 +1,19 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -66,33 +74,46 @@ function VisibilityBadge({ visibility }: { visibility: string }) {
 type CommentComposerProps = {
   assessmentId: string;
   questionId: string;
+  composerKey: string;
   parentId?: string;
   placeholder: string;
   submitLabel: string;
+  onDirtyChange: (composerKey: string, dirty: boolean) => void;
 };
 
 function CommentComposer({
   assessmentId,
   questionId,
+  composerKey,
   parentId,
   placeholder,
   submitLabel,
+  onDirtyChange,
 }: CommentComposerProps) {
   const translations = useTranslations("Assessments.detail.review");
   const [state, formAction, isPending] = useActionState(
     addCommentAction,
     undefined,
   );
-  const formRef = useRef<HTMLFormElement>(null);
+  const [body, setBody] = useState("");
+  const [visibility, setVisibility] = useState("INTERNAL");
   const handleSubmit = usePreservedFormSubmit(formAction);
-  useActionFeedback(state, () => formRef.current?.reset());
+  useActionFeedback(state, () => {
+    setBody("");
+    setVisibility("INTERNAL");
+  });
+  const isDirty = body.trim().length > 0 || visibility !== "INTERNAL";
+
+  useEffect(() => {
+    onDirtyChange(composerKey, isDirty);
+  }, [composerKey, isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange(composerKey, false);
+  }, [composerKey, onDirtyChange]);
 
   return (
-    <form
-      ref={formRef}
-      onSubmit={handleSubmit}
-      className="mt-1 flex flex-wrap gap-2"
-    >
+    <form onSubmit={handleSubmit} className="mt-1 flex flex-wrap gap-2">
       <input type="hidden" name="assessmentId" value={assessmentId} />
       <input type="hidden" name="assessmentQuestionId" value={questionId} />
       {parentId ? (
@@ -104,9 +125,15 @@ function CommentComposer({
         placeholder={placeholder}
         required
         maxLength={COMMENT_MAX_LENGTH}
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
         className="h-8 min-w-40 flex-1 text-xs"
       />
-      <Select name="visibility" defaultValue="INTERNAL">
+      <Select
+        name="visibility"
+        value={visibility}
+        onValueChange={setVisibility}
+      >
         <SelectTrigger
           className="h-8 w-28 text-xs"
           aria-label={translations("comment")}
@@ -138,6 +165,7 @@ type ReviewDecisionEditorProps = {
   answerText: string;
   review: ReviewData;
   onCancel: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 function ReviewDecisionEditor({
@@ -146,6 +174,7 @@ function ReviewDecisionEditor({
   answerText,
   review,
   onCancel,
+  onDirtyChange,
 }: ReviewDecisionEditorProps) {
   const translations = useTranslations("Assessments.detail.review");
   const commonTranslations = useTranslations("Common");
@@ -160,7 +189,9 @@ function ReviewDecisionEditor({
     review?.decision === "CLARIFICATION_REQUESTED"
       ? review.decision
       : "";
+  const savedNote = review?.note ?? "";
   const [decision, setDecision] = useState(savedDecision);
+  const [note, setNote] = useState(savedNote);
   const panelId = useId();
   const decisionId = `${panelId}-decision`;
   const answerId = `${panelId}-answer`;
@@ -169,6 +200,15 @@ function ReviewDecisionEditor({
     decision === "CLARIFICATION_REQUESTED"
       ? translations("vendorOption")
       : translations("internalOption");
+  const isDirty = decision !== savedDecision || note !== savedNote;
+
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange(false);
+  }, [onDirtyChange]);
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -216,7 +256,8 @@ function ReviewDecisionEditor({
           <Textarea
             id={noteId}
             name="note"
-            defaultValue={review?.note ?? ""}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
             placeholder={translations("notePlaceholder")}
             maxLength={REVIEW_NOTE_MAX_LENGTH}
             className="min-h-20 text-sm"
@@ -265,6 +306,14 @@ export function ReviewPanel({
     review?.note ?? null,
   ]);
   const previousReviewVersionRef = useRef(reviewVersion);
+  const [decisionDirty, setDecisionDirty] = useState(false);
+  const [dirtyCommentKeys, setDirtyCommentKeys] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [pendingCollapse, setPendingCollapse] = useState<{
+    restoreFocus?: boolean;
+  } | null>(null);
+  const hasUnsavedChanges = decisionDirty || dirtyCommentKeys.size > 0;
 
   useEffect(() => {
     if (previousReviewVersionRef.current !== reviewVersion) {
@@ -273,11 +322,45 @@ export function ReviewPanel({
     }
   }, [reviewVersion]);
 
+  const handleComposerDirty = useCallback(
+    (composerKey: string, dirty: boolean) => {
+      setDirtyCommentKeys((previous) => {
+        if (dirty) {
+          if (previous.has(composerKey)) return previous;
+          const next = new Set(previous);
+          next.add(composerKey);
+          return next;
+        }
+        if (!previous.has(composerKey)) return previous;
+        const next = new Set(previous);
+        next.delete(composerKey);
+        return next;
+      });
+    },
+    [],
+  );
+
   function collapsePanel(options?: { restoreFocus?: boolean }) {
     onToggle();
     if (options?.restoreFocus) {
-      toggleButtonRef.current?.focus();
+      window.setTimeout(() => toggleButtonRef.current?.focus(), 0);
     }
+  }
+
+  function requestCollapse(options?: { restoreFocus?: boolean }) {
+    if (hasUnsavedChanges) {
+      setPendingCollapse(options ?? {});
+      return;
+    }
+    collapsePanel(options);
+  }
+
+  function discardAndCollapse() {
+    const options = pendingCollapse;
+    setPendingCollapse(null);
+    setDecisionDirty(false);
+    setDirtyCommentKeys(new Set());
+    collapsePanel(options ?? undefined);
   }
 
   function decisionLabel(decisionValue: string): string {
@@ -331,11 +414,21 @@ export function ReviewPanel({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-muted-foreground text-xs">
-          {footerText ||
-            (!hasReview && !hasComments && isReviewable && canReview
-              ? translations("noReviewYet")
-              : null)}
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground text-xs">
+            {footerText ||
+              (!hasReview && !hasComments && isReviewable && canReview
+                ? translations("noReviewYet")
+                : null)}
+          </span>
+          {expanded && hasUnsavedChanges ? (
+            <Badge
+              variant="secondary"
+              className="bg-warning/10 text-warning-text border-transparent text-xs"
+            >
+              {translations("unsavedChanges")}
+            </Badge>
+          ) : null}
         </span>
         {showToggle ? (
           <Button
@@ -346,7 +439,7 @@ export function ReviewPanel({
             aria-expanded={expanded}
             aria-controls={expanded ? panelId : undefined}
             className="h-7 px-2 text-xs"
-            onClick={expanded ? () => collapsePanel() : onToggle}
+            onClick={expanded ? () => requestCollapse() : onToggle}
           >
             {expanded ? (
               <>
@@ -375,7 +468,8 @@ export function ReviewPanel({
               responseId={responseId}
               answerText={answerText}
               review={review}
-              onCancel={() => collapsePanel({ restoreFocus: true })}
+              onCancel={() => requestCollapse({ restoreFocus: true })}
+              onDirtyChange={setDecisionDirty}
             />
           ) : review ? (
             <div className="flex flex-col gap-2">
@@ -439,9 +533,11 @@ export function ReviewPanel({
                     <CommentComposer
                       assessmentId={assessmentId}
                       questionId={questionId}
+                      composerKey={comment.id}
                       parentId={comment.id}
                       placeholder={translations("replyPlaceholder")}
                       submitLabel={translations("reply")}
+                      onDirtyChange={handleComposerDirty}
                     />
                   ) : null}
                 </div>
@@ -451,14 +547,29 @@ export function ReviewPanel({
                 <CommentComposer
                   assessmentId={assessmentId}
                   questionId={questionId}
+                  composerKey="root"
                   placeholder={translations("commentPlaceholder")}
                   submitLabel={translations("comment")}
+                  onDirtyChange={handleComposerDirty}
                 />
               ) : null}
             </div>
           ) : null}
         </div>
       ) : null}
+      <ConfirmDialog
+        open={pendingCollapse !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingCollapse(null);
+          }
+        }}
+        title={translations("discardChangesTitle")}
+        description={translations("discardChangesDescription")}
+        confirmLabel={translations("discardChanges")}
+        variant="default"
+        onConfirm={discardAndCollapse}
+      />
     </div>
   );
 }
