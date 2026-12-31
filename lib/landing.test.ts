@@ -27,10 +27,12 @@ describe("resolveLandingPath", () => {
     ).toBe("/self-assessment");
   });
 
-  it("sends admin-only roles to their first accessible admin section", () => {
+  it("sends admin-only roles to the admin home", () => {
     expect(
       resolveLandingPath([PERMISSIONS.AUDIT_VIEW, PERMISSIONS.PROFILE_VIEW]),
-    ).toBe("/admin/audit");
+    ).toBe("/admin");
+    expect(resolveLandingPath([PERMISSIONS.SETTINGS_MANAGE])).toBe("/admin");
+    expect(resolveLandingPath([PERMISSIONS.SECURITY_MANAGE])).toBe("/admin");
   });
 
   it("sends trust-center-only roles to the trust center", () => {

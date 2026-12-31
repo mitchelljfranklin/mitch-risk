@@ -103,7 +103,7 @@ export function BulkFindingsWrapper({
   return (
     <div className="flex flex-col gap-3">
       {canReview && selectedCount > 0 ? (
-        <div className="bg-foreground text-background sticky top-14 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 shadow-sm">
+        <div className="bg-foreground text-background sticky top-[var(--app-header-height)] z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2.5 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             <span
               aria-hidden="true"

@@ -17,8 +17,10 @@ import {
   canAccessAdminSection,
 } from "@/lib/admin-nav";
 import {
+  hasOpenModal,
   isCommandPaletteShortcut,
-  isEditableKeyboardTarget,
+  isEditableEventTarget,
+  isRichTextTarget,
 } from "@/lib/keyboard";
 import { PERMISSIONS, hasPermission, type Permission } from "@/lib/permissions";
 
@@ -205,22 +207,34 @@ export function KeyboardShortcuts({ permissions }: CommandPaletteProps) {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      const editableTarget = isEditableEventTarget(event.target);
+      const richTextTarget = isRichTextTarget(event.target);
+      const dialogOpen = hasOpenModal();
+
       if (isCommandPaletteShortcut(event)) {
-        event.preventDefault();
         if (open) {
+          event.preventDefault();
           close();
-        } else {
-          setOpen(true);
+          return;
         }
+        if (dialogOpen || richTextTarget) {
+          return;
+        }
+        event.preventDefault();
+        setOpen(true);
         return;
       }
 
-      if (
+      const hasNoModifiers = !event.metaKey && !event.ctrlKey && !event.altKey;
+      const helpShortcutMatches =
         event.key === "?" &&
-        !isEditableKeyboardTarget(event.target) &&
+        hasNoModifiers &&
+        !editableTarget &&
+        !richTextTarget &&
         !event.repeat &&
-        !event.defaultPrevented
-      ) {
+        !event.isComposing &&
+        !event.defaultPrevented;
+      if (helpShortcutMatches && (open || !dialogOpen)) {
         event.preventDefault();
         if (open) {
           close();

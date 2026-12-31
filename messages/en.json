@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Default language",
         "defaultLanguageHint": "Used when a visitor has not chosen a language. Individual choices override it.",
         "saving": "Saving...",
-        "save": "Save"
+        "save": "Save",
+        "dirty": "You have unsaved changes.",
+        "clean": "All changes saved.",
+        "resetChanges": "Reset changes"
       },
       "success": "Organization settings saved.",
       "errors": {
         "nameRequired": "Organization name is required",
         "invalidEmail": "Enter a valid email address",
         "invalidInput": "Invalid input."
+      },
+      "preview": {
+        "title": "Workspace preview"
+      },
+      "quickLinks": {
+        "title": "Quick links",
+        "appearanceHint": "Logo, colours and layout",
+        "emailHint": "SMTP server and templates",
+        "trustCenterHint": "Public page content and settings"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Invalid input."
       },
       "wide": "Wide",
-      "colorPicker": "Color picker"
+      "colorPicker": "Color picker",
+      "dirty": "You have unsaved changes.",
+      "clean": "All changes saved.",
+      "resetChanges": "Reset changes",
+      "preview": {
+        "title": "Live brand preview",
+        "primaryButton": "Primary button",
+        "secondaryButton": "Secondary button"
+      }
     },
     "error": {
       "title": "Something went wrong",
@@ -2569,6 +2589,88 @@
         "recurringCreationFailed": "creation failed for {id}: {detail}",
         "recurringInviteFailed": "invite email failed for assessment {id}"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "Find a setting, check setup and see platform health at a glance.",
+      "actions": {
+        "audit": "View audit log",
+        "health": "Health check"
+      },
+      "directory": {
+        "title": "Settings directory",
+        "description": "Search or browse every admin section your role can open.",
+        "searchLabel": "Find a setting",
+        "searchPlaceholder": "Find a setting, e.g. \"SMTP\", \"scoring\", \"API\"…",
+        "empty": "No admin sections match your search.",
+        "clear": "Clear search",
+        "resultCount": "{count, plural, one {# section shown} other {# sections shown}}"
+      },
+      "hints": {
+        "logoUploaded": "Logo uploaded",
+        "logoMissing": "No logo uploaded",
+        "smtpConfigured": "SMTP configured",
+        "smtpMissing": "SMTP not configured",
+        "scoringCurrent": "Scoring up to date",
+        "rescorePending": "Rescore pending",
+        "schedulerOn": "Scheduler enabled",
+        "schedulerOff": "Scheduler disabled",
+        "storageLocal": "Local storage",
+        "storageS3": "S3 storage",
+        "storageAzure": "Azure Blob storage",
+        "storageIncomplete": "Storage incomplete",
+        "apiDisabled": "API disabled",
+        "apiKeys": "{count, plural, one {# active API key} other {# active API keys}}",
+        "webhooksActive": "{count, plural, one {# active webhook} other {# active webhooks}}",
+        "webhooksNone": "No active webhooks",
+        "dbOk": "Database OK",
+        "dbError": "Database error"
+      },
+      "checklist": {
+        "title": "Setup checklist",
+        "description": "Essential setup for a ready-to-run vendor risk programme.",
+        "progress": "{done} of {total} complete",
+        "done": "Done",
+        "todo": "To do",
+        "items": {
+          "organization": "Organization details",
+          "branding": "Brand logo",
+          "smtp": "SMTP email",
+          "api": "API access",
+          "webhooks": "Webhook endpoint",
+          "trustCenter": "Trust Center"
+        },
+        "itemHints": {
+          "organization": "Set the organization name and a support email.",
+          "branding": "Upload a brand logo shown across the app.",
+          "smtp": "Configure SMTP so assessments and reminders can send.",
+          "api": "Enable the API and create an active API key.",
+          "webhooks": "Add and enable a webhook endpoint.",
+          "trustCenter": "Enable the public Trust Center."
+        }
+      },
+      "health": {
+        "title": "Health summary",
+        "database": "Database",
+        "storage": "Storage",
+        "scheduler": "Scheduler",
+        "email": "Email delivery",
+        "ok": "OK",
+        "error": "Error",
+        "configured": "Configured",
+        "notConfigured": "Not configured",
+        "incomplete": "Incomplete",
+        "schedulerOn": "Enabled",
+        "schedulerOff": "Disabled",
+        "lastRun": "Last run {time}",
+        "neverRun": "Never run"
+      },
+      "activity": {
+        "title": "Recent admin activity",
+        "view": "Audit log",
+        "empty": "No admin activity yet."
+      }
     }
   },
   "NotFound": {
@@ -3004,6 +3106,13 @@
       "title": "Something went wrong",
       "description": "An unexpected error occurred. Please try again or contact support.",
       "retry": "Try again"
+    },
+    "createMenu": {
+      "button": "Create",
+      "vendor": "New vendor",
+      "assessment": "New assessment",
+      "selfAssessment": "New self-assessment",
+      "template": "New template"
     }
   },
   "Trust": {

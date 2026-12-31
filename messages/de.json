@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Standardsprache",
         "defaultLanguageHint": "Wird verwendet, wenn ein Besucher keine Sprache ausgewählt hat. Individuelle Entscheidungen haben Vorrang.",
         "saving": "Sparen...",
-        "save": "Speichern"
+        "save": "Speichern",
+        "dirty": "Sie haben nicht gespeicherte Änderungen.",
+        "clean": "Alle Änderungen gespeichert.",
+        "resetChanges": "Änderungen zurücksetzen"
       },
       "success": "Organisationseinstellungen gespeichert.",
       "errors": {
         "nameRequired": "Der Name der Organisation ist erforderlich",
         "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
         "invalidInput": "Ungültige Eingabe."
+      },
+      "preview": {
+        "title": "Arbeitsbereich-Vorschau"
+      },
+      "quickLinks": {
+        "title": "Schnelle Links",
+        "appearanceHint": "Logo, Farben und Layout",
+        "emailHint": "SMTP-Server und Vorlagen",
+        "trustCenterHint": "Inhalte und Einstellungen der öffentlichen Seite"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Ungültige Eingabe."
       },
       "wide": "Breit",
-      "colorPicker": "Farbwähler"
+      "colorPicker": "Farbwähler",
+      "dirty": "Sie haben nicht gespeicherte Änderungen.",
+      "clean": "Alle Änderungen gespeichert.",
+      "resetChanges": "Änderungen zurücksetzen",
+      "preview": {
+        "title": "Live-Markenvorschau",
+        "primaryButton": "Primärer Button",
+        "secondaryButton": "Sekundärer Button"
+      }
     },
     "error": {
       "title": "Etwas ist schief gelaufen",
@@ -2569,6 +2589,88 @@
         "recurringCreationFailed": "Erstellung für {id} fehlgeschlagen: {detail}",
         "recurringInviteFailed": "Einladungs-E-Mail für Bewertung {id} fehlgeschlagen"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "Finden Sie Einstellungen, prüfen Sie die Einrichtung und sehen Sie den Plattformzustand auf einen Blick.",
+      "actions": {
+        "audit": "Audit-Protokoll anzeigen",
+        "health": "Systemzustand prüfen"
+      },
+      "directory": {
+        "title": "Einstellungsverzeichnis",
+        "description": "Suchen oder stöbern Sie in allen Admin-Bereichen, die Ihre Rolle öffnen kann.",
+        "searchLabel": "Einstellung finden",
+        "searchPlaceholder": "Einstellung finden, z. B. „SMTP“, „Scoring“, „API“…",
+        "empty": "Keine Admin-Bereiche passen zu Ihrer Suche.",
+        "clear": "Suche löschen",
+        "resultCount": "{count, plural, one {# Bereich angezeigt} other {# Bereiche angezeigt}}"
+      },
+      "hints": {
+        "logoUploaded": "Logo hochgeladen",
+        "logoMissing": "Kein Logo hochgeladen",
+        "smtpConfigured": "SMTP konfiguriert",
+        "smtpMissing": "SMTP nicht konfiguriert",
+        "scoringCurrent": "Scoring aktuell",
+        "rescorePending": "Neubewertung ausstehend",
+        "schedulerOn": "Planer aktiviert",
+        "schedulerOff": "Planer deaktiviert",
+        "storageLocal": "Lokaler Speicher",
+        "storageS3": "S3-Speicher",
+        "storageAzure": "Azure-Blob-Speicher",
+        "storageIncomplete": "Speicher unvollständig",
+        "apiDisabled": "API deaktiviert",
+        "apiKeys": "{count, plural, one {# aktiver API-Schlüssel} other {# aktive API-Schlüssel}}",
+        "webhooksActive": "{count, plural, one {# aktiver Webhook} other {# aktive Webhooks}}",
+        "webhooksNone": "Keine aktiven Webhooks",
+        "dbOk": "Datenbank OK",
+        "dbError": "Datenbankfehler"
+      },
+      "checklist": {
+        "title": "Einrichtungs-Checkliste",
+        "description": "Grundlegende Einrichtung für ein einsatzbereites Vendor-Risk-Programm.",
+        "progress": "{done} von {total} abgeschlossen",
+        "done": "Fertig",
+        "todo": "Zu tun",
+        "items": {
+          "organization": "Organisationsdetails",
+          "branding": "Markenlogo",
+          "smtp": "SMTP-E-Mail",
+          "api": "API-Zugriff",
+          "webhooks": "Webhook-Endpunkt",
+          "trustCenter": "Trust Center"
+        },
+        "itemHints": {
+          "organization": "Legen Sie den Organisationsnamen und eine Support-E-Mail fest.",
+          "branding": "Laden Sie ein Markenlogo hoch, das in der gesamten App angezeigt wird.",
+          "smtp": "Konfigurieren Sie SMTP, damit Assessments und Erinnerungen gesendet werden können.",
+          "api": "Aktivieren Sie die API und erstellen Sie einen aktiven API-Schlüssel.",
+          "webhooks": "Fügen Sie einen Webhook-Endpunkt hinzu und aktivieren Sie ihn.",
+          "trustCenter": "Aktivieren Sie das öffentliche Trust Center."
+        }
+      },
+      "health": {
+        "title": "Zustandsübersicht",
+        "database": "Datenbank",
+        "storage": "Speicher",
+        "scheduler": "Planer",
+        "email": "E-Mail-Versand",
+        "ok": "OK",
+        "error": "Fehler",
+        "configured": "Konfiguriert",
+        "notConfigured": "Nicht konfiguriert",
+        "incomplete": "Unvollständig",
+        "schedulerOn": "Aktiviert",
+        "schedulerOff": "Deaktiviert",
+        "lastRun": "Letzter Lauf: {time}",
+        "neverRun": "Noch nie ausgeführt"
+      },
+      "activity": {
+        "title": "Letzte Admin-Aktivität",
+        "view": "Audit-Protokoll",
+        "empty": "Noch keine Admin-Aktivität."
+      }
     }
   },
   "NotFound": {
@@ -3004,6 +3106,13 @@
       "title": "Etwas ist schief gelaufen",
       "description": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support.",
       "retry": "Versuchen Sie es erneut"
+    },
+    "createMenu": {
+      "button": "Erstellen",
+      "vendor": "Neuer Anbieter",
+      "assessment": "Neue Bewertung",
+      "selfAssessment": "Neue Selbsteinschätzung",
+      "template": "Neue Vorlage"
     }
   },
   "Trust": {

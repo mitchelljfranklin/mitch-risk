@@ -262,7 +262,15 @@ describe("organization settings action", () => {
           defaultLocale: "fr",
         }),
       ),
-    ).resolves.toEqual({ ok: true, message: "success" });
+    ).resolves.toEqual({
+      ok: true,
+      message: "success",
+      savedOrganization: {
+        name: "New name",
+        supportEmail: "support@example.test",
+        defaultLocale: "fr",
+      },
+    });
 
     expect(mocks.requirePermission).toHaveBeenCalledWith(
       PERMISSIONS.SETTINGS_MANAGE,
@@ -297,7 +305,15 @@ describe("organization settings action", () => {
           defaultLocale: "en",
         }),
       ),
-    ).resolves.toEqual({ ok: true, message: "success" });
+    ).resolves.toEqual({
+      ok: true,
+      message: "success",
+      savedOrganization: {
+        name: "Acme Risk",
+        supportEmail: "",
+        defaultLocale: "en",
+      },
+    });
     expect(mocks.updateOrganizationSettings).toHaveBeenCalledWith({
       name: "Acme Risk",
       supportEmail: "",

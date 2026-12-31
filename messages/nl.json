@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Standaardtaal",
         "defaultLanguageHint": "Wordt gebruikt wanneer een bezoeker geen taal heeft gekozen. Individuele keuzes hebben voorrang.",
         "saving": "Besparing...",
-        "save": "Redden"
+        "save": "Redden",
+        "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+        "clean": "Alle wijzigingen opgeslagen.",
+        "resetChanges": "Wijzigingen herstellen"
       },
       "success": "Organisatie-instellingen opgeslagen.",
       "errors": {
         "nameRequired": "Organisatienaam is vereist",
         "invalidEmail": "Voer een geldig e-mailadres in",
         "invalidInput": "Ongeldige invoer."
+      },
+      "preview": {
+        "title": "Werkruimtevoorbeeld"
+      },
+      "quickLinks": {
+        "title": "Snelle links",
+        "appearanceHint": "Logo, kleuren en indeling",
+        "emailHint": "SMTP-server en sjablonen",
+        "trustCenterHint": "Inhoud en instellingen van de openbare pagina"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Ongeldige invoer."
       },
       "wide": "Breed",
-      "colorPicker": "Kleurkiezer"
+      "colorPicker": "Kleurkiezer",
+      "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+      "clean": "Alle wijzigingen opgeslagen.",
+      "resetChanges": "Wijzigingen herstellen",
+      "preview": {
+        "title": "Live merkvoorbeeld",
+        "primaryButton": "Primaire knop",
+        "secondaryButton": "Secundaire knop"
+      }
     },
     "error": {
       "title": "Er is iets misgegaan",
@@ -2569,6 +2589,88 @@
         "recurringCreationFailed": "aanmaken voor {id} mislukt: {detail}",
         "recurringInviteFailed": "uitnodigings-e-mail voor beoordeling {id} mislukt"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "Vind een instelling, controleer de inrichting en bekijk de platformstatus in één oogopslag.",
+      "actions": {
+        "audit": "Auditlogboek bekijken",
+        "health": "Gezondheidscontrole"
+      },
+      "directory": {
+        "title": "Instellingenoverzicht",
+        "description": "Zoek of blader door alle beheersecties die je rol kan openen.",
+        "searchLabel": "Instelling zoeken",
+        "searchPlaceholder": "Zoek een instelling, bijv. \"SMTP\", \"scoring\", \"API\"…",
+        "empty": "Geen beheersecties komen overeen met je zoekopdracht.",
+        "clear": "Zoekopdracht wissen",
+        "resultCount": "{count, plural, one {# sectie getoond} other {# secties getoond}}"
+      },
+      "hints": {
+        "logoUploaded": "Logo geüpload",
+        "logoMissing": "Geen logo geüpload",
+        "smtpConfigured": "SMTP ingesteld",
+        "smtpMissing": "SMTP niet ingesteld",
+        "scoringCurrent": "Scoring up-to-date",
+        "rescorePending": "Herberekening in behandeling",
+        "schedulerOn": "Planner ingeschakeld",
+        "schedulerOff": "Planner uitgeschakeld",
+        "storageLocal": "Lokale opslag",
+        "storageS3": "S3-opslag",
+        "storageAzure": "Azure Blob-opslag",
+        "storageIncomplete": "Opslag onvolledig",
+        "apiDisabled": "API uitgeschakeld",
+        "apiKeys": "{count, plural, one {# actieve API-sleutel} other {# actieve API-sleutels}}",
+        "webhooksActive": "{count, plural, one {# actieve webhook} other {# actieve webhooks}}",
+        "webhooksNone": "Geen actieve webhooks",
+        "dbOk": "Database OK",
+        "dbError": "Databasefout"
+      },
+      "checklist": {
+        "title": "Installatiechecklist",
+        "description": "Essentiële installatie voor een direct inzetbaar leveranciersrisicoprogramma.",
+        "progress": "{done} van {total} voltooid",
+        "done": "Klaar",
+        "todo": "Te doen",
+        "items": {
+          "organization": "Organisatiegegevens",
+          "branding": "Merklogo",
+          "smtp": "SMTP-e-mail",
+          "api": "API-toegang",
+          "webhooks": "Webhook-eindpunt",
+          "trustCenter": "Trust Center"
+        },
+        "itemHints": {
+          "organization": "Stel de organisatienaam en een support-e-mailadres in.",
+          "branding": "Upload een merklogo dat in de hele app wordt getoond.",
+          "smtp": "Stel SMTP in zodat beoordelingen en herinneringen kunnen worden verzonden.",
+          "api": "Schakel de API in en maak een actieve API-sleutel aan.",
+          "webhooks": "Voeg een webhook-eindpunt toe en schakel het in.",
+          "trustCenter": "Schakel het openbare Trust Center in."
+        }
+      },
+      "health": {
+        "title": "Gezondheidsoverzicht",
+        "database": "Database",
+        "storage": "Opslag",
+        "scheduler": "Planner",
+        "email": "E-mailbezorging",
+        "ok": "OK",
+        "error": "Fout",
+        "configured": "Ingesteld",
+        "notConfigured": "Niet ingesteld",
+        "incomplete": "Onvolledig",
+        "schedulerOn": "Ingeschakeld",
+        "schedulerOff": "Uitgeschakeld",
+        "lastRun": "Laatste uitvoering: {time}",
+        "neverRun": "Nooit uitgevoerd"
+      },
+      "activity": {
+        "title": "Recente beheeractiviteit",
+        "view": "Auditlogboek",
+        "empty": "Nog geen beheeractiviteit."
+      }
     }
   },
   "NotFound": {
@@ -3004,6 +3106,13 @@
       "title": "Er is iets misgegaan",
       "description": "Er is een onverwachte fout opgetreden. Probeer het opnieuw of neem contact op met de ondersteuning.",
       "retry": "Probeer het opnieuw"
+    },
+    "createMenu": {
+      "button": "Aanmaken",
+      "vendor": "Nieuwe leverancier",
+      "assessment": "Nieuwe beoordeling",
+      "selfAssessment": "Nieuwe zelfevaluatie",
+      "template": "Nieuw sjabloon"
     }
   },
   "Trust": {

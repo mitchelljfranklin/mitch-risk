@@ -1,27 +1,54 @@
-type KeyboardTargetLike = {
-  tagName?: string;
-  isContentEditable?: boolean;
-  closest?: (selector: string) => unknown;
-};
+function isElementTarget(target: unknown): target is Element {
+  return typeof Element !== "undefined" && target instanceof Element;
+}
 
-const EDITABLE_TAGS = new Set(["INPUT", "TEXTAREA", "SELECT"]);
-
-export function isEditableKeyboardTarget(target: unknown): boolean {
-  if (!target || typeof target !== "object") {
+function targetClosest(target: unknown, selector: string): boolean {
+  if (!isElementTarget(target)) {
     return false;
   }
-  const candidate = target as KeyboardTargetLike;
-  if (candidate.isContentEditable) {
+  return target.closest(selector) !== null;
+}
+
+const EDITABLE_SELECTOR = [
+  "input",
+  "textarea",
+  "select",
+  '[contenteditable="true"]',
+  '[contenteditable=""]',
+  '[contenteditable="plaintext-only"]',
+  '[role="textbox"]',
+  '[role="combobox"]',
+  '[role="searchbox"]',
+].join(", ");
+
+const RICH_TEXT_SELECTOR = [
+  '[contenteditable="true"]',
+  '[contenteditable=""]',
+  '[contenteditable="plaintext-only"]',
+  '[role="textbox"]',
+].join(", ");
+
+export function isEditableEventTarget(target: EventTarget | null): boolean {
+  if (typeof document !== "undefined" && document.designMode === "on") {
     return true;
   }
-  const tagName = candidate.tagName?.toUpperCase();
-  if (tagName && EDITABLE_TAGS.has(tagName)) {
+  return targetClosest(target, EDITABLE_SELECTOR);
+}
+
+export function isRichTextTarget(target: EventTarget | null): boolean {
+  if (typeof document !== "undefined" && document.designMode === "on") {
     return true;
   }
-  if (typeof candidate.closest === "function") {
-    return candidate.closest("[contenteditable]") !== null;
+  return targetClosest(target, RICH_TEXT_SELECTOR);
+}
+
+export function hasOpenModal(): boolean {
+  if (typeof document === "undefined") {
+    return false;
   }
-  return false;
+  return (
+    document.querySelector('[role="dialog"], [role="alertdialog"]') !== null
+  );
 }
 
 type KeyboardShortcutEventLike = {
@@ -44,5 +71,29 @@ export function isCommandPaletteShortcut(
     event.altKey !== true &&
     event.shiftKey !== true &&
     event.key.toLowerCase() === "k"
+  );
+}
+
+export type SidebarToggleBlockState = {
+  editableTarget: boolean;
+  richTextTarget: boolean;
+  dialogOpen: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  repeat: boolean;
+  isComposing: boolean;
+};
+
+export function isSidebarToggleBlocked(
+  state: SidebarToggleBlockState,
+): boolean {
+  return (
+    state.editableTarget ||
+    state.richTextTarget ||
+    state.dialogOpen ||
+    state.altKey ||
+    state.shiftKey ||
+    state.repeat ||
+    state.isComposing
   );
 }

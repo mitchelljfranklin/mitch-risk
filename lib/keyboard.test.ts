@@ -1,40 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  hasOpenModal,
   isCommandPaletteShortcut,
-  isEditableKeyboardTarget,
+  isEditableEventTarget,
+  isRichTextTarget,
+  isSidebarToggleBlocked,
 } from "@/lib/keyboard";
 
-describe("isEditableKeyboardTarget", () => {
-  it("recognises form controls by tag name", () => {
-    expect(isEditableKeyboardTarget({ tagName: "INPUT" })).toBe(true);
-    expect(isEditableKeyboardTarget({ tagName: "textarea" })).toBe(true);
-    expect(isEditableKeyboardTarget({ tagName: "SELECT" })).toBe(true);
-    expect(isEditableKeyboardTarget({ tagName: "BUTTON" })).toBe(false);
-    expect(isEditableKeyboardTarget({ tagName: "DIV" })).toBe(false);
-  });
-
-  it("recognises contenteditable elements and their descendants", () => {
-    expect(isEditableKeyboardTarget({ isContentEditable: true })).toBe(true);
-    expect(
-      isEditableKeyboardTarget({
-        tagName: "SPAN",
-        closest: (selector: string) =>
-          selector === "[contenteditable]" ? {} : null,
-      }),
-    ).toBe(true);
-    expect(
-      isEditableKeyboardTarget({
-        tagName: "SPAN",
-        closest: () => null,
-      }),
-    ).toBe(false);
-  });
-
-  it("ignores missing or non-element targets", () => {
-    expect(isEditableKeyboardTarget(null)).toBe(false);
-    expect(isEditableKeyboardTarget(undefined)).toBe(false);
-    expect(isEditableKeyboardTarget("text")).toBe(false);
+describe("event target guards", () => {
+  it("accepts no DOM targets outside the browser", () => {
+    expect(isEditableEventTarget(null)).toBe(false);
+    expect(isRichTextTarget(null)).toBe(false);
+    expect(hasOpenModal()).toBe(false);
   });
 });
 
@@ -64,5 +42,38 @@ describe("isCommandPaletteShortcut", () => {
     ).toBe(false);
     expect(isCommandPaletteShortcut({ key: "k" })).toBe(false);
     expect(isCommandPaletteShortcut({ key: "j", ctrlKey: true })).toBe(false);
+    expect(isCommandPaletteShortcut({ key: "b", ctrlKey: true })).toBe(false);
+  });
+});
+
+describe("isSidebarToggleBlocked", () => {
+  const allowed = {
+    editableTarget: false,
+    richTextTarget: false,
+    dialogOpen: false,
+    altKey: false,
+    shiftKey: false,
+    repeat: false,
+    isComposing: false,
+  };
+
+  it("allows Ctrl/Cmd+B on a plain page", () => {
+    expect(isSidebarToggleBlocked(allowed)).toBe(false);
+  });
+
+  it("blocks in editors, modals, and with other modifiers", () => {
+    expect(isSidebarToggleBlocked({ ...allowed, editableTarget: true })).toBe(
+      true,
+    );
+    expect(isSidebarToggleBlocked({ ...allowed, richTextTarget: true })).toBe(
+      true,
+    );
+    expect(isSidebarToggleBlocked({ ...allowed, dialogOpen: true })).toBe(true);
+    expect(isSidebarToggleBlocked({ ...allowed, altKey: true })).toBe(true);
+    expect(isSidebarToggleBlocked({ ...allowed, shiftKey: true })).toBe(true);
+    expect(isSidebarToggleBlocked({ ...allowed, repeat: true })).toBe(true);
+    expect(isSidebarToggleBlocked({ ...allowed, isComposing: true })).toBe(
+      true,
+    );
   });
 });

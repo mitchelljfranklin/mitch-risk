@@ -66,6 +66,7 @@ Use CSS-variable tokens. The main roles are:
 - `border`, `input`, `ring`
 - `success`, `warning`, `info`
 - `sidebar` tokens
+- layout tokens: `--app-header-height` (sticky header height; use it for sticky offsets below the header)
 - `--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored`
 - contrast text tokens: `--primary-text`, `--success-text`, `--warning-text`, `--info-text`,
   `--destructive-text`, and the `--rag-*-text` tokens
@@ -140,6 +141,8 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `PageHeader` | `components/page-header.tsx` | The page’s only `h1`, icon tile, description, actions |
 | `SectionCard` | `components/section-card.tsx` | Grouped content with an optional header, actions, or a custom `header` slot; accepts an `id` for anchors |
 | `SettingsSection` | `components/settings-section.tsx` | Admin sections with the tinted head band and icon |
+| `AdminHomeDirectory` | `components/admin-home-directory.tsx` | Searchable admin section directory grouped by `ADMIN_SECTION_GROUPS`, with per-section hints and tones |
+| `GlobalCreateMenu` | `components/global-create-menu.tsx` | Header primary **Create** menu; actions come from `lib/create-menu-actions.ts`, filtered by permission and hidden when none apply |
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
@@ -177,12 +180,15 @@ Reference: `app/(internal)/assessments/page.tsx`, `app/(internal)/vendors/page.t
 
 **Settings page**
 
-`PageHeader` + `SettingsSection` per group. Use `FormField` for every control so labels,
-helper text below the field, and inline errors are wired with `aria-describedby` and
-`aria-invalid`; validation also appears as a toast, controls stack on mobile, and the save
-action sits in a consistent footer row.
+`PageHeader` + two-column grid: `SettingsSection` per group in the main column, an optional sticky
+aside (`lg:sticky lg:top-[calc(var(--app-header-height)+1rem)]`) with preview or quick-link
+`SectionCard`s, and a full-width sticky save bar that shows the unsaved/clean status with Reset
+and Save. Use `FormField` for every control so labels, helper text below the field, and inline
+errors are wired with `aria-describedby` and `aria-invalid`; validation also appears as a toast and
+controls stack on mobile.
 
-Reference: `app/(internal)/admin/general`, `app/(internal)/admin/scoring`, `app/(internal)/admin/storage`.
+Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`. Other admin
+sections still use the single-column `SettingsSection` form.
 
 **Create/edit page**
 
@@ -190,6 +196,15 @@ Reference: `app/(internal)/admin/general`, `app/(internal)/admin/scoring`, `app/
 
 Reference: `app/(internal)/assessments/new/page.tsx`,
 `app/(internal)/vendors/[vendorId]/assessments/new/page.tsx`.
+
+**Admin home**
+
+`PageHeader` with gated actions → `AdminHomeDirectory` searchable `SectionCard` built from
+`ADMIN_SECTION_GROUPS` (permission-filtered, with status hints) → two-column grid of
+`SectionCard`s for the setup checklist, health summary, and recent activity. Every widget
+is permission-gated; empty or unavailable widgets are omitted.
+
+Reference: `app/(internal)/admin/page.tsx`, `components/admin-home-directory.tsx`.
 
 **Empty state**
 

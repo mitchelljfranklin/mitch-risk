@@ -1551,13 +1551,25 @@
         "defaultLanguage": "기본 언어",
         "defaultLanguageHint": "방문자가 언어를 선택하지 않았을 때 사용됩니다. 개인의 선택이 이를 무시합니다.",
         "saving": "절약...",
-        "save": "구하다"
+        "save": "구하다",
+        "dirty": "저장되지 않은 변경사항이 있습니다.",
+        "clean": "모든 변경사항이 저장되었습니다.",
+        "resetChanges": "변경 사항 재설정"
       },
       "success": "조직 설정이 저장되었습니다.",
       "errors": {
         "nameRequired": "조직 이름은 필수 항목입니다.",
         "invalidEmail": "유효한 이메일 주소를 입력하세요.",
         "invalidInput": "입력이 잘못되었습니다."
+      },
+      "preview": {
+        "title": "워크스페이스 미리보기"
+      },
+      "quickLinks": {
+        "title": "빠른 링크",
+        "appearanceHint": "로고, 색상 및 레이아웃",
+        "emailHint": "SMTP 서버 및 템플릿",
+        "trustCenterHint": "공개 페이지 콘텐츠 및 설정"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "입력이 잘못되었습니다."
       },
       "wide": "넓게",
-      "colorPicker": "색상 선택기"
+      "colorPicker": "색상 선택기",
+      "dirty": "저장되지 않은 변경사항이 있습니다.",
+      "clean": "모든 변경사항이 저장되었습니다.",
+      "resetChanges": "변경 사항 재설정",
+      "preview": {
+        "title": "실시간 브랜드 미리보기",
+        "primaryButton": "기본 버튼",
+        "secondaryButton": "보조 버튼"
+      }
     },
     "error": {
       "title": "문제가 발생했습니다.",
@@ -2569,6 +2589,88 @@
         "recurringCreationFailed": "{id} 생성 실패: {detail}",
         "recurringInviteFailed": "평가 {id} 초대 이메일 실패"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "설정을 찾고, 설정 상태를 확인하고, 플랫폼 상태를 한눈에 살펴보세요.",
+      "actions": {
+        "audit": "감사 로그 보기",
+        "health": "상태 확인"
+      },
+      "directory": {
+        "title": "설정 디렉터리",
+        "description": "역할이 열 수 있는 모든 관리 섹션을 검색하거나 둘러볼 수 있습니다.",
+        "searchLabel": "설정 찾기",
+        "searchPlaceholder": "설정 검색 예: \"SMTP\", \"점수\", \"API\"…",
+        "empty": "검색과 일치하는 관리 섹션이 없습니다.",
+        "clear": "검색 지우기",
+        "resultCount": "{count, plural, other {#개 섹션 표시}}"
+      },
+      "hints": {
+        "logoUploaded": "로고 업로드됨",
+        "logoMissing": "로고 없음",
+        "smtpConfigured": "SMTP 구성됨",
+        "smtpMissing": "SMTP 미구성",
+        "scoringCurrent": "점수 최신 상태",
+        "rescorePending": "재계산 대기 중",
+        "schedulerOn": "스케줄러 사용",
+        "schedulerOff": "스케줄러 사용 안 함",
+        "storageLocal": "로컬 스토리지",
+        "storageS3": "S3 스토리지",
+        "storageAzure": "Azure Blob 스토리지",
+        "storageIncomplete": "스토리지 불완전",
+        "apiDisabled": "API 사용 안 함",
+        "apiKeys": "{count, plural, other {활성 API 키 #개}}",
+        "webhooksActive": "{count, plural, other {활성 웹훅 #개}}",
+        "webhooksNone": "활성 웹훅 없음",
+        "dbOk": "데이터베이스 정상",
+        "dbError": "데이터베이스 오류"
+      },
+      "checklist": {
+        "title": "설정 체크리스트",
+        "description": "벤더 위험 프로그램을 바로 운영하기 위한 필수 설정입니다.",
+        "progress": "{total}개 중 {done}개 완료",
+        "done": "완료",
+        "todo": "할 일",
+        "items": {
+          "organization": "조직 정보",
+          "branding": "브랜드 로고",
+          "smtp": "SMTP 이메일",
+          "api": "API 액세스",
+          "webhooks": "웹훅 엔드포인트",
+          "trustCenter": "Trust Center"
+        },
+        "itemHints": {
+          "organization": "조직 이름과 지원 이메일을 설정합니다.",
+          "branding": "앱 전체에 표시되는 브랜드 로고를 업로드합니다.",
+          "smtp": "평가와 알림을 보낼 수 있도록 SMTP를 구성합니다.",
+          "api": "API를 사용하도록 설정하고 활성 API 키를 만듭니다.",
+          "webhooks": "웹훅 엔드포인트를 추가하고 사용하도록 설정합니다.",
+          "trustCenter": "공개 Trust Center를 사용하도록 설정합니다."
+        }
+      },
+      "health": {
+        "title": "상태 요약",
+        "database": "데이터베이스",
+        "storage": "스토리지",
+        "scheduler": "스케줄러",
+        "email": "이메일 전송",
+        "ok": "정상",
+        "error": "오류",
+        "configured": "구성됨",
+        "notConfigured": "미구성",
+        "incomplete": "불완전",
+        "schedulerOn": "사용",
+        "schedulerOff": "사용 안 함",
+        "lastRun": "마지막 실행: {time}",
+        "neverRun": "실행 기록 없음"
+      },
+      "activity": {
+        "title": "최근 관리 활동",
+        "view": "감사 로그",
+        "empty": "관리 활동이 아직 없습니다."
+      }
     }
   },
   "NotFound": {
@@ -3004,6 +3106,13 @@
       "title": "문제가 발생했습니다.",
       "description": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요.",
       "retry": "다시 시도하세요"
+    },
+    "createMenu": {
+      "button": "만들기",
+      "vendor": "새 공급업체",
+      "assessment": "새 평가",
+      "selfAssessment": "새 자체 평가",
+      "template": "새 템플릿"
     }
   },
   "Trust": {

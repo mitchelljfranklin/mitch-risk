@@ -193,7 +193,10 @@ test.describe("settings hardening regression", () => {
       await openForm();
       await page.locator("#webhookName").fill(`E2E webhook ${uniqueSuffix()}`);
       await page.locator("#webhookUrl").fill(testCase.url);
-      await page.getByRole("button", { name: "Create" }).click();
+      await page
+        .locator("#main-content")
+        .getByRole("button", { name: "Create" })
+        .click();
       // Wait for the action response and its toast before the next attempt;
       // the form reset happens after the action settles.
       await expect(
@@ -214,7 +217,10 @@ test.describe("settings hardening regression", () => {
     const validName = `E2E valid webhook ${uniqueSuffix()}`;
     await page.locator("#webhookName").fill(validName);
     await page.locator("#webhookUrl").fill("https://8.8.8.8/hook");
-    await page.getByRole("button", { name: "Create" }).click();
+    await page
+      .locator("#main-content")
+      .getByRole("button", { name: "Create" })
+      .click();
     await expect(endpointCountHeading()).toHaveText(
       `Webhook endpoints (${countBefore + 1})`,
       { timeout: 15000 },
