@@ -527,6 +527,49 @@ export async function updateStorageSettings(
   );
 }
 
+export type StorageTestResult = {
+  ok: boolean;
+  testedAt: string;
+  provider: StorageSettings["provider"];
+};
+
+const STORAGE_LAST_TEST_KEY = "storage.lastTest";
+
+export async function getStorageTestResult(): Promise<StorageTestResult | null> {
+  const row = await getAppSettingRow(STORAGE_LAST_TEST_KEY);
+  if (!row || typeof row.value !== "object" || row.value === null) {
+    return null;
+  }
+  if (Array.isArray(row.value)) {
+    return null;
+  }
+  const value = row.value as Partial<StorageTestResult>;
+  if (
+    typeof value.ok !== "boolean" ||
+    typeof value.testedAt !== "string" ||
+    (value.provider !== "local" &&
+      value.provider !== "s3" &&
+      value.provider !== "azure")
+  ) {
+    return null;
+  }
+  return {
+    ok: value.ok,
+    testedAt: value.testedAt,
+    provider: value.provider,
+  };
+}
+
+export async function saveStorageTestResult(
+  result: StorageTestResult,
+): Promise<void> {
+  await upsertAppSetting({
+    key: STORAGE_LAST_TEST_KEY,
+    category: "storage",
+    value: result as unknown as Prisma.InputJsonValue,
+  });
+}
+
 // Accepts a partial update: stored values are merged over so callers can
 // change only the fields their form owns without resetting the rest.
 async function prepareAssessmentSettingsUpdates(

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getUpdateSettings, updateUpdateSettings } from "@/lib/settings";
 import { looksLikeTestDatabase } from "@/lib/test-database-guard";
 
-import { signInAsAdmin } from "./helpers";
+import { signInAsAdmin, waitForAppHydrated } from "./helpers";
 
 // This spec mutates app_settings, so it refuses to run against anything but
 // a dedicated test database - same guard philosophy as vitest.setup.ts.
@@ -68,15 +68,14 @@ test.describe("settings hardening regression", () => {
   test("storage secrets never reach the browser payload", async ({ page }) => {
     await signInAsAdmin(page);
     await page.goto("/admin/storage");
+    await waitForAppHydrated(page);
 
-    const provider = page.getByRole("combobox", { name: "Provider" });
-    await provider.click();
-    await page.getByRole("option", { name: "Amazon S3" }).click();
+    await page.getByRole("radio", { name: /Amazon S3/ }).check();
 
     const secret = "S3CR3T-e2e-0123456789-abcdef";
-    await page.getByLabel("Bucket").fill("e2e-bucket");
-    await page.getByLabel("Region").fill("us-east-1");
-    await page.getByLabel("Access key ID").fill("AKIA-E2E");
+    await page.getByLabel("Bucket", { exact: true }).fill("e2e-bucket");
+    await page.getByLabel("Region", { exact: true }).fill("us-east-1");
+    await page.getByLabel("Access key ID", { exact: true }).fill("AKIA-E2E");
     await page.getByLabel("Secret access key").fill(secret);
     await page.getByRole("button", { name: "Save storage settings" }).click();
     await expect(page.getByText("Storage settings saved.")).toBeVisible({

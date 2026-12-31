@@ -883,29 +883,48 @@ test.describe("internal shell", () => {
     ).toBeVisible();
 
     await page.goto("/admin/storage");
+    await waitForAppHydrated(page);
 
     await expect(
       page.getByRole("heading", { level: 1, name: "Almacenamiento" }),
     ).toBeVisible();
-    const providerSelect = page.getByRole("combobox", { name: "Proveedor" });
-    await expect(providerSelect).toBeVisible();
-    await providerSelect.click();
-    await page.getByRole("option", { name: "Amazon S3" }).click();
-    await expect(page.getByLabel("Bucket")).toBeVisible();
-    await expect(page.getByLabel("Región")).toBeVisible();
-    await expect(page.getByLabel("ID de clave de acceso")).toBeVisible();
-    await expect(page.getByLabel("Clave de acceso secreta")).toBeVisible();
-    await expect(page.getByLabel("Nombre del contenedor")).toBeHidden();
-    await providerSelect.click();
-    await page.getByRole("option", { name: "Azure Blob" }).click();
-    await expect(page.getByLabel("Nombre del contenedor")).toBeVisible();
-    await expect(page.getByLabel("Cadena de conexión")).toBeVisible();
-    await expect(page.getByLabel("Bucket")).toBeHidden();
+    await expect(page.getByText("Proveedor de almacenamiento")).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: /Disco local/ }),
+    ).toBeVisible();
+    const s3Radio = page.getByRole("radio", { name: /Amazon S3/ });
+    const azureRadio = page.getByRole("radio", { name: /Azure Blob/ });
+    await s3Radio.check();
+    await expect(page.getByLabel("Bucket", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Región", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel("ID de clave de acceso", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: /^Clave de acceso secreta/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel("Nombre del contenedor", { exact: true }),
+    ).toBeHidden();
+    await azureRadio.check();
+    await expect(
+      page.getByLabel("Nombre del contenedor", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: /^Cadena de conexión/ }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Bucket", { exact: true })).toBeHidden();
     await expect(
       page.getByLabel("Tamaño máximo de archivo (MB)"),
     ).toBeVisible();
     await expect(
       page.getByText("Extensiones de archivo permitidas"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Estado de almacenamiento" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Probar conexión de almacenamiento" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", {

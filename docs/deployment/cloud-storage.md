@@ -18,9 +18,10 @@ All providers implement the same `save`, `read`, `delete`, and `list` operations
 ## Switching Providers
 
 1. Go to **Admin → Storage**.
-2. Select your provider (Local Disk, Amazon S3, or Azure Blob).
+2. Select your provider card (Local Disk, Amazon S3, or Azure Blob).
 3. Fill in the provider-specific settings.
 4. Click **Save storage settings**.
+5. Optionally click **Test storage connection** to write, read, and delete a small managed probe file using the saved configuration; the result and time appear in the **Storage status** panel.
 
 The change takes effect on the next request. No restart required.
 

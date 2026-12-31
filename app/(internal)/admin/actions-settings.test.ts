@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   updateEmailSettings: vi.fn(),
   getEmailTemplateSettings: vi.fn(),
   updateEmailTemplateFields: vi.fn(),
+  getStorageSettings: vi.fn(),
+  saveStorageTestResult: vi.fn(),
   getUpdateSettings: vi.fn(),
   updateUpdateSettings: vi.fn(),
   getApiEnabled: vi.fn(),
@@ -25,6 +27,9 @@ const mocks = vi.hoisted(() => ({
   hashBreakGlassToken: vi.fn(),
   sendTestEmail: vi.fn(),
   sendEmail: vi.fn(),
+  storageSave: vi.fn(),
+  storageRead: vi.fn(),
+  storageDelete: vi.fn(),
   toggleWebhookEndpoint: vi.fn(),
   canManageWebhookData: vi.fn(),
   validateWebhookTargetWithDns: vi.fn(),
@@ -68,7 +73,8 @@ vi.mock("@/lib/settings", () => ({
   getApiEnabled: mocks.getApiEnabled,
   getSsoSecretConfigured: vi.fn(),
   getSsoSettings: vi.fn(),
-  getStorageSettings: vi.fn(),
+  getStorageSettings: mocks.getStorageSettings,
+  saveStorageTestResult: mocks.saveStorageTestResult,
   getUpdateSettings: mocks.getUpdateSettings,
   setApiEnabled: mocks.setApiEnabled,
   updateEmailSettings: mocks.updateEmailSettings,
@@ -141,7 +147,11 @@ vi.mock("@/lib/sso-policy", () => ({
   validateOidcIssuerWithDns: vi.fn(),
 }));
 vi.mock("@/lib/storage", () => ({
-  storage: { delete: vi.fn(), save: vi.fn(), read: vi.fn() },
+  storage: {
+    delete: mocks.storageDelete,
+    save: mocks.storageSave,
+    read: mocks.storageRead,
+  },
 }));
 
 import {
@@ -160,6 +170,7 @@ import {
   saveUpdateSettingsAction,
   sendEmailTemplateSampleAction,
   sendSmtpTestAction,
+  testStorageConnectionAction,
   toggleWebhookAction,
 } from "@/app/(internal)/admin/actions";
 import { updateAssessmentSettings, updateAuditRetention } from "@/lib/settings";
@@ -474,6 +485,134 @@ describe("email settings and SMTP test actions", () => {
       ),
     ).resolves.toEqual({ ok: false, message: "SMTP connection refused" });
     expect(mocks.logAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe("storage connection test action", () => {
+  const probePayload = Buffer.from("mitch-risk storage probe");
+  const translatorCalls: {
+    key: string;
+    values?: Record<string, unknown>;
+  }[] = [];
+
+  beforeEach(() => {
+    translatorCalls.length = 0;
+    mocks.getTranslations.mockImplementation(async () => {
+      const translate = (key: string, values?: Record<string, unknown>) => {
+        translatorCalls.push({ key, values });
+        return key;
+      };
+      return Object.assign(translate, { has: () => false });
+    });
+    mocks.getStorageSettings.mockResolvedValue({ provider: "local" });
+    mocks.storageSave.mockResolvedValue(undefined);
+    mocks.storageRead.mockResolvedValue(probePayload);
+    mocks.storageDelete.mockResolvedValue(undefined);
+    mocks.saveStorageTestResult.mockResolvedValue(undefined);
+  });
+
+  it("writes, reads and deletes a managed probe and records a passing test", async () => {
+    await expect(
+      testStorageConnectionAction(undefined, new FormData()),
+    ).resolves.toEqual({
+      ok: true,
+      message: "errors.testOk",
+      refresh: true,
+    });
+
+    const probeKey = mocks.storageSave.mock.calls[0]?.[0] as string;
+    expect(probeKey).toMatch(/^mitch-risk\/healthcheck\/probe-\d+\.txt$/);
+    expect(mocks.storageRead).toHaveBeenCalledWith(probeKey);
+    expect(mocks.storageDelete).toHaveBeenCalledWith(probeKey);
+    expect(mocks.saveStorageTestResult).toHaveBeenCalledWith({
+      ok: true,
+      testedAt: expect.any(String),
+      provider: "local",
+    });
+    expect(mocks.logAudit).toHaveBeenCalledWith(
+      "user-1",
+      "UPDATE_SETTINGS",
+      "Setting",
+      "storage.test",
+      { ok: true },
+    );
+  });
+
+  it("reports a read-back mismatch and still removes the probe", async () => {
+    mocks.storageRead.mockResolvedValueOnce(Buffer.from("different bytes"));
+
+    await expect(
+      testStorageConnectionAction(undefined, new FormData()),
+    ).resolves.toEqual({
+      ok: false,
+      message: "errors.testMismatch",
+      refresh: true,
+    });
+    expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
+    expect(mocks.saveStorageTestResult).toHaveBeenCalledWith({
+      ok: false,
+      testedAt: expect.any(String),
+      provider: "local",
+    });
+    expect(mocks.logAudit).toHaveBeenCalledWith(
+      "user-1",
+      "UPDATE_SETTINGS",
+      "Setting",
+      "storage.test",
+      { ok: false },
+    );
+  });
+
+  it("reports probe failures with detail and cleans up after a successful save", async () => {
+    mocks.storageRead.mockRejectedValueOnce(new Error("read failed"));
+
+    await expect(
+      testStorageConnectionAction(undefined, new FormData()),
+    ).resolves.toEqual({
+      ok: false,
+      message: "errors.testFailed",
+      refresh: true,
+    });
+    expect(translatorCalls).toContainEqual({
+      key: "errors.testFailed",
+      values: { detail: "read failed" },
+    });
+    expect(mocks.storageDelete).toHaveBeenCalledTimes(1);
+    expect(mocks.saveStorageTestResult).toHaveBeenCalledWith(
+      expect.objectContaining({ ok: false, provider: "local" }),
+    );
+  });
+
+  it("stringifies non-Error failures and skips deletion when the probe save fails", async () => {
+    mocks.storageSave.mockRejectedValueOnce("save failed");
+
+    await expect(
+      testStorageConnectionAction(undefined, new FormData()),
+    ).resolves.toEqual({
+      ok: false,
+      message: "errors.testFailed",
+      refresh: true,
+    });
+    expect(translatorCalls).toContainEqual({
+      key: "errors.testFailed",
+      values: { detail: "save failed" },
+    });
+    expect(mocks.storageDelete).not.toHaveBeenCalled();
+    expect(mocks.saveStorageTestResult).toHaveBeenCalledWith(
+      expect.objectContaining({ ok: false, provider: "local" }),
+    );
+  });
+
+  it("requires settings:manage", async () => {
+    mocks.requirePermission.mockRejectedValueOnce(new Error("forbidden"));
+    await expect(
+      testStorageConnectionAction(undefined, new FormData()),
+    ).rejects.toThrow("forbidden");
+    expect(mocks.requirePermission).toHaveBeenLastCalledWith(
+      PERMISSIONS.SETTINGS_MANAGE,
+    );
+    expect(mocks.storageSave).not.toHaveBeenCalled();
+    expect(mocks.saveStorageTestResult).not.toHaveBeenCalled();
   });
 });
 
