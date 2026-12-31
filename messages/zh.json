@@ -350,7 +350,10 @@
         "INTERNAL": "内部的",
         "CONFIDENTIAL": "机密的",
         "RESTRICTED": "受限制的"
-      }
+      },
+      "dirty": "您有未保存的更改。",
+      "clean": "所有更改均已保存。",
+      "resetChanges": "重置更改"
     },
     "new": {
       "title": "新供应商",

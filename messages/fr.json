@@ -350,7 +350,10 @@
         "INTERNAL": "Interne",
         "CONFIDENTIAL": "Confidentiel",
         "RESTRICTED": "Limité"
-      }
+      },
+      "dirty": "Vous avez des modifications non enregistrées.",
+      "clean": "Toutes les modifications enregistrées.",
+      "resetChanges": "Réinitialiser les modifications"
     },
     "new": {
       "title": "Nouveau fournisseur",

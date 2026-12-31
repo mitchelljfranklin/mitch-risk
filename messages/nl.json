@@ -350,7 +350,10 @@
         "INTERNAL": "Intern",
         "CONFIDENTIAL": "Vertrouwelijk",
         "RESTRICTED": "Beperkt"
-      }
+      },
+      "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+      "clean": "Alle wijzigingen opgeslagen.",
+      "resetChanges": "Wijzigingen herstellen"
     },
     "new": {
       "title": "Nieuwe leverancier",

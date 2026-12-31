@@ -45,6 +45,23 @@ vi.mock("@/lib/db/vendors", () => ({
 
 import { createVendorAction, updateVendorAction } from "@/lib/actions/vendors";
 
+const BASE_SAVED_VENDOR = {
+  name: "Owner Validation Vendor",
+  externalId: "",
+  contactName: "",
+  contactEmail: "owner-validation@example.test",
+  tier: "",
+  website: "",
+  notes: "",
+  serviceDescription: "",
+  dataSensitivity: "",
+  contractRenewalDate: "",
+  contractValue: "",
+  geographicRisk: "",
+  tags: "",
+  ownerId: "",
+};
+
 function vendorForm(fields: Record<string, string>): FormData {
   const formData = new FormData();
   formData.set("name", "Owner Validation Vendor");
@@ -95,7 +112,11 @@ describe("vendor owner validation", () => {
       undefined,
       vendorForm({ vendorId: "vendor-1", ownerId: "disabled-owner" }),
     );
-    expect(unchanged).toEqual({ ok: true, message: "vendorUpdated" });
+    expect(unchanged).toEqual({
+      ok: true,
+      message: "vendorUpdated",
+      savedVendor: { ...BASE_SAVED_VENDOR, ownerId: "disabled-owner" },
+    });
     expect(mocks.getAssignableUser).not.toHaveBeenCalled();
 
     mocks.getAssignableUser.mockResolvedValueOnce(null);
@@ -116,7 +137,11 @@ describe("vendor owner validation", () => {
 
     await expect(
       createVendorAction(undefined, vendorForm({})),
-    ).resolves.toEqual({ ok: true, message: "vendorCreated" });
+    ).resolves.toEqual({
+      ok: true,
+      message: "vendorCreated",
+      savedVendor: BASE_SAVED_VENDOR,
+    });
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
@@ -126,7 +151,11 @@ describe("vendor owner validation", () => {
       undefined,
       vendorForm({ vendorId: "vendor-1", ownerId: "__unassigned__" }),
     );
-    expect(result).toEqual({ ok: true, message: "vendorUpdated" });
+    expect(result).toEqual({
+      ok: true,
+      message: "vendorUpdated",
+      savedVendor: BASE_SAVED_VENDOR,
+    });
     expect(mocks.getAssignableUser).not.toHaveBeenCalled();
     expect(mocks.updateVendor).toHaveBeenCalledWith(
       "vendor-1",
@@ -153,7 +182,11 @@ describe("vendor owner validation", () => {
       undefined,
       vendorForm({ vendorId: "vendor-1", ...unspecifiedFields }),
     );
-    expect(result).toEqual({ ok: true, message: "vendorUpdated" });
+    expect(result).toEqual({
+      ok: true,
+      message: "vendorUpdated",
+      savedVendor: BASE_SAVED_VENDOR,
+    });
     expect(mocks.updateVendor).toHaveBeenCalledWith(
       "vendor-1",
       expect.objectContaining({
@@ -175,5 +208,30 @@ describe("vendor owner validation", () => {
         geographicRisk: "",
       }),
     );
+  });
+
+  it("returns canonical saved vendor values for baseline adoption", async () => {
+    mocks.getVendorAuditSnapshot.mockResolvedValue(null);
+    const result = await updateVendorAction(
+      undefined,
+      vendorForm({
+        vendorId: "vendor-1",
+        name: "  Owner Validation Vendor  ",
+        externalId: "  EXT-1  ",
+        website: "  https://owner.example.test  ",
+        tags: "alpha, beta , alpha",
+      }),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      message: "vendorUpdated",
+      savedVendor: {
+        ...BASE_SAVED_VENDOR,
+        externalId: "EXT-1",
+        website: "https://owner.example.test",
+        tags: "alpha, beta, alpha",
+      },
+    });
   });
 });

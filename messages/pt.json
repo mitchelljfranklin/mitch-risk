@@ -350,7 +350,10 @@
         "INTERNAL": "Interno",
         "CONFIDENTIAL": "Confidencial",
         "RESTRICTED": "Restrito"
-      }
+      },
+      "dirty": "Tem alterações não guardadas.",
+      "clean": "Todas as alterações guardadas.",
+      "resetChanges": "Redefinir alterações"
     },
     "new": {
       "title": "Novo fornecedor",

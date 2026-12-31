@@ -75,8 +75,46 @@ import {
   UNSPECIFIED_SELECT_VALUE,
 } from "@/lib/select-values";
 
+export type SavedVendorValues = {
+  name: string;
+  externalId: string;
+  contactName: string;
+  contactEmail: string;
+  tier: string;
+  website: string;
+  notes: string;
+  serviceDescription: string;
+  dataSensitivity: string;
+  contractRenewalDate: string;
+  contractValue: string;
+  geographicRisk: string;
+  tags: string;
+  ownerId: string;
+};
+
 export type VendorFormState =
-  { error: string } | { ok: true; message: string } | undefined;
+  | { error: string }
+  | { ok: true; message: string; savedVendor?: SavedVendorValues }
+  | undefined;
+
+function buildSavedVendorValues(data: VendorInput): SavedVendorValues {
+  return {
+    name: data.name,
+    externalId: data.externalId ?? "",
+    contactName: data.contactName ?? "",
+    contactEmail: data.contactEmail,
+    tier: data.tier ?? "",
+    website: data.website ?? "",
+    notes: data.notes ?? "",
+    serviceDescription: data.serviceDescription ?? "",
+    dataSensitivity: data.dataSensitivity ?? "",
+    contractRenewalDate: data.contractRenewalDate ?? "",
+    contractValue: data.contractValue ?? "",
+    geographicRisk: data.geographicRisk ?? "",
+    tags: (data.tags ?? []).join(", "),
+    ownerId: data.ownerId ?? "",
+  };
+}
 
 function normalizeOwnerIdField(formData: FormData): string {
   return normalizeOptionalSelectValue(
@@ -166,7 +204,11 @@ export async function createVendorAction(
       vendor.id,
     );
     if (!hasPermission(user.permissions, PERMISSIONS.VENDORS_VIEW)) {
-      return { ok: true, message: translations("vendorCreated") };
+      return {
+        ok: true,
+        message: translations("vendorCreated"),
+        savedVendor: buildSavedVendorValues(parsed.data),
+      };
     }
   }
   redirect(`/vendors/${vendor.id}?created=1`);
@@ -242,7 +284,11 @@ export async function updateVendorAction(
       meta,
     );
   }
-  return { ok: true, message: translations("vendorUpdated") };
+  return {
+    ok: true,
+    message: translations("vendorUpdated"),
+    savedVendor: buildSavedVendorValues(parsed.data),
+  };
 }
 
 export async function deleteVendorAction(formData: FormData) {

@@ -147,7 +147,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
-| `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value (numeric or string KPI), label, note, optional trend; `ScoreStatCard` renders RAG score values |
+| `StatCard` / `ScoreStatCard` | `components/stat-card.tsx` | Summary value (numeric or string KPI), label, note, optional trend, and an optional `leading` slot (for example `ScoreRing`) that replaces the icon tile; omit `value` for a leading-only card with no value line. `ScoreStatCard` renders RAG score values |
 | `EmptyState` | `components/empty-state.tsx` | Empty lists and first-run states; required `icon` key (`vendors`, `assessments`, `templates`, `frameworks`, `findings`, `audit`, `email`, `badges`, `documents`, `subprocessors`, `sections`, `users`, `roles`, `webhooks`, `keys`, `calendar`); pass `action` to render the primary next step inside the empty state |
 | `FormField` | `components/ui/form-field.tsx` | Label, control, helper text below the control, and inline error with `aria-describedby`/`aria-invalid` wiring; use render-prop children for `Select`/`Combobox` triggers |
 | `Combobox` | `components/ui/combobox.tsx` | Searchable combobox with hidden input, accessible label via `FormField`, and `aria-describedby`/`aria-invalid` wiring |
@@ -186,9 +186,11 @@ Reference: `app/(internal)/assessments/page.tsx`, `app/(internal)/vendors/page.t
 `PageHeader` + two-column grid: `SettingsSection` per group in the main column, an optional sticky
 aside (`lg:sticky lg:top-[calc(var(--app-header-height)+1rem)]`) with preview or quick-link
 `SectionCard`s, and a full-width sticky save bar that shows the unsaved/clean status with Reset
-and Save. Use `FormField` for every control so labels, helper text below the field, and inline
-errors are wired with `aria-describedby` and `aria-invalid`; validation also appears as a toast and
-controls stack on mobile.
+and Save. Track the form baseline with `useDirtyForm` (`hooks/use-dirty-form.ts`) so server-refreshed
+props and canonical action results clear dirty state without overwriting in-flight edits. Use
+`FormField` for every control so labels, helper text below the field, and inline errors are wired
+with `aria-describedby` and `aria-invalid`; validation also appears as a toast and controls stack
+on mobile.
 
 Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`. The Appearance
 form adds a light/dark brand preview, contrast-check list, `RadioCard` page-width choices and a

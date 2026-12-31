@@ -350,7 +350,10 @@
         "INTERNAL": "内部",
         "CONFIDENTIAL": "機密",
         "RESTRICTED": "制限付き"
-      }
+      },
+      "dirty": "未保存の変更があります。",
+      "clean": "すべての変更が保存されました。",
+      "resetChanges": "変更をリセット"
     },
     "new": {
       "title": "新しいベンダー",

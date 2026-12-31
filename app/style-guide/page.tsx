@@ -874,7 +874,7 @@ export default function StyleGuidePage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Open findings"
             value={3}
@@ -896,6 +896,12 @@ export default function StyleGuidePage() {
             tone="accent"
             note="Latest scored assessment"
             thresholds={{ green: 0.85, amber: 0.6 }}
+          />
+          <StatCard
+            label="Overall score"
+            leading={<ScoreRing score={0.82} ariaLabel="Overall score: 82%" />}
+            tone="accent"
+            note="Leading slot with no value"
           />
         </div>
 

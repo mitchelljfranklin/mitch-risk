@@ -350,7 +350,10 @@
         "INTERNAL": "Internal",
         "CONFIDENTIAL": "Confidential",
         "RESTRICTED": "Restricted"
-      }
+      },
+      "dirty": "You have unsaved changes.",
+      "clean": "All changes saved.",
+      "resetChanges": "Reset changes"
     },
     "new": {
       "title": "New vendor",

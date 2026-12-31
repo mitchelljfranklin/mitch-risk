@@ -350,7 +350,10 @@
         "INTERNAL": "Intern",
         "CONFIDENTIAL": "Vertraulich",
         "RESTRICTED": "Eingeschränkt"
-      }
+      },
+      "dirty": "Sie haben nicht gespeicherte Änderungen.",
+      "clean": "Alle Änderungen gespeichert.",
+      "resetChanges": "Änderungen zurücksetzen"
     },
     "new": {
       "title": "Neuer Anbieter",

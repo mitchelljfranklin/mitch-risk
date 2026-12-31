@@ -45,7 +45,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FlashToast } from "@/components/flash-toast";
 import { InfoCallout } from "@/components/info-callout";
 import { ProgressBar, StackedProgressBar } from "@/components/progress-bar";
-import { ScoreStatCard } from "@/components/stat-card";
+import { ScoreStatCard, StatCard } from "@/components/stat-card";
 import { VendorActionsMenu } from "@/components/vendor-actions-menu";
 import { requirePermission } from "@/lib/auth";
 import { generateGatedMetadataTitle } from "@/lib/page-metadata";
@@ -81,6 +81,7 @@ import {
   SEVERITY_STYLES,
 } from "@/lib/schemas/assessment";
 import { isValidVendorWebsiteUrl } from "@/lib/schemas/vendor";
+import { STICKY_RAIL_CLASS } from "@/lib/layout";
 import { FindingBadges } from "@/components/finding-badges";
 import { getScoringSettings } from "@/lib/settings";
 import { cn, ragProgressClass, ragTintClass } from "@/lib/utils";
@@ -106,15 +107,6 @@ const KPI_GRID_CLASSES: Record<number, string> = {
 
 const getVendorCached = cache(getVendorForPage);
 
-type KpiTone = "accent" | "success" | "warning" | "danger" | "info";
-const KPI_TONE_CLASSES: Record<KpiTone, string> = {
-  accent: "bg-primary/10 text-primary-text",
-  success: "bg-success/10 text-success-text",
-  warning: "bg-warning/10 text-warning-text",
-  danger: "bg-destructive/10 text-destructive-text",
-  info: "bg-info/10 text-info-text",
-};
-
 function ProfileField({
   label,
   children,
@@ -126,54 +118,6 @@ function ProfileField({
     <div className="border-border/60 flex items-start justify-between gap-4 border-b py-2.5 text-sm last:border-b-0">
       <dt className="text-muted-foreground shrink-0 text-xs">{label}</dt>
       <dd className="m-0 min-w-0 text-end">{children}</dd>
-    </div>
-  );
-}
-
-function VendorKpiCard({
-  icon,
-  leading,
-  label,
-  value,
-  note,
-  tone = "accent",
-}: {
-  icon?: ReactNode;
-  leading?: ReactNode;
-  label: string;
-  value?: string;
-  note?: string;
-  tone?: KpiTone;
-}) {
-  return (
-    <div className="border-border/60 bg-card flex items-start gap-3 rounded-xl border p-5 shadow-sm">
-      {leading ??
-        (icon ? (
-          <div
-            className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-lg",
-              KPI_TONE_CLASSES[tone],
-            )}
-          >
-            {icon}
-          </div>
-        ) : null)}
-      <div className="min-w-0 flex-1">
-        {value ? (
-          <p className="font-subtext text-2xl leading-tight font-bold tabular-nums">
-            {value}
-          </p>
-        ) : null}
-        <p
-          className={cn(
-            "font-subtext text-muted-foreground tracking-label text-xs font-bold uppercase",
-            value && "mt-1",
-          )}
-        >
-          {label}
-        </p>
-        {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
-      </div>
     </div>
   );
 }
@@ -626,7 +570,7 @@ export default async function VendorDetailPage({
                 KPI_GRID_CLASSES[kpiCount],
               )}
             >
-              <VendorKpiCard
+              <StatCard
                 leading={
                   <ScoreRing
                     score={vendor.overallScore}
@@ -638,6 +582,7 @@ export default async function VendorDetailPage({
                     }`}
                   />
                 }
+                tone="accent"
                 label={translations("kpi.overallScore")}
                 note={
                   vendor.overallScore !== null
@@ -646,7 +591,7 @@ export default async function VendorDetailPage({
                 }
               />
               {showOpenFindingsCard && openFindingsPreview ? (
-                <VendorKpiCard
+                <StatCard
                   icon={<AlertTriangle aria-hidden="true" className="size-4" />}
                   tone="warning"
                   label={statsTranslations("openFindings")}
@@ -663,7 +608,7 @@ export default async function VendorDetailPage({
                   }
                 />
               ) : null}
-              <VendorKpiCard
+              <StatCard
                 icon={<ClipboardCheck aria-hidden="true" className="size-4" />}
                 tone="info"
                 label={translations("tabs.assessments")}
@@ -676,7 +621,7 @@ export default async function VendorDetailPage({
                     : undefined
                 }
               />
-              <VendorKpiCard
+              <StatCard
                 icon={<CalendarClock aria-hidden="true" className="size-4" />}
                 tone="success"
                 label={vendorTranslations("sorts.last-assessed")}
@@ -1115,7 +1060,9 @@ export default async function VendorDetailPage({
               </SectionCard>
             </div>
 
-            <div className="flex min-w-0 flex-col gap-6">
+            <div
+              className={cn("flex min-w-0 flex-col gap-6", STICKY_RAIL_CLASS)}
+            >
               <SectionCard
                 title={translations("overview.vendorProfileTitle")}
                 description={translations("overview.vendorProfileSubtitle")}
@@ -1360,7 +1307,7 @@ export default async function VendorDetailPage({
               }
             />
             {canViewAssessments ? (
-              <VendorKpiCard
+              <StatCard
                 icon={<ClipboardCheck aria-hidden="true" className="size-4" />}
                 tone="success"
                 label={translations("compliance.latestAssessment")}
@@ -1504,7 +1451,7 @@ export default async function VendorDetailPage({
               </SectionCard>
             ) : null}
 
-            <div className="flex flex-col gap-6">
+            <div className={cn("flex flex-col gap-6", STICKY_RAIL_CLASS)}>
               {canViewAssessments ? (
                 <SectionCard
                   title={translations("compliance.frameworkCompliance")}
@@ -1670,7 +1617,9 @@ export default async function VendorDetailPage({
                   canEdit={canEditVendor}
                 />
               </div>
-              <div className="flex min-w-0 flex-col gap-6">
+              <div
+                className={cn("flex min-w-0 flex-col gap-6", STICKY_RAIL_CLASS)}
+              >
                 <SectionCard
                   title={customerResponsibilityTranslations("overviewTitle")}
                   description={customerResponsibilityTranslations(
@@ -1784,13 +1733,15 @@ export default async function VendorDetailPage({
                   )}
                 />
               </SectionCard>
-              <SectionCard
-                title={customerResponsibilityTranslations("howItWorksTitle")}
-              >
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  {customerResponsibilityTranslations("howItWorksBody")}
-                </p>
-              </SectionCard>
+              <div className={STICKY_RAIL_CLASS}>
+                <SectionCard
+                  title={customerResponsibilityTranslations("howItWorksTitle")}
+                >
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {customerResponsibilityTranslations("howItWorksBody")}
+                  </p>
+                </SectionCard>
+              </div>
             </div>
           )}
         </TabsContent>

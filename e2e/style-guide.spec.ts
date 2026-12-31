@@ -118,6 +118,8 @@ test.describe("shared composites", () => {
     await expect(page.getByText("No documents yet")).toBeVisible();
     await expect(page.getByText("Operational", { exact: true })).toBeVisible();
     await expect(page.getByText("Latest scored assessment")).toBeVisible();
+    await expect(page.getByText("Overall score")).toBeVisible();
+    await expect(page.getByText("Leading slot with no value")).toBeVisible();
   });
 
   test("style guide samples and overlays are interactive", async ({ page }) => {
