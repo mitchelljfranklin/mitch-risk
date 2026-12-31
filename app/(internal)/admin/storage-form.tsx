@@ -2,21 +2,14 @@
 
 import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  CheckCircle2,
-  Cloud,
-  HardDrive,
-  Save,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
+import { Cloud, HardDrive, Save, Send } from "lucide-react";
 
 import { InfoCallout } from "@/components/info-callout";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { RadioCard } from "@/components/ui/radio-card";
+import { SecretStatusBadge } from "@/components/ui/secret-status-badge";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
 import type { StorageSettingsView } from "@/lib/settings";
@@ -37,21 +30,6 @@ const initialState: SettingsActionState = undefined;
 export function StorageForm(props: StorageFormProps) {
   const fingerprint = JSON.stringify(props.defaults);
   return <StorageFormInner key={fingerprint} {...props} />;
-}
-
-function SecretStatus({ configured }: { configured: boolean }) {
-  const translations = useTranslations("Admin.storage.form");
-  return (
-    <Badge
-      className={
-        configured
-          ? "bg-success/10 text-success-text"
-          : "bg-muted text-muted-foreground"
-      }
-    >
-      {configured ? translations("configured") : translations("notSet")}
-    </Badge>
-  );
 }
 
 function StorageFormInner({ defaults }: StorageFormProps) {
@@ -127,52 +105,19 @@ function StorageFormInner({ defaults }: StorageFormProps) {
             {translations("providerLegend")}
           </legend>
           <div className="grid gap-3 md:grid-cols-3">
-            {providerOptions.map((option) => {
-              const selected = provider === option.value;
-              const Icon = option.value === "local" ? HardDrive : Cloud;
-              return (
-                <label
-                  key={option.value}
-                  className={cn(
-                    "focus-within:ring-ring/50 flex cursor-pointer flex-col gap-2 rounded-xl border p-4 transition-colors focus-within:ring-2",
-                    selected
-                      ? "border-primary bg-primary/5"
-                      : "border-border/60 hover:bg-muted/40",
-                  )}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-sm font-semibold">
-                      <input
-                        type="radio"
-                        name="provider"
-                        value={option.value}
-                        checked={selected}
-                        onChange={() => setProvider(option.value)}
-                        className="accent-primary size-4"
-                      />
-                      <Icon className="size-4" aria-hidden="true" />
-                      {option.title}
-                    </span>
-                    {selected ? (
-                      <CheckCircle2
-                        className="text-primary-text size-4"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {option.description}
-                  </span>
-                  <span className="text-muted-foreground flex items-start gap-1.5 text-xs">
-                    <ShieldCheck
-                      className="mt-0.5 size-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    {option.security}
-                  </span>
-                </label>
-              );
-            })}
+            {providerOptions.map((option) => (
+              <RadioCard
+                key={option.value}
+                name="provider"
+                value={option.value}
+                checked={provider === option.value}
+                onSelect={setProvider}
+                title={option.title}
+                description={option.description}
+                note={option.security}
+                icon={option.value === "local" ? HardDrive : Cloud}
+              />
+            ))}
           </div>
           <p className="text-muted-foreground text-xs">
             {translations("providerHint")}
@@ -236,7 +181,11 @@ function StorageFormInner({ defaults }: StorageFormProps) {
                 label={
                   <span className="flex flex-wrap items-center gap-2">
                     {translations("secretAccessKey")}
-                    <SecretStatus configured={defaults.s3SecretConfigured} />
+                    <SecretStatusBadge
+                      configured={defaults.s3SecretConfigured}
+                      configuredLabel={translations("configured")}
+                      notConfiguredLabel={translations("notSet")}
+                    />
                   </span>
                 }
                 htmlFor="s3-secretAccessKey"
@@ -248,6 +197,7 @@ function StorageFormInner({ defaults }: StorageFormProps) {
                   id="s3-secretAccessKey"
                   name="s3SecretAccessKey"
                   type="password"
+                  aria-label={translations("secretAccessKey")}
                   defaultValue=""
                   autoComplete="off"
                   placeholder={defaults.s3SecretConfigured ? "········" : ""}
@@ -278,8 +228,10 @@ function StorageFormInner({ defaults }: StorageFormProps) {
                 label={
                   <span className="flex flex-wrap items-center gap-2">
                     {translations("connectionString")}
-                    <SecretStatus
+                    <SecretStatusBadge
                       configured={defaults.azureConnectionStringConfigured}
+                      configuredLabel={translations("configured")}
+                      notConfiguredLabel={translations("notSet")}
                     />
                   </span>
                 }
@@ -292,6 +244,7 @@ function StorageFormInner({ defaults }: StorageFormProps) {
                   id="azure-connectionString"
                   name="azureConnectionString"
                   type="password"
+                  aria-label={translations("connectionString")}
                   defaultValue=""
                   autoComplete="off"
                   placeholder={

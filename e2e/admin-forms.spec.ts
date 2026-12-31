@@ -50,9 +50,9 @@ test.describe("admin form patterns", () => {
     );
     await expect(page.getByText("Storage provider")).toBeVisible();
 
-    const local = page.getByRole("radio", { name: /Local disk/ });
-    const s3 = page.getByRole("radio", { name: /Amazon S3/ });
-    const azure = page.getByRole("radio", { name: /Azure Blob/ });
+    const local = page.getByRole("radio", { name: "Local disk", exact: true });
+    const s3 = page.getByRole("radio", { name: "Amazon S3", exact: true });
+    const azure = page.getByRole("radio", { name: "Azure Blob", exact: true });
     await expect(local).toBeVisible();
     await expect(s3).toBeVisible();
     await expect(azure).toBeVisible();

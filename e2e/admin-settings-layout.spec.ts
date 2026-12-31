@@ -235,7 +235,7 @@ test.describe("admin settings layout", () => {
         String(DEFAULT_BORDER_RADIUS),
       );
       await expect(
-        page.getByRole("radio", { name: /Constrained/ }),
+        page.getByRole("radio", { name: "Constrained", exact: true }),
       ).toBeChecked();
       await expect(page.getByText("Last updated")).toBeVisible();
       await expect(page.getByText("All changes saved.")).toBeVisible();
