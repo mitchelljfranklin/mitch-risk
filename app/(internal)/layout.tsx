@@ -1,5 +1,6 @@
 import { AppSidebar } from "@/components/app-sidebar";
 import { AdminNavButton } from "@/components/admin-nav-button";
+import { GlobalCreateMenu } from "@/components/global-create-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -64,10 +65,11 @@ export default async function InternalLayout({
           logoKey={appearance.logoKey ?? ""}
         />
         <SidebarInset>
-          <header className="bg-background sticky top-0 z-10 flex h-14 items-center gap-2 border-b px-4">
+          <header className="bg-background sticky top-0 z-10 flex h-[var(--app-header-height)] items-center gap-2 border-b px-4">
             <SidebarTrigger label={translations("sidebar.toggle")} />
             <Separator orientation="vertical" className="me-2 h-4" />
             <div className="flex-1" />
+            <GlobalCreateMenu permissions={user.permissions} />
             {canAccessAdmin ? (
               <AdminNavButton
                 updateAvailable={updateState?.updateAvailable ?? false}

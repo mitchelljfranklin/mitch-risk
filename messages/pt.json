@@ -3086,6 +3086,13 @@
       "title": "Algo deu errado",
       "description": "Ocorreu um erro inesperado. Tente novamente ou entre em contato com o suporte.",
       "retry": "Tente novamente"
+    },
+    "createMenu": {
+      "button": "Criar",
+      "vendor": "Novo fornecedor",
+      "assessment": "Nova avaliação",
+      "selfAssessment": "Nova autoavaliação",
+      "template": "Novo modelo"
     }
   },
   "Trust": {

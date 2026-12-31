@@ -66,6 +66,7 @@ Use CSS-variable tokens. The main roles are:
 - `border`, `input`, `ring`
 - `success`, `warning`, `info`
 - `sidebar` tokens
+- layout tokens: `--app-header-height` (sticky header height; use it for sticky offsets below the header)
 - `--rag-green`, `--rag-amber`, `--rag-blue`, `--rag-red`, `--rag-unscored`
 - contrast text tokens: `--primary-text`, `--success-text`, `--warning-text`, `--info-text`,
   `--destructive-text`, and the `--rag-*-text` tokens
@@ -141,6 +142,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `SectionCard` | `components/section-card.tsx` | Grouped content with an optional header, actions, or a custom `header` slot; accepts an `id` for anchors |
 | `SettingsSection` | `components/settings-section.tsx` | Admin sections with the tinted head band and icon |
 | `AdminHomeDirectory` | `components/admin-home-directory.tsx` | Searchable admin section directory grouped by `ADMIN_SECTION_GROUPS`, with per-section hints and tones |
+| `GlobalCreateMenu` | `components/global-create-menu.tsx` | Header primary **Create** menu; actions come from `lib/create-menu-actions.ts`, filtered by permission and hidden when none apply |
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |

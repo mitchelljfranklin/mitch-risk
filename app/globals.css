@@ -7,6 +7,7 @@
 
 :root {
   --radius: 0.625rem;
+  --app-header-height: 3.5rem;
   --background: #ffffff;
   --foreground: #111827;
   --card: #ffffff;

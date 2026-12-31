@@ -3086,6 +3086,13 @@
       "title": "Qualcosa è andato storto",
       "description": "Si è verificato un errore imprevisto. Riprova o contatta l'assistenza.",
       "retry": "Riprova"
+    },
+    "createMenu": {
+      "button": "Crea",
+      "vendor": "Nuovo fornitore",
+      "assessment": "Nuova valutazione",
+      "selfAssessment": "Nuova autovalutazione",
+      "template": "Nuovo modello"
     }
   },
   "Trust": {

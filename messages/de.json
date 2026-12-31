@@ -3086,6 +3086,13 @@
       "title": "Etwas ist schief gelaufen",
       "description": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut oder wenden Sie sich an den Support.",
       "retry": "Versuchen Sie es erneut"
+    },
+    "createMenu": {
+      "button": "Erstellen",
+      "vendor": "Neuer Anbieter",
+      "assessment": "Neue Bewertung",
+      "selfAssessment": "Neue Selbsteinschätzung",
+      "template": "Neue Vorlage"
     }
   },
   "Trust": {

@@ -3086,6 +3086,13 @@
       "title": "문제가 발생했습니다.",
       "description": "예상치 못한 오류가 발생했습니다. 다시 시도하거나 지원팀에 문의하세요.",
       "retry": "다시 시도하세요"
+    },
+    "createMenu": {
+      "button": "만들기",
+      "vendor": "새 공급업체",
+      "assessment": "새 평가",
+      "selfAssessment": "새 자체 평가",
+      "template": "새 템플릿"
     }
   },
   "Trust": {

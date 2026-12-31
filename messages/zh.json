@@ -3086,6 +3086,13 @@
       "title": "出了点问题",
       "description": "发生意外错误。请重试或联系支持人员。",
       "retry": "再试一次"
+    },
+    "createMenu": {
+      "button": "新建",
+      "vendor": "新建供应商",
+      "assessment": "新建评估",
+      "selfAssessment": "新建自评估",
+      "template": "新建模板"
     }
   },
   "Trust": {

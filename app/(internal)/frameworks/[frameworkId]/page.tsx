@@ -134,7 +134,7 @@ export default async function FrameworkDetailPage({
         {translations("sharedDefinition")}
       </InfoCallout>
 
-      <div className="bg-background sticky top-14 z-10 pb-2">
+      <div className="bg-background sticky top-[var(--app-header-height)] z-10 pb-2">
         <FilterSearchBar
           id="framework-control-search"
           label={translations("searchLabel")}

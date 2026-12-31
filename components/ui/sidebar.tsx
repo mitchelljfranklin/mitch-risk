@@ -9,7 +9,13 @@ import { Slot } from "radix-ui";
 import { usePathname } from "next/navigation";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import { isEditableKeyboardTarget } from "@/lib/keyboard";
+import { useSheetTriggerFocus } from "@/hooks/use-action-sheet";
+import {
+  hasOpenModal,
+  isEditableEventTarget,
+  isRichTextTarget,
+  isSidebarToggleBlocked,
+} from "@/lib/keyboard";
 import { SIDEBAR_COOKIE_NAME } from "@/lib/sidebar-state";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -44,6 +50,8 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void;
   isMobile: boolean;
   toggleSidebar: () => void;
+  rememberMobileTrigger: (trigger: HTMLButtonElement | null) => void;
+  restoreMobileFocus: () => void;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -72,16 +80,25 @@ function SidebarProvider({
 }) {
   const pathname = usePathname();
   const isMobile = useIsMobile();
-  const [openMobile, setOpenMobile] = React.useState(false);
-  const [mobileState, setMobileState] = React.useState({
-    pathname,
-    isMobile,
-  });
-
-  if (mobileState.pathname !== pathname || mobileState.isMobile !== isMobile) {
-    setMobileState({ pathname, isMobile });
-    setOpenMobile(false);
+  // Key the mobile sheet by route and viewport so navigation (including back
+  // and forward to a previously opened route) closes it without an effect.
+  const [mobileSheet, setMobileSheet] = React.useState<{
+    pathname: string;
+    isMobile: boolean;
+    open: boolean;
+  }>(() => ({ pathname, isMobile, open: false }));
+  if (mobileSheet.pathname !== pathname || mobileSheet.isMobile !== isMobile) {
+    setMobileSheet({ pathname, isMobile, open: false });
   }
+  const openMobile =
+    mobileSheet.pathname === pathname &&
+    mobileSheet.isMobile === isMobile &&
+    mobileSheet.open;
+  const setOpenMobile = React.useCallback(
+    (open: boolean) => setMobileSheet({ pathname, isMobile, open }),
+    [pathname, isMobile],
+  );
+  const { rememberTrigger, restoreFocus } = useSheetTriggerFocus();
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -104,25 +121,31 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
-  }, [isMobile, setOpen, setOpenMobile]);
+    return isMobile ? setOpenMobile(!openMobile) : setOpen((open) => !open);
+  }, [isMobile, openMobile, setOpen, setOpenMobile]);
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat) {
+      if (
+        event.defaultPrevented ||
+        event.key.toLowerCase() !== SIDEBAR_KEYBOARD_SHORTCUT ||
+        !(event.metaKey || event.ctrlKey)
+      ) {
         return;
       }
-      if (
-        event.key.toLowerCase() === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        !isEditableKeyboardTarget(event.target)
-      ) {
-        event.preventDefault();
-        toggleSidebar();
-      }
+      const blocked = isSidebarToggleBlocked({
+        editableTarget: isEditableEventTarget(event.target),
+        richTextTarget: isRichTextTarget(event.target),
+        dialogOpen: hasOpenModal(),
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        repeat: event.repeat,
+        isComposing: event.isComposing,
+      });
+      if (blocked) return;
+      event.preventDefault();
+      toggleSidebar();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -142,8 +165,20 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      rememberMobileTrigger: rememberTrigger,
+      restoreMobileFocus: restoreFocus,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar],
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      rememberTrigger,
+      restoreFocus,
+    ],
   );
 
   return (
@@ -183,7 +218,8 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { isMobile, state, openMobile, setOpenMobile, restoreMobileFocus } =
+    useSidebar();
   const translations = useTranslations("Common");
 
   if (collapsible === "none") {
@@ -203,7 +239,15 @@ function Sidebar({
 
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+      <Sheet
+        open={openMobile}
+        onOpenChange={(open) => {
+          setOpenMobile(open);
+          if (!open) restoreMobileFocus();
+        }}
+        modal={false}
+        {...props}
+      >
         <SheetContent
           data-sidebar="sidebar"
           data-slot="sidebar"
@@ -282,7 +326,8 @@ function SidebarTrigger({
   label,
   ...props
 }: React.ComponentProps<typeof Button> & { label?: string }) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, isMobile, openMobile, rememberMobileTrigger } =
+    useSidebar();
   const translations = useTranslations("Common");
   const resolvedLabel = label ?? translations("toggleSidebar");
 
@@ -295,6 +340,9 @@ function SidebarTrigger({
       className={cn("size-7", className)}
       onClick={(event) => {
         onClick?.(event);
+        if (isMobile && !openMobile) {
+          rememberMobileTrigger(event.currentTarget);
+        }
         toggleSidebar();
       }}
       {...props}

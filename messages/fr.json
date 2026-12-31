@@ -3086,6 +3086,13 @@
       "title": "Quelque chose s'est mal passé",
       "description": "Une erreur inattendue s'est produite. Veuillez réessayer ou contacter l'assistance.",
       "retry": "Essayer à nouveau"
+    },
+    "createMenu": {
+      "button": "Créer",
+      "vendor": "Nouveau fournisseur",
+      "assessment": "Nouvelle évaluation",
+      "selfAssessment": "Nouvelle auto-évaluation",
+      "template": "Nouveau modèle"
     }
   },
   "Trust": {

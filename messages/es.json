@@ -3086,6 +3086,13 @@
       "title": "Algo salió mal",
       "description": "Se produjo un error inesperado. Inténtalo de nuevo o contacta con soporte.",
       "retry": "Reintentar"
+    },
+    "createMenu": {
+      "button": "Crear",
+      "vendor": "Nuevo proveedor",
+      "assessment": "Nueva evaluación",
+      "selfAssessment": "Nueva autoevaluación",
+      "template": "Nueva plantilla"
     }
   },
   "Trust": {

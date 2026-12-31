@@ -3086,6 +3086,13 @@
       "title": "Something went wrong",
       "description": "An unexpected error occurred. Please try again or contact support.",
       "retry": "Try again"
+    },
+    "createMenu": {
+      "button": "Create",
+      "vendor": "New vendor",
+      "assessment": "New assessment",
+      "selfAssessment": "New self-assessment",
+      "template": "New template"
     }
   },
   "Trust": {

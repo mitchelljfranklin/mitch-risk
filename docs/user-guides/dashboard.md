@@ -36,7 +36,7 @@ A full-width interactive area chart at the bottom of the dashboard shows the cou
 
 ## Access and visibility
 
-The dashboard is available to any role with **Vendors: view**. Assessment- and finding-related cards, charts, and the activity timeline are hidden unless the role also has **Assessments: view**. The **New vendor** action requires **Vendors: create**, and the **Assessments** shortcut requires **Assessments: view**.
+The dashboard is available to any role with **Vendors: view**. Assessment- and finding-related cards, charts, and the activity timeline are hidden unless the role also has **Assessments: view**. The **New vendor** action requires **Vendors: create**, and the **Assessments** shortcut requires **Assessments: view**. The header **Create** menu lists New vendor (Vendors: create), New assessment (Assessments: create + Vendors: view), New self-assessment (Assessments: create + edit), and New template (Templates: create); it is hidden when none apply.
 
 ## Portfolio overview and PDF report
 
@@ -46,16 +46,17 @@ For the full report catalogue and permission-scoped PDF details, see [PDF report
 
 ## Keyboard Shortcuts
 
-Press **`?`** (question mark) or **`Ctrl+K`** (Windows/Linux) / **`Cmd+K`** (Mac) anywhere in the app to open the command palette — a searchable list of every page you have permission to access.
+Press **`?`** (question mark) or **`Ctrl+K`** (Windows/Linux) / **`Cmd+K`** (Mac) to open the command palette — a searchable list of every page you have permission to access.
 
 | Key | Action |
 |---|---|
 | `?` or `Ctrl/Cmd+K` | Open / close the command palette |
+| `Ctrl/Cmd+B` | Toggle the sidebar |
 | `↑` / `↓` | Navigate through results |
 | `Enter` | Open the selected page |
 | `Esc` | Close the palette |
 
-Type to fuzzy-search by page name. The palette only shows pages your role has permission to access — a Viewer will not see settings or admin pages.
+Type to fuzzy-search by page name. `?` and `Ctrl/Cmd+B` are ignored while typing in fields or editors, during IME composition, and while a dialog or sheet is open. `Ctrl/Cmd+K` is ignored when another dialog is open and from rich-text editors (it still opens from ordinary input fields). The palette only shows pages your role has permission to access — a Viewer will not see settings or admin pages.
 
 ## Idle Timeout
 

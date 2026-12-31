@@ -268,7 +268,7 @@ export default async function CompareVendorsPage({
 
       <SectionCard flush>
         <Table>
-          <TableHeader className="bg-background sticky top-14">
+          <TableHeader className="bg-background sticky top-[var(--app-header-height)]">
             <TableRow className="bg-muted/50">
               <TableHead scope="col">{translations("question")}</TableHead>
               <TableHead scope="col">

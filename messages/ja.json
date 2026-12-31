@@ -3086,6 +3086,13 @@
       "title": "何か問題が発生しました",
       "description": "予期しないエラーが発生しました。もう一度試すか、サポートにお問い合わせください。",
       "retry": "もう一度やり直してください"
+    },
+    "createMenu": {
+      "button": "作成",
+      "vendor": "新しいベンダー",
+      "assessment": "新しい評価",
+      "selfAssessment": "新しい自己評価",
+      "template": "新しいテンプレート"
     }
   },
   "Trust": {
