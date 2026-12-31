@@ -128,7 +128,8 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 - Page sections use 16px internal gaps and 24px between major regions.
 - Default radius is **10px** (`--radius: 0.625rem`). Admins may raise it to **16px** in Appearance.
 - The page-header radius is fixed at **18px** (`rounded-header`).
-- Page widths are the shared Constrained (72rem), Wide (96rem), and Full frames. Do not add
+- Page widths are the shared Constrained (72rem), Wide (96rem), and Full frames. Admin routes
+  and the dashboard/portfolio are always Full regardless of the page-width setting. Do not add
   per-page `max-w-*` wrappers.
 - Use logical spacing (`ms-*`, `me-*`, `ps-*`, `pe-*`) so RTL mirrors cleanly.
 

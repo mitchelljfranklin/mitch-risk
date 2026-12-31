@@ -24,6 +24,7 @@ test.describe("admin home", () => {
     await expect(
       page.getByRole("heading", { name: "Recent admin activity" }),
     ).toBeVisible();
+    await expect(page.locator("#main-content")).not.toHaveClass(/max-w-/);
 
     await waitForAppHydrated(page);
     const directory = page
@@ -57,6 +58,7 @@ test.describe("admin home", () => {
     await expect(
       page.getByRole("heading", { name: "General", level: 1 }),
     ).toBeVisible();
+    await expect(page.locator("#main-content")).not.toHaveClass(/max-w-/);
 
     await page.goto("/admin");
     const checklist = page
