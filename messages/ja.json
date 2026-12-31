@@ -2569,6 +2569,88 @@
         "recurringCreationFailed": "{id} の作成に失敗しました: {detail}",
         "recurringInviteFailed": "評価 {id} の招待メール送信に失敗しました"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "設定を検索し、セットアップを確認し、プラットフォームの健全性を一目で確認できます。",
+      "actions": {
+        "audit": "監査ログを表示",
+        "health": "健全性チェック"
+      },
+      "directory": {
+        "title": "設定ディレクトリ",
+        "description": "ロールで開けるすべての管理セクションを検索または閲覧できます。",
+        "searchLabel": "設定を検索",
+        "searchPlaceholder": "設定を検索（例: \"SMTP\"、\"スコアリング\"、\"API\"）…",
+        "empty": "検索に一致する管理セクションはありません。",
+        "clear": "検索をクリア",
+        "resultCount": "{count, plural, other {# 件のセクションを表示}}"
+      },
+      "hints": {
+        "logoUploaded": "ロゴをアップロード済み",
+        "logoMissing": "ロゴ未アップロード",
+        "smtpConfigured": "SMTP 設定済み",
+        "smtpMissing": "SMTP 未設定",
+        "scoringCurrent": "スコアリングは最新",
+        "rescorePending": "再計算が保留中",
+        "schedulerOn": "スケジューラ有効",
+        "schedulerOff": "スケジューラ無効",
+        "storageLocal": "ローカルストレージ",
+        "storageS3": "S3 ストレージ",
+        "storageAzure": "Azure Blob ストレージ",
+        "storageIncomplete": "ストレージ設定が不完全",
+        "apiDisabled": "API 無効",
+        "apiKeys": "{count, plural, other {有効な API キー # 件}}",
+        "webhooksActive": "{count, plural, other {有効な Webhook # 件}}",
+        "webhooksNone": "有効な Webhook なし",
+        "dbOk": "データベース正常",
+        "dbError": "データベースエラー"
+      },
+      "checklist": {
+        "title": "セットアップチェックリスト",
+        "description": "ベンダーリスク管理をすぐに運用するための基本セットアップ。",
+        "progress": "{total} 件中 {done} 件完了",
+        "done": "完了",
+        "todo": "未完了",
+        "items": {
+          "organization": "組織情報",
+          "branding": "ブランドロゴ",
+          "smtp": "SMTP メール",
+          "api": "API アクセス",
+          "webhooks": "Webhook エンドポイント",
+          "trustCenter": "Trust Center"
+        },
+        "itemHints": {
+          "organization": "組織名とサポートメールを設定します。",
+          "branding": "アプリ全体に表示されるブランドロゴをアップロードします。",
+          "smtp": "評価依頼やリマインダーを送信できるよう SMTP を設定します。",
+          "api": "API を有効にし、有効な API キーを作成します。",
+          "webhooks": "Webhook エンドポイントを追加して有効にします。",
+          "trustCenter": "公開 Trust Center を有効にします。"
+        }
+      },
+      "health": {
+        "title": "健全性の概要",
+        "database": "データベース",
+        "storage": "ストレージ",
+        "scheduler": "スケジューラ",
+        "email": "メール配信",
+        "ok": "正常",
+        "error": "エラー",
+        "configured": "設定済み",
+        "notConfigured": "未設定",
+        "incomplete": "不完全",
+        "schedulerOn": "有効",
+        "schedulerOff": "無効",
+        "lastRun": "最終実行: {time}",
+        "neverRun": "未実行"
+      },
+      "activity": {
+        "title": "最近の管理アクティビティ",
+        "view": "監査ログ",
+        "empty": "管理アクティビティはまだありません。"
+      }
     }
   },
   "NotFound": {

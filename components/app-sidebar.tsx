@@ -45,10 +45,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  ADMIN_SECTION_GROUPS,
   type AdminSection,
   canAccessAdminArea,
-  canAccessAdminSection,
+  listAccessibleAdminGroups,
 } from "@/lib/admin-nav";
 import { hasWorkspaceLandingPage } from "@/lib/landing";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
@@ -347,12 +346,7 @@ function AdminNav({ permissions }: { permissions: string[] }) {
   const pathname = usePathname();
   const canReturnToWorkspace = hasWorkspaceLandingPage(permissions);
 
-  const groups = ADMIN_SECTION_GROUPS.map((group) => ({
-    ...group,
-    sections: group.sections.filter((section) =>
-      canAccessAdminSection(permissions, section),
-    ),
-  })).filter((group) => group.sections.length > 0);
+  const groups = listAccessibleAdminGroups(permissions);
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);

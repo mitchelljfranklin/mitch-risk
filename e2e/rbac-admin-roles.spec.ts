@@ -342,7 +342,14 @@ test("admin-only role is not offered a dead-end workspace link", async ({
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill("admin-only-password-12345");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL("**/admin/audit");
+    await page.waitForURL("**/admin");
+    await expect(
+      page.getByRole("heading", { name: "Admin", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Audit log", exact: true }).first(),
+    ).toBeVisible();
+    await page.goto("/admin/audit");
     await expect(
       page.getByRole("heading", { name: "Audit log", level: 1 }),
     ).toBeVisible();

@@ -4,8 +4,8 @@ import {
   ADMIN_SECTION_GROUPS,
   ALL_ADMIN_SECTIONS,
   canAccessAdminArea,
-  firstAccessibleAdminHref,
   findAdminSectionByHref,
+  listAccessibleAdminGroups,
   listAccessibleAdminSections,
 } from "@/lib/admin-nav";
 import { ALL_PERMISSIONS, PERMISSIONS } from "@/lib/permissions";
@@ -41,17 +41,11 @@ describe("admin nav definition", () => {
   it("shows a full admin every section", () => {
     const accessible = listAccessibleAdminSections([...ALL_PERMISSIONS]);
     expect(accessible).toHaveLength(ALL_ADMIN_SECTIONS.length);
-    expect(firstAccessibleAdminHref([...ALL_PERMISSIONS])).toBe(
-      "/admin/general",
-    );
   });
 
   it("shows an audit-only role only the audit section", () => {
     const accessible = listAccessibleAdminSections([PERMISSIONS.AUDIT_VIEW]);
     expect(accessible.map((section) => section.href)).toEqual(["/admin/audit"]);
-    expect(firstAccessibleAdminHref([PERMISSIONS.AUDIT_VIEW])).toBe(
-      "/admin/audit",
-    );
   });
 
   it("shows a users-manager only the users section", () => {
@@ -94,7 +88,7 @@ describe("admin nav definition", () => {
     expect(
       listAccessibleAdminSections([PERMISSIONS.VENDORS_VIEW]),
     ).toHaveLength(0);
-    expect(firstAccessibleAdminHref([])).toBeNull();
+    expect(canAccessAdminArea([])).toBe(false);
     expect(canAccessAdminArea([PERMISSIONS.VENDORS_VIEW])).toBe(false);
   });
 
@@ -106,5 +100,35 @@ describe("admin nav definition", () => {
   it("keeps group labels unique", () => {
     const labels = ADMIN_SECTION_GROUPS.map((group) => group.label);
     expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it("gives every section search keywords for the admin home directory", () => {
+    for (const section of ALL_ADMIN_SECTIONS) {
+      expect(section.keywords?.length ?? 0, section.href).toBeGreaterThan(0);
+    }
+  });
+
+  it("lists accessible groups without empty groups", () => {
+    const full = listAccessibleAdminGroups([...ALL_PERMISSIONS]);
+    expect(full.map((group) => group.key)).toEqual(
+      ADMIN_SECTION_GROUPS.map((group) => group.key),
+    );
+
+    const auditOnly = listAccessibleAdminGroups([PERMISSIONS.AUDIT_VIEW]);
+    expect(auditOnly.map((group) => group.key)).toEqual(["platform"]);
+    expect(auditOnly[0].sections.map((section) => section.href)).toEqual([
+      "/admin/audit",
+    ]);
+
+    expect(
+      listAccessibleAdminGroups([PERMISSIONS.WEBHOOKS_MANAGE]),
+    ).toHaveLength(0);
+    expect(
+      listAccessibleAdminGroups([
+        PERMISSIONS.WEBHOOKS_MANAGE,
+        PERMISSIONS.VENDORS_VIEW,
+        PERMISSIONS.ASSESSMENTS_VIEW,
+      ]).map((group) => group.key),
+    ).toEqual(["integrations"]);
   });
 });

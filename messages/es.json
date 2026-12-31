@@ -2569,6 +2569,88 @@
         "recurringCreationFailed": "falló la creación para {id}: {detail}",
         "recurringInviteFailed": "falló el correo de invitación para la evaluación {id}"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "Encuentre una configuración, compruebe la puesta en marcha y vea el estado de la plataforma de un vistazo.",
+      "actions": {
+        "audit": "Ver registro de auditoría",
+        "health": "Comprobación de estado"
+      },
+      "directory": {
+        "title": "Directorio de configuración",
+        "description": "Busque o explore todas las secciones de administración que su rol puede abrir.",
+        "searchLabel": "Buscar configuración",
+        "searchPlaceholder": "Busque una configuración, p. ej. «SMTP», «puntuación», «API»…",
+        "empty": "Ninguna sección de administración coincide con su búsqueda.",
+        "clear": "Borrar búsqueda",
+        "resultCount": "{count, plural, one {# sección mostrada} other {# secciones mostradas}}"
+      },
+      "hints": {
+        "logoUploaded": "Logotipo cargado",
+        "logoMissing": "Sin logotipo",
+        "smtpConfigured": "SMTP configurado",
+        "smtpMissing": "SMTP no configurado",
+        "scoringCurrent": "Puntuación al día",
+        "rescorePending": "Recálculo pendiente",
+        "schedulerOn": "Planificador activado",
+        "schedulerOff": "Planificador desactivado",
+        "storageLocal": "Almacenamiento local",
+        "storageS3": "Almacenamiento S3",
+        "storageAzure": "Almacenamiento Azure Blob",
+        "storageIncomplete": "Almacenamiento incompleto",
+        "apiDisabled": "API desactivada",
+        "apiKeys": "{count, plural, one {# clave API activa} other {# claves API activas}}",
+        "webhooksActive": "{count, plural, one {# webhook activo} other {# webhooks activos}}",
+        "webhooksNone": "Sin webhooks activos",
+        "dbOk": "Base de datos correcta",
+        "dbError": "Error de base de datos"
+      },
+      "checklist": {
+        "title": "Lista de configuración",
+        "description": "Configuración esencial para un programa de riesgo de proveedores listo para usar.",
+        "progress": "{done} de {total} completados",
+        "done": "Hecho",
+        "todo": "Pendiente",
+        "items": {
+          "organization": "Datos de la organización",
+          "branding": "Logotipo de marca",
+          "smtp": "Correo SMTP",
+          "api": "Acceso a la API",
+          "webhooks": "Punto de conexión webhook",
+          "trustCenter": "Trust Center"
+        },
+        "itemHints": {
+          "organization": "Defina el nombre de la organización y un correo de soporte.",
+          "branding": "Suba un logotipo de marca que se muestre en toda la aplicación.",
+          "smtp": "Configure SMTP para que se puedan enviar evaluaciones y recordatorios.",
+          "api": "Active la API y cree una clave API activa.",
+          "webhooks": "Añada y active un punto de conexión webhook.",
+          "trustCenter": "Active el Trust Center público."
+        }
+      },
+      "health": {
+        "title": "Resumen de estado",
+        "database": "Base de datos",
+        "storage": "Almacenamiento",
+        "scheduler": "Planificador",
+        "email": "Entrega de correo",
+        "ok": "Correcto",
+        "error": "Error",
+        "configured": "Configurado",
+        "notConfigured": "No configurado",
+        "incomplete": "Incompleto",
+        "schedulerOn": "Activado",
+        "schedulerOff": "Desactivado",
+        "lastRun": "Última ejecución: {time}",
+        "neverRun": "Nunca ejecutado"
+      },
+      "activity": {
+        "title": "Actividad reciente de administración",
+        "view": "Registro de auditoría",
+        "empty": "Aún no hay actividad de administración."
+      }
     }
   },
   "NotFound": {

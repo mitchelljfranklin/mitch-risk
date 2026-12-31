@@ -99,7 +99,8 @@ test("a users-only manager is only offered assignable roles", async ({
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/admin/users");
+    await signIn(page, actor.email, "**/admin");
+    await page.goto("/admin/users");
     await page.getByRole("button", { name: "New user" }).click();
     await expect(page.getByLabel("Name")).toBeVisible();
 
@@ -123,7 +124,8 @@ test("a users-only manager sees an out-of-scope account as read-only", async ({
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/admin/users");
+    await signIn(page, actor.email, "**/admin");
+    await page.goto("/admin/users");
     const adminRow = page
       .locator("tbody tr")
       .filter({ hasText: "e2e-admin@example.test" })
@@ -153,7 +155,8 @@ test("a roles-only manager only sees permissions they hold", async ({
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/admin/roles");
+    await signIn(page, actor.email, "**/admin");
+    await page.goto("/admin/roles");
     await page.getByRole("button", { name: "New role" }).click();
     await expect(page.getByLabel("Name")).toBeVisible();
 
@@ -332,7 +335,13 @@ test("a settings-only role cannot see board-pack health or configuration", async
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/admin/general");
+    await signIn(page, actor.email, "**/admin");
+    await expect(
+      page.getByRole("link", { name: "General", exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Users", exact: true }),
+    ).toHaveCount(0);
 
     await page.goto("/admin/health");
     await expect(
@@ -366,9 +375,9 @@ test("a settings-only role cannot see board-pack health or configuration", async
       page.getByRole("link", { name: "Sign-in", exact: true }),
     ).toHaveCount(0);
     await page.goto("/admin/email");
-    await page.waitForURL("**/admin/general");
+    await page.waitForURL("**/admin");
     await page.goto("/admin/sign-in");
-    await page.waitForURL("**/admin/general");
+    await page.waitForURL("**/admin");
     const previewResponse = await page.request.get(
       "/api/settings/email-preview?templateType=invite",
     );
@@ -386,7 +395,8 @@ test("a security-only role can manage sign-in and email but not general settings
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await signIn(page, actor.email, "**/admin/email");
+    await signIn(page, actor.email, "**/admin");
+    await page.goto("/admin/email");
     await expect(
       page.getByRole("heading", { name: "Email", level: 1 }),
     ).toBeVisible();
@@ -405,7 +415,7 @@ test("a security-only role can manage sign-in and email but not general settings
     expect(previewResponse.status()).toBe(200);
 
     await page.goto("/admin/general");
-    await page.waitForURL("**/admin/email");
+    await page.waitForURL("**/admin");
   } finally {
     await context.close();
     await removeActor(actor);

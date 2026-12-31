@@ -2569,6 +2569,88 @@
         "recurringCreationFailed": "{id} के लिए निर्माण विफल: {detail}",
         "recurringInviteFailed": "मूल्यांकन {id} के लिए आमंत्रण ईमेल विफल"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "सेटिंग खोजें, सेटअप जाँचें और प्लेटफ़ॉर्म की स्थिति एक नज़र में देखें।",
+      "actions": {
+        "audit": "ऑडिट लॉग देखें",
+        "health": "स्वास्थ्य जाँच"
+      },
+      "directory": {
+        "title": "सेटिंग निर्देशिका",
+        "description": "अपनी भूमिका के लिए खुलने वाले सभी एडमिन अनुभाग खोजें या ब्राउज़ करें।",
+        "searchLabel": "सेटिंग खोजें",
+        "searchPlaceholder": "सेटिंग खोजें, जैसे \"SMTP\", \"स्कोरिंग\", \"API\"…",
+        "empty": "आपकी खोज से कोई एडमिन अनुभाग मेल नहीं खाता।",
+        "clear": "खोज साफ़ करें",
+        "resultCount": "{count, plural, one {# अनुभाग दिखाया गया} other {# अनुभाग दिखाए गए}}"
+      },
+      "hints": {
+        "logoUploaded": "लोगो अपलोड किया गया",
+        "logoMissing": "कोई लोगो अपलोड नहीं",
+        "smtpConfigured": "SMTP कॉन्फ़िगर किया गया",
+        "smtpMissing": "SMTP कॉन्फ़िगर नहीं किया गया",
+        "scoringCurrent": "स्कोरिंग अद्यतित है",
+        "rescorePending": "पुनर्गणना लंबित है",
+        "schedulerOn": "शेड्यूलर सक्षम",
+        "schedulerOff": "शेड्यूलर अक्षम",
+        "storageLocal": "स्थानीय स्टोरेज",
+        "storageS3": "S3 स्टोरेज",
+        "storageAzure": "Azure Blob स्टोरेज",
+        "storageIncomplete": "स्टोरेज अधूरा है",
+        "apiDisabled": "API अक्षम है",
+        "apiKeys": "{count, plural, one {# सक्रिय API कुंजी} other {# सक्रिय API कुंजियाँ}}",
+        "webhooksActive": "{count, plural, one {# सक्रिय वेबहुक} other {# सक्रिय वेबहुक}}",
+        "webhooksNone": "कोई सक्रिय वेबहुक नहीं",
+        "dbOk": "डेटाबेस ठीक है",
+        "dbError": "डेटाबेस त्रुटि"
+      },
+      "checklist": {
+        "title": "सेटअप चेकलिस्ट",
+        "description": "वेंडर जोखिम कार्यक्रम को तैयार रूप से चलाने के लिए आवश्यक सेटअप।",
+        "progress": "{total} में से {done} पूर्ण",
+        "done": "पूर्ण",
+        "todo": "शेष",
+        "items": {
+          "organization": "संगठन विवरण",
+          "branding": "ब्रांड लोगो",
+          "smtp": "SMTP ईमेल",
+          "api": "API पहुँच",
+          "webhooks": "वेबहुक एंडपॉइंट",
+          "trustCenter": "ट्रस्ट सेंटर"
+        },
+        "itemHints": {
+          "organization": "संगठन का नाम और सहायता ईमेल सेट करें।",
+          "branding": "पूरे ऐप में दिखने वाला ब्रांड लोगो अपलोड करें।",
+          "smtp": "SMTP कॉन्फ़िगर करें ताकि मूल्यांकन और अनुस्मारक भेजे जा सकें।",
+          "api": "API सक्षम करें और एक सक्रिय API कुंजी बनाएँ।",
+          "webhooks": "एक वेबहुक एंडपॉइंट जोड़ें और सक्षम करें।",
+          "trustCenter": "सार्वजनिक ट्रस्ट सेंटर सक्षम करें।"
+        }
+      },
+      "health": {
+        "title": "स्वास्थ्य सारांश",
+        "database": "डेटाबेस",
+        "storage": "स्टोरेज",
+        "scheduler": "शेड्यूलर",
+        "email": "ईमेल वितरण",
+        "ok": "ठीक",
+        "error": "त्रुटि",
+        "configured": "कॉन्फ़िगर किया गया",
+        "notConfigured": "कॉन्फ़िगर नहीं किया गया",
+        "incomplete": "अपूर्ण",
+        "schedulerOn": "सक्षम",
+        "schedulerOff": "अक्षम",
+        "lastRun": "अंतिम रन: {time}",
+        "neverRun": "कभी नहीं चला"
+      },
+      "activity": {
+        "title": "हाल की एडमिन गतिविधि",
+        "view": "ऑडिट लॉग",
+        "empty": "अभी कोई एडमिन गतिविधि नहीं।"
+      }
     }
   },
   "NotFound": {

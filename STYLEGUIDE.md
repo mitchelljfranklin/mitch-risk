@@ -140,6 +140,7 @@ The four RAG colours are fixed semantic tokens. They are not branding controls.
 | `PageHeader` | `components/page-header.tsx` | The page’s only `h1`, icon tile, description, actions |
 | `SectionCard` | `components/section-card.tsx` | Grouped content with an optional header, actions, or a custom `header` slot; accepts an `id` for anchors |
 | `SettingsSection` | `components/settings-section.tsx` | Admin sections with the tinted head band and icon |
+| `AdminHomeDirectory` | `components/admin-home-directory.tsx` | Searchable admin section directory grouped by `ADMIN_SECTION_GROUPS`, with per-section hints and tones |
 | `FilterBar` / `FilterField` | `components/filter-bar.tsx`, `filter-field.tsx` | List filters, Apply/Clear, scope controls |
 | `DataTableShell` | `components/data-table-shell.tsx` | Table card with a flush body and footer |
 | `TableFrame` | `components/data-table-shell.tsx` | Bordered scrollable table frame; use `embedded` inside `SettingsSection` |
@@ -190,6 +191,15 @@ Reference: `app/(internal)/admin/general`, `app/(internal)/admin/scoring`, `app/
 
 Reference: `app/(internal)/assessments/new/page.tsx`,
 `app/(internal)/vendors/[vendorId]/assessments/new/page.tsx`.
+
+**Admin home**
+
+`PageHeader` with gated actions → `AdminHomeDirectory` searchable `SectionCard` built from
+`ADMIN_SECTION_GROUPS` (permission-filtered, with status hints) → two-column grid of
+`SectionCard`s for the setup checklist, health summary, and recent activity. Every widget
+is permission-gated; empty or unavailable widgets are omitted.
+
+Reference: `app/(internal)/admin/page.tsx`, `components/admin-home-directory.tsx`.
 
 **Empty state**
 

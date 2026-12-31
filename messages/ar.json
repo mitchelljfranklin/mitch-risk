@@ -2569,6 +2569,88 @@
         "recurringCreationFailed": "فشل الإنشاء لـ {id}: {detail}",
         "recurringInviteFailed": "فشل بريد الدعوة للتقييم {id}"
       }
+    },
+    "home": {
+      "metaTitle": "Admin",
+      "title": "Admin",
+      "subtitle": "اعثر على إعداد، وتحقّق من الإعداد الأولي، واطّلع على حالة المنصّة بنظرة واحدة.",
+      "actions": {
+        "audit": "عرض سجل التدقيق",
+        "health": "فحص الحالة"
+      },
+      "directory": {
+        "title": "دليل الإعدادات",
+        "description": "ابحث في أقسام الإدارة التي يمكن لدورك فتحها أو تصفّحها.",
+        "searchLabel": "ابحث عن إعداد",
+        "searchPlaceholder": "ابحث عن إعداد، مثل \"SMTP\" أو \"التقييم\" أو \"API\"…",
+        "empty": "لا توجد أقسام إدارة تطابق بحثك.",
+        "clear": "مسح البحث",
+        "resultCount": "{count, plural, one {قسم واحد معروض} other {# قسم معروض}}"
+      },
+      "hints": {
+        "logoUploaded": "تم رفع الشعار",
+        "logoMissing": "لم يتم رفع شعار",
+        "smtpConfigured": "تم إعداد SMTP",
+        "smtpMissing": "لم يتم إعداد SMTP",
+        "scoringCurrent": "التقييم محدّث",
+        "rescorePending": "إعادة الحساب قيد الانتظار",
+        "schedulerOn": "المجدول مفعّل",
+        "schedulerOff": "المجدول معطّل",
+        "storageLocal": "تخزين محلي",
+        "storageS3": "تخزين S3",
+        "storageAzure": "تخزين Azure Blob",
+        "storageIncomplete": "إعداد التخزين غير مكتمل",
+        "apiDisabled": "واجهة API معطّلة",
+        "apiKeys": "{count, plural, one {مفتاح API نشط واحد} other {# مفتاح API نشط}}",
+        "webhooksActive": "{count, plural, one {Webhook نشط واحد} other {# Webhook نشط}}",
+        "webhooksNone": "لا توجد Webhooks نشطة",
+        "dbOk": "قاعدة البيانات سليمة",
+        "dbError": "خطأ في قاعدة البيانات"
+      },
+      "checklist": {
+        "title": "قائمة التحقق من الإعداد",
+        "description": "الإعداد الأساسي لبرنامج إدارة مخاطر الموردين جاهز للتشغيل.",
+        "progress": "اكتمل {done} من {total}",
+        "done": "تم",
+        "todo": "للتنفيذ",
+        "items": {
+          "organization": "بيانات المؤسسة",
+          "branding": "شعار العلامة",
+          "smtp": "بريد SMTP",
+          "api": "الوصول إلى API",
+          "webhooks": "نقطة نهاية Webhook",
+          "trustCenter": "مركز الثقة"
+        },
+        "itemHints": {
+          "organization": "حدّد اسم المؤسسة وبريد الدعم.",
+          "branding": "ارفع شعار العلامة الذي يظهر في التطبيق.",
+          "smtp": "أعدّ SMTP حتى تُرسل التقييمات والتذكيرات.",
+          "api": "فعّل API وأنشئ مفتاح API نشطاً.",
+          "webhooks": "أضف نقطة نهاية Webhook وفعّلها.",
+          "trustCenter": "فعّل مركز الثقة العام."
+        }
+      },
+      "health": {
+        "title": "ملخص الحالة",
+        "database": "قاعدة البيانات",
+        "storage": "التخزين",
+        "scheduler": "المجدول",
+        "email": "تسليم البريد",
+        "ok": "سليم",
+        "error": "خطأ",
+        "configured": "مُعدّ",
+        "notConfigured": "غير مُعدّ",
+        "incomplete": "غير مكتمل",
+        "schedulerOn": "مفعّل",
+        "schedulerOff": "معطّل",
+        "lastRun": "آخر تشغيل: {time}",
+        "neverRun": "لم يُشغّل بعد"
+      },
+      "activity": {
+        "title": "أحدث نشاط إداري",
+        "view": "سجل التدقيق",
+        "empty": "لا يوجد نشاط إداري بعد."
+      }
     }
   },
   "NotFound": {

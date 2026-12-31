@@ -1,4 +1,4 @@
-import { firstAccessibleAdminHref } from "@/lib/admin-nav";
+import { canAccessAdminArea } from "@/lib/admin-nav";
 import { PERMISSIONS, type Permission, hasPermission } from "@/lib/permissions";
 
 type LandingPage = {
@@ -42,9 +42,8 @@ export function resolveLandingPath(permissions: readonly string[]): string {
     return workspacePage.href;
   }
 
-  const adminPage = firstAccessibleAdminHref(permissions);
-  if (adminPage) {
-    return adminPage;
+  if (canAccessAdminArea(permissions)) {
+    return "/admin";
   }
 
   if (hasPermission(permissions, PERMISSIONS.TRUSTCENTER_MANAGE)) {
