@@ -6,6 +6,8 @@ import {
   type RagThresholds,
 } from "@/lib/dashboard-insights";
 
+export const EMPTY_VALUE = "—";
+
 export function getField(
   formData: FormData | null | undefined,
   key: string,
@@ -71,8 +73,8 @@ export function formatDateUtc(value: Date | string | number): string {
 }
 
 export function formatResponseValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "string") return value.length > 0 ? value : "—";
+  if (value === null || value === undefined) return EMPTY_VALUE;
+  if (typeof value === "string") return value.length > 0 ? value : EMPTY_VALUE;
   if (Array.isArray(value)) return value.join(", ");
   return String(value);
 }

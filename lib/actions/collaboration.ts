@@ -27,8 +27,14 @@ import { isPrismaNotFoundOrReferenceError } from "@/lib/prisma-errors";
 const VALID_DECISIONS = ["APPROVED", "CLARIFICATION_REQUESTED"];
 const VALID_VISIBILITIES = ["INTERNAL", "VENDOR"];
 
+export type SavedReviewDecision = {
+  decision: string;
+  note: string;
+};
+
 export type CollaborationActionState =
-  { ok: boolean; message?: string } | undefined;
+  | { ok: boolean; message?: string; savedReview?: SavedReviewDecision }
+  | undefined;
 
 export async function addCommentAction(
   _previousState: CollaborationActionState,
@@ -169,7 +175,13 @@ export async function reviewAction(
     );
   }
 
-  return { ok: true };
+  return {
+    ok: true,
+    savedReview: {
+      decision,
+      note: note ?? "",
+    },
+  };
 }
 
 export type SendBackState =

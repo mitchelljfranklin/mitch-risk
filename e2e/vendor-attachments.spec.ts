@@ -51,7 +51,10 @@ test("vendor attachments support keyboard browsing and confirmed deletion", asyn
     await signInAsAdmin(page);
     await page.goto(`/vendors/${vendor.id}/edit`);
 
-    const attachmentLink = page.getByRole("link", {
+    const editCard = page
+      .locator("section")
+      .filter({ has: page.getByLabel("Vendor name") });
+    const attachmentLink = editCard.getByRole("link", {
       name: /vendor-contract\.pdf/,
     });
     await expect(attachmentLink).toBeVisible();

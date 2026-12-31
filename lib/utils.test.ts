@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   csvEscape,
+  EMPTY_VALUE,
   formatDateUtc,
   formatPercent,
   formatResponseValue,
@@ -67,9 +68,10 @@ describe("csvEscape", () => {
 
 describe("formatResponseValue", () => {
   it("renders empties as an em dash", () => {
-    expect(formatResponseValue(null)).toBe("—");
-    expect(formatResponseValue(undefined)).toBe("—");
-    expect(formatResponseValue("")).toBe("—");
+    expect(EMPTY_VALUE).toBe("—");
+    expect(formatResponseValue(null)).toBe(EMPTY_VALUE);
+    expect(formatResponseValue(undefined)).toBe(EMPTY_VALUE);
+    expect(formatResponseValue("")).toBe(EMPTY_VALUE);
   });
 
   it("joins arrays and stringifies the rest", () => {

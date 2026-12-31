@@ -120,6 +120,9 @@ test.describe("shared composites", () => {
     await expect(page.getByText("Latest scored assessment")).toBeVisible();
     await expect(page.getByText("Overall score")).toBeVisible();
     await expect(page.getByText("Leading slot with no value")).toBeVisible();
+    const emptyStatLabel = page.getByText("Unscored vendors", { exact: true });
+    await expect(emptyStatLabel).toBeVisible();
+    await expect(emptyStatLabel.locator("xpath=../..")).toContainText("—");
   });
 
   test("style guide samples and overlays are interactive", async ({ page }) => {

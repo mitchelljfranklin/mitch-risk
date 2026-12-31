@@ -6,7 +6,12 @@ import { useFormatter } from "next-intl";
 import { Minus, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { SparklineSvg } from "@/components/sparkline";
-import { cn, ragTextClass, type ScoreThresholds } from "@/lib/utils";
+import {
+  cn,
+  EMPTY_VALUE,
+  ragTextClass,
+  type ScoreThresholds,
+} from "@/lib/utils";
 
 type StatTone =
   "neutral" | "accent" | "success" | "warning" | "danger" | "info";
@@ -119,7 +124,7 @@ export function StatCard({
   const trendTone = trend ? trendColorClass(trend, trendPolarity) : "";
   const hasValue = value !== undefined;
 
-  let display = "-";
+  let display = EMPTY_VALUE;
   if (typeof value === "string") {
     display = suffix ? `${value} ${suffix}` : value;
   } else if (value !== null && value !== undefined) {
@@ -245,7 +250,7 @@ export function ScoreStatCard({
                 style: "percent",
                 maximumFractionDigits: 0,
               })
-            : "—"}
+            : EMPTY_VALUE}
           {TrendIcon ? (
             <TrendIcon
               aria-hidden="true"

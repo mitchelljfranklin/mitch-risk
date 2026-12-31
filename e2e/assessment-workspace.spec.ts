@@ -19,7 +19,7 @@ import { toManagedStorageKey } from "@/lib/storage/keys";
 import { prisma } from "@/lib/prisma";
 import { type QuestionInput } from "@/lib/schemas/template";
 import { E2E_ADMIN_EMAIL } from "./global-setup";
-import { signInAsAdmin } from "./helpers";
+import { signInAsAdmin, waitForAppHydrated } from "./helpers";
 
 function buildQuestion(
   overrides: Partial<QuestionInput> & Pick<QuestionInput, "text" | "type">,
@@ -197,8 +197,33 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await expect(
       requiredCard.getByText("Unsaved changes", { exact: true }),
     ).toBeVisible();
-    await requiredCard.getByRole("button", { name: "Collapse" }).click();
     const discardDialog = page.getByRole("alertdialog");
+    const filters = page.getByRole("group", { name: "Review filters" });
+    const searchInput = page.getByRole("textbox", { name: "Search responses" });
+
+    await filters.getByRole("button", { name: "Unanswered (1)" }).click();
+    await expect(discardDialog).toBeVisible();
+    await discardDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(discardDialog).toBeHidden();
+    await expect(requiredCard).toBeVisible();
+    await expect(
+      decisionForm.getByRole("combobox", { name: "Review decision" }),
+    ).toContainText("Request clarification");
+
+    await searchInput.fill("no matching dirty question");
+    await expect(discardDialog).toBeVisible();
+    await discardDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(discardDialog).toBeHidden();
+    await expect(searchInput).toHaveValue("");
+    await expect(requiredCard).toBeVisible();
+
+    await page.getByRole("button", { name: "Collapse section" }).click();
+    await expect(discardDialog).toBeVisible();
+    await discardDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(discardDialog).toBeHidden();
+    await expect(requiredCard).toBeVisible();
+
+    await requiredCard.getByRole("button", { name: "Collapse" }).click();
     await expect(discardDialog).toBeVisible();
     await expect(
       discardDialog.getByText("Discard unsaved changes?"),
@@ -235,7 +260,6 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
     await expect(expandButton).toBeVisible();
     await expect(expandButton).toBeFocused();
 
-    const filters = page.getByRole("group", { name: "Review filters" });
     await expect(
       filters.getByRole("button", { name: "All (2)" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -311,6 +335,19 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
       requiredCard.getByRole("textbox", { name: "Add a comment" }),
     ).toHaveValue("Draft comment survives save.");
 
+    await filters.getByRole("button", { name: "Unanswered (1)" }).click();
+    await expect(commentDialog).toBeVisible();
+    await commentDialog
+      .getByRole("button", { name: "Discard changes" })
+      .click();
+    await expect(page.getByText(requiredQuestion)).toHaveCount(0);
+    await expect(page.getByText(optionalQuestion)).toBeVisible();
+    await filters.getByRole("button", { name: "All (2)" }).click();
+    await expect(requiredCard).toBeVisible();
+    await expect(
+      requiredCard.getByRole("textbox", { name: "Add a comment" }),
+    ).toHaveValue("");
+
     await expect(
       page.getByText("Vendor access", { exact: true }),
     ).toBeVisible();
@@ -322,6 +359,129 @@ test("assessment detail is a lifecycle workspace with in-place review tools", as
         // file already gone
       });
     }
+    await deleteVendor(vendor.id);
+    await prisma.template.deleteMany({ where: { id: template.id } });
+  }
+});
+
+test("review save clears unsaved state before the route refresh finishes", async ({
+  page,
+}) => {
+  const timestamp = Date.now();
+  const template = await createTemplate({
+    name: `E2E Review Save ${timestamp}`,
+    description: "",
+  });
+  const section = await addSection(template.id, "General");
+  const questionText = `Do you review access ${timestamp}?`;
+  await addQuestion(
+    section.id,
+    buildQuestion({ text: questionText, type: "YES_NO" }),
+  );
+  await publishTemplate(template.id);
+
+  const vendor = await createVendor({
+    name: `E2E Review Save Vendor ${timestamp}`,
+    contactName: "",
+    contactEmail: "review-save@example.test",
+    tier: "",
+    website: "",
+    notes: "",
+  });
+
+  const refreshGate: { release: (() => void) | null } = { release: null };
+  const refreshContinued: { resolve: (() => void) | null } = { resolve: null };
+  const refreshContinuedPromise = new Promise<void>((resolve) => {
+    refreshContinued.resolve = resolve;
+  });
+  try {
+    const assessment = await createAssessment(vendor.id, {
+      title: `E2E Review Save Assessment ${timestamp}`,
+      templateId: template.id,
+      dueDate: "",
+      reviewerId: "",
+    });
+    const { accessToken: token } = await sendAssessment(assessment.id);
+    const portal = await getAssessmentByToken(token);
+    if (!portal) throw new Error("portal not found");
+    const question = portal.questions.find(
+      (candidate) => candidate.text === questionText,
+    );
+    if (!question) throw new Error("question not found");
+    await saveResponsesForInternalUse(token, [
+      {
+        assessmentQuestionId: question.id,
+        value: "YES",
+        isNotApplicable: false,
+      },
+    ]);
+    await submitAssessment(token);
+
+    await signInAsAdmin(page);
+    await page.goto(`/assessments/${assessment.id}`);
+    await waitForAppHydrated(page);
+    const card = page.locator("article").filter({ hasText: questionText });
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: "Expand" }).click();
+    const decisionForm = card.locator('form:has(select[name="decision"])');
+    await decisionForm.getByRole("combobox").click();
+    await page
+      .getByRole("listbox")
+      .getByRole("option", { name: "Request clarification" })
+      .click();
+    await decisionForm
+      .getByLabel("Note for the vendor")
+      .fill("Check access reviews.");
+    await expect(
+      card.getByText("Unsaved changes", { exact: true }),
+    ).toBeVisible();
+
+    const refreshPattern = `**/assessments/${assessment.id}*`;
+    const refreshInterception = { resolve: () => {} };
+    const refreshIntercepted = new Promise<void>((resolve) => {
+      refreshInterception.resolve = resolve;
+    });
+    await page.route(refreshPattern, async (route) => {
+      const request = route.request();
+      const holdsRefresh =
+        request.method() === "GET" && Boolean(request.headers()["rsc"]);
+      if (holdsRefresh) {
+        const gate = new Promise<void>((release) => {
+          refreshGate.release = release;
+        });
+        refreshInterception.resolve();
+        await gate;
+      }
+      await route.continue();
+      if (holdsRefresh) {
+        refreshContinued.resolve?.();
+      }
+    });
+
+    const reviewResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url().includes(`/assessments/${assessment.id}`),
+      { timeout: 60_000 },
+    );
+    await decisionForm.getByRole("button", { name: "Save decision" }).click();
+    await reviewResponse;
+    await refreshIntercepted;
+
+    await expect(
+      card.getByText("Unsaved changes", { exact: true }),
+    ).toHaveCount(0);
+    await card.getByRole("button", { name: "Collapse" }).click();
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Expand" })).toBeVisible();
+
+    refreshGate.release?.();
+    refreshGate.release = null;
+    await refreshContinuedPromise;
+    await page.unroute(refreshPattern);
+    await page.waitForLoadState("networkidle");
+  } finally {
+    refreshGate.release?.();
     await deleteVendor(vendor.id);
     await prisma.template.deleteMany({ where: { id: template.id } });
   }

@@ -136,15 +136,19 @@ export function VendorForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <form id="vendor-edit-form" onSubmit={handleSubmit}>
-        {vendorId ? (
-          <input type="hidden" name="vendorId" value={vendorId} />
-        ) : null}
-        <SettingsSection
-          icon={Building2}
-          title={sectionTitle}
-          description={sectionDescription}
+      <SettingsSection
+        icon={Building2}
+        title={sectionTitle}
+        description={sectionDescription}
+      >
+        <form
+          id="vendor-edit-form"
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4"
         >
+          {vendorId ? (
+            <input type="hidden" name="vendorId" value={vendorId} />
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label={translations("vendorName")} htmlFor="name">
               <Input
@@ -409,13 +413,13 @@ export function VendorForm({
               {state.error}
             </p>
           ) : null}
-        </SettingsSection>
-      </form>
-      {isEdit && vendorId ? (
-        <div className="rounded-lg border p-4">
-          <VendorAttachments vendorId={vendorId} attachments={attachments} />
-        </div>
-      ) : null}
+        </form>
+        {isEdit && vendorId ? (
+          <div className="rounded-lg border p-4">
+            <VendorAttachments vendorId={vendorId} attachments={attachments} />
+          </div>
+        ) : null}
+      </SettingsSection>
       <div className="border-border/60 bg-card/95 sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 shadow-sm backdrop-blur">
         <span className="text-sm font-medium" role="status" aria-live="polite">
           {isDirty ? translations("dirty") : translations("clean")}
