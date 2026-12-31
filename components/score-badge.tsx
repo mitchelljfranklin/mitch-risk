@@ -1,4 +1,9 @@
-import { cn, ragTintClass, type ScoreThresholds } from "@/lib/utils";
+import {
+  cn,
+  EMPTY_VALUE,
+  ragTintClass,
+  type ScoreThresholds,
+} from "@/lib/utils";
 
 type ScoreBadgeProps = {
   score: number | null | undefined;
@@ -20,7 +25,7 @@ export function ScoreBadge({
   const display =
     typeof score === "number" && Number.isFinite(score)
       ? `${Math.round(score * 100)}%`
-      : "—";
+      : EMPTY_VALUE;
 
   return (
     <span

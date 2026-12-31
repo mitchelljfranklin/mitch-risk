@@ -5,6 +5,7 @@ import { useFormatter } from "next-intl";
 import { scoreRingDashOffset } from "@/lib/score-ring";
 import {
   cn,
+  EMPTY_VALUE,
   ragIndicatorClass,
   ragTextClass,
   type ScoreThresholds,
@@ -35,7 +36,7 @@ export function ScoreRing({
           style: "percent",
           maximumFractionDigits: 0,
         })
-      : "—";
+      : EMPTY_VALUE;
 
   return (
     <span

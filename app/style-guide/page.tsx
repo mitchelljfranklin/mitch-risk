@@ -874,7 +874,7 @@ export default function StyleGuidePage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <StatCard
             label="Open findings"
             value={3}
@@ -902,6 +902,13 @@ export default function StyleGuidePage() {
             leading={<ScoreRing score={0.82} ariaLabel="Overall score: 82%" />}
             tone="accent"
             note="Leading slot with no value"
+          />
+          <StatCard
+            label="Unscored vendors"
+            value={null}
+            icon={<Building2 aria-hidden="true" className="size-4" />}
+            tone="neutral"
+            note="Empty value glyph"
           />
         </div>
 

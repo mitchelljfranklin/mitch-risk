@@ -84,7 +84,7 @@ import { isValidVendorWebsiteUrl } from "@/lib/schemas/vendor";
 import { STICKY_RAIL_CLASS } from "@/lib/layout";
 import { FindingBadges } from "@/components/finding-badges";
 import { getScoringSettings } from "@/lib/settings";
-import { cn, ragProgressClass, ragTintClass } from "@/lib/utils";
+import { cn, EMPTY_VALUE, ragProgressClass, ragTintClass } from "@/lib/utils";
 import {
   buildScoreTrendSeries,
   computeInherentRisk,
@@ -628,7 +628,7 @@ export default async function VendorDetailPage({
                 value={
                   vendor.lastAssessedAt
                     ? formatDate(vendor.lastAssessedAt)
-                    : "—"
+                    : EMPTY_VALUE
                 }
                 note={
                   nextReviewDate
@@ -918,7 +918,7 @@ export default async function VendorDetailPage({
                                   ? translations("overview.due", {
                                       date: formatDate(assessment.dueDate),
                                     })
-                                  : "—";
+                                  : EMPTY_VALUE;
                             return (
                               <TableRow key={assessment.id}>
                                 <TableCell className="whitespace-normal">
@@ -1314,7 +1314,7 @@ export default async function VendorDetailPage({
                 value={
                   sortedAssessments[0]
                     ? formatDate(assessmentTimestamp(sortedAssessments[0]))
-                    : "—"
+                    : EMPTY_VALUE
                 }
                 note={sortedAssessments[0]?.title}
               />

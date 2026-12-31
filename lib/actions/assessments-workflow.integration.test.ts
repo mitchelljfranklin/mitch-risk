@@ -505,7 +505,10 @@ describe("assessment workflow actions", () => {
         decision: "APPROVED",
       }),
     );
-    expect(repeatedReview).toEqual({ ok: true });
+    expect(repeatedReview).toEqual({
+      ok: true,
+      savedReview: { decision: "APPROVED", note: "" },
+    });
     expect(workflowMocks.logAudit).not.toHaveBeenCalled();
 
     const changedReview = await reviewAction(
@@ -517,7 +520,13 @@ describe("assessment workflow actions", () => {
         note: "Please update",
       }),
     );
-    expect(changedReview).toEqual({ ok: true });
+    expect(changedReview).toEqual({
+      ok: true,
+      savedReview: {
+        decision: "CLARIFICATION_REQUESTED",
+        note: "Please update",
+      },
+    });
     expect(workflowMocks.logAudit).toHaveBeenCalledTimes(1);
   });
 
@@ -561,7 +570,10 @@ describe("assessment workflow actions", () => {
           decision: "APPROVED",
         }),
       );
-      expect(result).toEqual({ ok: true });
+      expect(result).toEqual({
+        ok: true,
+        savedReview: { decision: "APPROVED", note: "" },
+      });
       expect(
         await prisma.answerReview.findUnique({
           where: { responseId: response.id },

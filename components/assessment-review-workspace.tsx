@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight, ChevronDown, ChevronUp, Search } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { AttachEvidenceButton } from "@/components/attach-evidence-button";
 import { EmptyState } from "@/components/empty-state";
@@ -70,6 +71,17 @@ type AssessmentReviewWorkspaceProps = {
   canEditVendor: boolean;
 };
 
+function questionMatchesQuery(
+  question: WorkspaceQuestion,
+  normalizedQuery: string,
+): boolean {
+  if (!normalizedQuery) return true;
+  return (
+    question.text.toLowerCase().includes(normalizedQuery) ||
+    question.sectionTitle.toLowerCase().includes(normalizedQuery)
+  );
+}
+
 export function AssessmentReviewWorkspace({
   assessmentId,
   questions,
@@ -99,6 +111,29 @@ export function AssessmentReviewWorkspace({
   const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(
     new Set(),
   );
+  const [dirtyQuestionIds, setDirtyQuestionIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [pendingWorkspaceChange, setPendingWorkspaceChange] = useState<{
+    apply: () => void;
+  } | null>(null);
+  const handleReviewDirtyChange = useCallback(
+    (questionId: string, dirty: boolean) => {
+      setDirtyQuestionIds((previous) => {
+        if (dirty) {
+          if (previous.has(questionId)) return previous;
+          const next = new Set(previous);
+          next.add(questionId);
+          return next;
+        }
+        if (!previous.has(questionId)) return previous;
+        const next = new Set(previous);
+        next.delete(questionId);
+        return next;
+      });
+    },
+    [],
+  );
 
   const filterOptions: { value: ReviewFilter; label: string }[] = [
     {
@@ -126,16 +161,11 @@ export function AssessmentReviewWorkspace({
   ];
 
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleQuestions = questions.filter((question) => {
-    if (!matchesReviewFilter(question.response ?? undefined, filter)) {
-      return false;
-    }
-    if (!normalizedQuery) return true;
-    return (
-      question.text.toLowerCase().includes(normalizedQuery) ||
-      question.sectionTitle.toLowerCase().includes(normalizedQuery)
-    );
-  });
+  const visibleQuestions = questions.filter(
+    (question) =>
+      matchesReviewFilter(question.response ?? undefined, filter) &&
+      questionMatchesQuery(question, normalizedQuery),
+  );
 
   const groupedVisibleMap = new Map<string, WorkspaceQuestion[]>();
   for (const question of visibleQuestions) {
@@ -182,11 +212,43 @@ export function AssessmentReviewWorkspace({
     );
   });
 
-  function selectFilter(nextFilter: ReviewFilter) {
+  function applyFilter(nextFilter: ReviewFilter) {
     setFilterState({ source: initialFilter, value: nextFilter });
     replaceFilterQuery({
       review: nextFilter === "all" ? undefined : nextFilter,
     });
+  }
+
+  function requestWorkspaceChange(
+    apply: () => void,
+    hidesDirtyQuestion: boolean,
+  ) {
+    if (hidesDirtyQuestion) {
+      setPendingWorkspaceChange({ apply });
+      return;
+    }
+    apply();
+  }
+
+  function selectFilter(nextFilter: ReviewFilter) {
+    if (nextFilter === filter) return;
+    const hidesDirtyQuestion = visibleQuestions.some(
+      (question) =>
+        dirtyQuestionIds.has(question.id) &&
+        !matchesReviewFilter(question.response ?? undefined, nextFilter),
+    );
+    requestWorkspaceChange(() => applyFilter(nextFilter), hidesDirtyQuestion);
+  }
+
+  function handleQueryChange(nextQuery: string) {
+    if (nextQuery === query) return;
+    const nextNormalizedQuery = nextQuery.trim().toLowerCase();
+    const hidesDirtyQuestion = visibleQuestions.some(
+      (question) =>
+        dirtyQuestionIds.has(question.id) &&
+        !questionMatchesQuery(question, nextNormalizedQuery),
+    );
+    requestWorkspaceChange(() => setQuery(nextQuery), hidesDirtyQuestion);
   }
 
   function toggleSection(sectionTitle: string) {
@@ -199,6 +261,21 @@ export function AssessmentReviewWorkspace({
       }
       return next;
     });
+  }
+
+  function requestToggleSection(sectionTitle: string) {
+    const isCollapsed = collapsedSections.has(sectionTitle);
+    const hidesDirtyQuestion =
+      !isCollapsed &&
+      visibleQuestions.some(
+        (question) =>
+          dirtyQuestionIds.has(question.id) &&
+          question.sectionTitle === sectionTitle,
+      );
+    requestWorkspaceChange(
+      () => toggleSection(sectionTitle),
+      hidesDirtyQuestion,
+    );
   }
 
   function toggleQuestion(questionId: string) {
@@ -215,7 +292,7 @@ export function AssessmentReviewWorkspace({
 
   function goToNextPending() {
     if (!nextPendingQuestion) return;
-    selectFilter("all");
+    applyFilter("all");
     setQuery("");
     setCollapsedSections((previous) => {
       const next = new Set(previous);
@@ -308,7 +385,7 @@ export function AssessmentReviewWorkspace({
           />
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => handleQueryChange(event.target.value)}
             placeholder={translations("searchPlaceholder")}
             aria-label={translations("searchLabel")}
             className="h-8 w-48 ps-8 text-xs"
@@ -388,7 +465,7 @@ export function AssessmentReviewWorkspace({
                     variant="ghost"
                     size="sm"
                     aria-expanded={!collapsed}
-                    onClick={() => toggleSection(sectionTitle)}
+                    onClick={() => requestToggleSection(sectionTitle)}
                   >
                     {collapsed ? (
                       <ChevronDown aria-hidden="true" className="size-3.5" />
@@ -597,6 +674,7 @@ export function AssessmentReviewWorkspace({
                             isReviewable={isReviewable}
                             expanded={expanded}
                             onToggle={() => toggleQuestion(question.id)}
+                            onDirtyChange={handleReviewDirtyChange}
                           />
                         </article>
                       );
@@ -606,6 +684,21 @@ export function AssessmentReviewWorkspace({
             );
           })
         )}
+        <ConfirmDialog
+          open={pendingWorkspaceChange !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingWorkspaceChange(null);
+          }}
+          title={reviewTranslations("discardChangesTitle")}
+          description={reviewTranslations("discardChangesDescription")}
+          confirmLabel={reviewTranslations("discardChanges")}
+          variant="default"
+          onConfirm={() => {
+            const pending = pendingWorkspaceChange;
+            setPendingWorkspaceChange(null);
+            pending?.apply();
+          }}
+        />
       </div>
     </SectionCard>
   );

@@ -25,8 +25,13 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useActionFeedback } from "@/hooks/use-action-feedback";
+import { useDirtyForm } from "@/hooks/use-dirty-form";
 import { usePreservedFormSubmit } from "@/hooks/use-preserved-form-submit";
-import { addCommentAction, reviewAction } from "@/lib/actions/collaboration";
+import {
+  addCommentAction,
+  reviewAction,
+  type CollaborationActionState,
+} from "@/lib/actions/collaboration";
 import { REVIEW_STATUS_STYLES } from "@/lib/schemas/assessment";
 import { COMMENT_MAX_LENGTH, REVIEW_NOTE_MAX_LENGTH } from "@/lib/portal";
 import { cn } from "@/lib/utils";
@@ -58,6 +63,7 @@ type ReviewPanelProps = {
   isReviewable: boolean;
   expanded: boolean;
   onToggle: () => void;
+  onDirtyChange?: (questionId: string, dirty: boolean) => void;
 };
 
 function VisibilityBadge({ visibility }: { visibility: string }) {
@@ -159,6 +165,37 @@ function CommentComposer({
   );
 }
 
+type ReviewDecisionValues = {
+  decision: string;
+  note: string;
+};
+
+function buildReviewDecisionValues(review: ReviewData): ReviewDecisionValues {
+  const decision =
+    review?.decision === "APPROVED" ||
+    review?.decision === "CLARIFICATION_REQUESTED"
+      ? review.decision
+      : "";
+  return { decision, note: review?.note ?? "" };
+}
+
+function areReviewDecisionValuesEqual(
+  left: ReviewDecisionValues,
+  right: ReviewDecisionValues,
+): boolean {
+  return left.decision === right.decision && left.note === right.note;
+}
+
+function savedReviewDecisionValues(
+  state: CollaborationActionState,
+): ReviewDecisionValues | undefined {
+  if (!state?.ok || !state.savedReview) return undefined;
+  return {
+    decision: state.savedReview.decision,
+    note: state.savedReview.note,
+  };
+}
+
 type ReviewDecisionEditorProps = {
   assessmentId: string;
   responseId: string;
@@ -182,25 +219,23 @@ function ReviewDecisionEditor({
     reviewAction,
     undefined,
   );
-  const handleSubmit = usePreservedFormSubmit(formAction);
   useActionFeedback(state);
-  const savedDecision =
-    review?.decision === "APPROVED" ||
-    review?.decision === "CLARIFICATION_REQUESTED"
-      ? review.decision
-      : "";
-  const savedNote = review?.note ?? "";
-  const [decision, setDecision] = useState(savedDecision);
-  const [note, setNote] = useState(savedNote);
+  const { values, updateField, isDirty, handleSubmit } = useDirtyForm({
+    serverValues: buildReviewDecisionValues(review),
+    state,
+    formAction,
+    areEqual: areReviewDecisionValuesEqual,
+    isSuccessState: (actionState) => Boolean(actionState?.ok),
+    getCanonicalValues: savedReviewDecisionValues,
+  });
   const panelId = useId();
   const decisionId = `${panelId}-decision`;
   const answerId = `${panelId}-answer`;
   const noteId = `${panelId}-note`;
   const noteVisibilityLabel =
-    decision === "CLARIFICATION_REQUESTED"
+    values.decision === "CLARIFICATION_REQUESTED"
       ? translations("vendorOption")
       : translations("internalOption");
-  const isDirty = decision !== savedDecision || note !== savedNote;
 
   useEffect(() => {
     onDirtyChange(isDirty);
@@ -222,8 +257,8 @@ function ReviewDecisionEditor({
           <Select
             name="decision"
             required
-            value={decision}
-            onValueChange={setDecision}
+            value={values.decision}
+            onValueChange={(value) => updateField("decision", value)}
           >
             <SelectTrigger id={decisionId} className="h-9 w-full text-sm">
               <SelectValue placeholder={translations("reviewPlaceholder")} />
@@ -256,8 +291,8 @@ function ReviewDecisionEditor({
           <Textarea
             id={noteId}
             name="note"
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
+            value={values.note}
+            onChange={(event) => updateField("note", event.target.value)}
             placeholder={translations("notePlaceholder")}
             maxLength={REVIEW_NOTE_MAX_LENGTH}
             className="min-h-20 text-sm"
@@ -295,6 +330,7 @@ export function ReviewPanel({
   isReviewable,
   expanded,
   onToggle,
+  onDirtyChange,
 }: ReviewPanelProps) {
   const translations = useTranslations("Assessments.detail.review");
   const detailTranslations = useTranslations("Assessments.detail");
@@ -321,6 +357,14 @@ export function ReviewPanel({
       toggleButtonRef.current?.focus();
     }
   }, [reviewVersion]);
+
+  useEffect(() => {
+    onDirtyChange?.(questionId, hasUnsavedChanges);
+  }, [hasUnsavedChanges, onDirtyChange, questionId]);
+
+  useEffect(() => {
+    return () => onDirtyChange?.(questionId, false);
+  }, [onDirtyChange, questionId]);
 
   const handleComposerDirty = useCallback(
     (composerKey: string, dirty: boolean) => {
