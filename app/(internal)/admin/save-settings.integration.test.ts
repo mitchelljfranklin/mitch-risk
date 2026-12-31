@@ -730,7 +730,17 @@ describe("settings save isolation (integration)", () => {
 
       const result = await saveAppearanceSettings(undefined, formData);
 
-      expect(result).toEqual({ ok: true, message: "success" });
+      expect(result).toEqual({
+        ok: true,
+        message: "success",
+        savedAppearance: {
+          primaryHex: "#112233",
+          secondaryHex: "",
+          logoKey: "",
+          borderRadius: 10,
+          pageWidth: "constrained",
+        },
+      });
       expect((await getAppearanceSettings()).primaryHex).toBe("#112233");
       expect(consoleError).toHaveBeenCalled();
     } finally {

@@ -30,7 +30,7 @@ Configure and enable the public trust center page at `/trust` — see the [Trust
 
 ## General
 
-Configure your organisation's identity.
+Configure your organisation's identity. The form sits beside a live workspace preview (logo, organisation name, support email, default language) and quick links to Appearance and, when your role allows, Email and the Trust Center.
 
 | Setting | Description |
 |---------|-------------|

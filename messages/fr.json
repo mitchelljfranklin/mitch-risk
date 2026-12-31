@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Langue par défaut",
         "defaultLanguageHint": "Utilisé lorsqu'un visiteur n'a pas choisi de langue. Les choix individuels l’emportent.",
         "saving": "Économie...",
-        "save": "Sauvegarder"
+        "save": "Sauvegarder",
+        "dirty": "Vous avez des modifications non enregistrées.",
+        "clean": "Toutes les modifications enregistrées.",
+        "resetChanges": "Réinitialiser les modifications"
       },
       "success": "Paramètres de l'organisation enregistrés.",
       "errors": {
         "nameRequired": "Le nom de l'organisation est requis",
         "invalidEmail": "Entrez une adresse e-mail valide",
         "invalidInput": "Entrée invalide."
+      },
+      "preview": {
+        "title": "Aperçu de l'espace de travail"
+      },
+      "quickLinks": {
+        "title": "Liens rapides",
+        "appearanceHint": "Logo, couleurs et mise en page",
+        "emailHint": "Serveur SMTP et modèles",
+        "trustCenterHint": "Contenu et paramètres de la page publique"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Entrée invalide."
       },
       "wide": "Large",
-      "colorPicker": "Sélecteur de couleur"
+      "colorPicker": "Sélecteur de couleur",
+      "dirty": "Vous avez des modifications non enregistrées.",
+      "clean": "Toutes les modifications enregistrées.",
+      "resetChanges": "Réinitialiser les modifications",
+      "preview": {
+        "title": "Aperçu de marque en direct",
+        "primaryButton": "Bouton principal",
+        "secondaryButton": "Bouton secondaire"
+      }
     },
     "error": {
       "title": "Quelque chose s'est mal passé",

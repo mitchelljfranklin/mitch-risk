@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Standaardtaal",
         "defaultLanguageHint": "Wordt gebruikt wanneer een bezoeker geen taal heeft gekozen. Individuele keuzes hebben voorrang.",
         "saving": "Besparing...",
-        "save": "Redden"
+        "save": "Redden",
+        "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+        "clean": "Alle wijzigingen opgeslagen.",
+        "resetChanges": "Wijzigingen herstellen"
       },
       "success": "Organisatie-instellingen opgeslagen.",
       "errors": {
         "nameRequired": "Organisatienaam is vereist",
         "invalidEmail": "Voer een geldig e-mailadres in",
         "invalidInput": "Ongeldige invoer."
+      },
+      "preview": {
+        "title": "Werkruimtevoorbeeld"
+      },
+      "quickLinks": {
+        "title": "Snelle links",
+        "appearanceHint": "Logo, kleuren en indeling",
+        "emailHint": "SMTP-server en sjablonen",
+        "trustCenterHint": "Inhoud en instellingen van de openbare pagina"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Ongeldige invoer."
       },
       "wide": "Breed",
-      "colorPicker": "Kleurkiezer"
+      "colorPicker": "Kleurkiezer",
+      "dirty": "Je hebt niet-opgeslagen wijzigingen.",
+      "clean": "Alle wijzigingen opgeslagen.",
+      "resetChanges": "Wijzigingen herstellen",
+      "preview": {
+        "title": "Live merkvoorbeeld",
+        "primaryButton": "Primaire knop",
+        "secondaryButton": "Secundaire knop"
+      }
     },
     "error": {
       "title": "Er is iets misgegaan",

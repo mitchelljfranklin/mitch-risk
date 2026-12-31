@@ -52,8 +52,16 @@ import { invalidEmailList, parseEmailList } from "@/lib/report-schedule";
 import {
   MAX_RETENTION_DAYS,
   MAX_SCHEDULING_DAYS,
+  type AppearanceSettings,
   type BoardPackSettings,
+  type OrganizationSettings,
 } from "@/lib/settings/schema";
+import {
+  BORDER_RADIUS_MAX,
+  BORDER_RADIUS_MIN,
+  DEFAULT_BORDER_RADIUS,
+} from "@/lib/appearance-defaults";
+import { isPageWidth } from "@/lib/page-width";
 import {
   isUploadExtension,
   MAX_UPLOAD_MB,
@@ -140,6 +148,8 @@ export type SettingsActionState =
       field?: string;
       reminderOffsetDays?: number[];
       refresh?: boolean;
+      savedOrganization?: OrganizationSettings;
+      savedAppearance?: AppearanceSettings;
     }
   | undefined;
 
@@ -233,7 +243,11 @@ export async function saveOrganizationSettings(
       "defaultLocale",
     ]);
   }
-  return { ok: true, message: translations("success") };
+  return {
+    ok: true,
+    message: translations("success"),
+    savedOrganization: parsed.data,
+  };
 }
 
 export async function saveEmailSettings(
@@ -894,7 +908,10 @@ export async function saveAppearanceSettings(
 
   const primaryHex = getField(formData, "primaryHex") || "";
   const secondaryHex = getField(formData, "secondaryHex") || "";
-  const borderRadius = parseInt(getField(formData, "borderRadius") || "10", 10);
+  const borderRadius = parseInt(
+    getField(formData, "borderRadius") || String(DEFAULT_BORDER_RADIUS),
+    10,
+  );
   const pageWidth = getField(formData, "pageWidth") || "constrained";
 
   if (primaryHex && !/^#[0-9a-fA-F]{6}$/.test(primaryHex)) {
@@ -981,15 +998,18 @@ export async function saveAppearanceSettings(
     logoKey = fileName;
   }
 
-  const normalizedPageWidth: "constrained" | "wide" | "full" =
-    pageWidth === "full" || pageWidth === "wide" ? pageWidth : "constrained";
+  const normalizedPageWidth = isPageWidth(pageWidth)
+    ? pageWidth
+    : "constrained";
   const updated = {
     primaryHex: primaryHex || "",
     secondaryHex: secondaryHex || "",
     logoKey,
     borderRadius:
-      isNaN(borderRadius) || borderRadius < 0 || borderRadius > 16
-        ? 10
+      isNaN(borderRadius) ||
+      borderRadius < BORDER_RADIUS_MIN ||
+      borderRadius > BORDER_RADIUS_MAX
+        ? DEFAULT_BORDER_RADIUS
         : borderRadius,
     pageWidth: normalizedPageWidth,
   };
@@ -1064,7 +1084,11 @@ export async function saveAppearanceSettings(
       );
     }
   }
-  return { ok: true, message: translations("success") };
+  return {
+    ok: true,
+    message: translations("success"),
+    savedAppearance: updated,
+  };
 }
 
 export async function createApiKeyAction(

@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Idioma predeterminado",
         "defaultLanguageHint": "Se usa cuando un visitante no ha elegido idioma. Las elecciones individuales lo anulan.",
         "saving": "Guardando...",
-        "save": "Guardar"
+        "save": "Guardar",
+        "dirty": "Tiene cambios sin guardar.",
+        "clean": "Todos los cambios guardados.",
+        "resetChanges": "Restablecer cambios"
       },
       "success": "Configuración de la organización guardada.",
       "errors": {
         "nameRequired": "El nombre de la organización es obligatorio",
         "invalidEmail": "Introduce una dirección de correo válida",
         "invalidInput": "Entrada no válida."
+      },
+      "preview": {
+        "title": "Vista previa del espacio de trabajo"
+      },
+      "quickLinks": {
+        "title": "Enlaces rápidos",
+        "appearanceHint": "Logotipo, colores y diseño",
+        "emailHint": "Servidor SMTP y plantillas",
+        "trustCenterHint": "Contenido y configuración de la página pública"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Entrada no válida."
       },
       "wide": "Ancho",
-      "colorPicker": "Selector de color"
+      "colorPicker": "Selector de color",
+      "dirty": "Tiene cambios sin guardar.",
+      "clean": "Todos los cambios guardados.",
+      "resetChanges": "Restablecer cambios",
+      "preview": {
+        "title": "Vista previa de marca en vivo",
+        "primaryButton": "Botón principal",
+        "secondaryButton": "Botón secundario"
+      }
     },
     "error": {
       "title": "Algo salió mal",

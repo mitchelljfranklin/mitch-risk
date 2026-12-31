@@ -1551,13 +1551,25 @@
         "defaultLanguage": "デフォルトの言語",
         "defaultLanguageHint": "訪問者が言語を選択していない場合に使用されます。個人の選択はそれを無効にします。",
         "saving": "保存中...",
-        "save": "保存"
+        "save": "保存",
+        "dirty": "未保存の変更があります。",
+        "clean": "すべての変更が保存されました。",
+        "resetChanges": "変更をリセット"
       },
       "success": "組織設定が保存されました。",
       "errors": {
         "nameRequired": "組織名は必須です",
         "invalidEmail": "有効なメールアドレスを入力してください",
         "invalidInput": "無効な入力です。"
+      },
+      "preview": {
+        "title": "ワークスペースのプレビュー"
+      },
+      "quickLinks": {
+        "title": "クイックリンク",
+        "appearanceHint": "ロゴ、色、レイアウト",
+        "emailHint": "SMTP サーバーとテンプレート",
+        "trustCenterHint": "公開ページのコンテンツと設定"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "無効な入力です。"
       },
       "wide": "ワイド",
-      "colorPicker": "カラーピッカー"
+      "colorPicker": "カラーピッカー",
+      "dirty": "未保存の変更があります。",
+      "clean": "すべての変更が保存されました。",
+      "resetChanges": "変更をリセット",
+      "preview": {
+        "title": "ライブブランドプレビュー",
+        "primaryButton": "プライマリボタン",
+        "secondaryButton": "セカンダリボタン"
+      }
     },
     "error": {
       "title": "何か問題が発生しました",

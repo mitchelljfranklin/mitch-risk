@@ -1551,13 +1551,25 @@
         "defaultLanguage": "기본 언어",
         "defaultLanguageHint": "방문자가 언어를 선택하지 않았을 때 사용됩니다. 개인의 선택이 이를 무시합니다.",
         "saving": "절약...",
-        "save": "구하다"
+        "save": "구하다",
+        "dirty": "저장되지 않은 변경사항이 있습니다.",
+        "clean": "모든 변경사항이 저장되었습니다.",
+        "resetChanges": "변경 사항 재설정"
       },
       "success": "조직 설정이 저장되었습니다.",
       "errors": {
         "nameRequired": "조직 이름은 필수 항목입니다.",
         "invalidEmail": "유효한 이메일 주소를 입력하세요.",
         "invalidInput": "입력이 잘못되었습니다."
+      },
+      "preview": {
+        "title": "워크스페이스 미리보기"
+      },
+      "quickLinks": {
+        "title": "빠른 링크",
+        "appearanceHint": "로고, 색상 및 레이아웃",
+        "emailHint": "SMTP 서버 및 템플릿",
+        "trustCenterHint": "공개 페이지 콘텐츠 및 설정"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "입력이 잘못되었습니다."
       },
       "wide": "넓게",
-      "colorPicker": "색상 선택기"
+      "colorPicker": "색상 선택기",
+      "dirty": "저장되지 않은 변경사항이 있습니다.",
+      "clean": "모든 변경사항이 저장되었습니다.",
+      "resetChanges": "변경 사항 재설정",
+      "preview": {
+        "title": "실시간 브랜드 미리보기",
+        "primaryButton": "기본 버튼",
+        "secondaryButton": "보조 버튼"
+      }
     },
     "error": {
       "title": "문제가 발생했습니다.",

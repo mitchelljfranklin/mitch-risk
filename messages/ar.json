@@ -1551,13 +1551,25 @@
         "defaultLanguage": "اللغة الافتراضية",
         "defaultLanguageHint": "يتم استخدامه عندما لا يقوم الزائر باختيار اللغة. الاختيارات الفردية تتجاوز ذلك.",
         "saving": "توفير...",
-        "save": "يحفظ"
+        "save": "يحفظ",
+        "dirty": "لديك تغييرات غير محفوظة.",
+        "clean": "تم حفظ كافة التغييرات.",
+        "resetChanges": "إعادة ضبط التغييرات"
       },
       "success": "تم حفظ إعدادات المؤسسة.",
       "errors": {
         "nameRequired": "اسم المنظمة مطلوب",
         "invalidEmail": "أدخل عنوان بريد إلكتروني صالحًا",
         "invalidInput": "إدخال غير صالح."
+      },
+      "preview": {
+        "title": "معاينة مساحة العمل"
+      },
+      "quickLinks": {
+        "title": "روابط سريعة",
+        "appearanceHint": "الشعار والألوان والتخطيط",
+        "emailHint": "خادم SMTP والقوالب",
+        "trustCenterHint": "محتوى الصفحة العامة وإعداداتها"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "إدخال غير صالح."
       },
       "wide": "عريض",
-      "colorPicker": "منتقي الألوان"
+      "colorPicker": "منتقي الألوان",
+      "dirty": "لديك تغييرات غير محفوظة.",
+      "clean": "تم حفظ كافة التغييرات.",
+      "resetChanges": "إعادة ضبط التغييرات",
+      "preview": {
+        "title": "معاينة العلامة الحية",
+        "primaryButton": "زر أساسي",
+        "secondaryButton": "زر ثانوي"
+      }
     },
     "error": {
       "title": "حدث خطأ ما",

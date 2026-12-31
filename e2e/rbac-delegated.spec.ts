@@ -343,6 +343,18 @@ test("a settings-only role cannot see board-pack health or configuration", async
       page.getByRole("link", { name: "Users", exact: true }),
     ).toHaveCount(0);
 
+    await page.goto("/admin/general");
+    const generalRail = page.locator("aside");
+    await expect(
+      generalRail.getByRole("link", { name: /Appearance/ }),
+    ).toBeVisible();
+    await expect(generalRail.getByRole("link", { name: /Email/ })).toHaveCount(
+      0,
+    );
+    await expect(
+      generalRail.getByRole("link", { name: /Trust Center/ }),
+    ).toHaveCount(0);
+
     await page.goto("/admin/health");
     await expect(
       page.getByRole("heading", { name: "Scheduled jobs" }),

@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Lingua predefinita",
         "defaultLanguageHint": "Utilizzato quando un visitatore non ha scelto una lingua. Le scelte individuali lo prevalgono.",
         "saving": "Risparmio...",
-        "save": "Salva"
+        "save": "Salva",
+        "dirty": "Sono presenti modifiche non salvate.",
+        "clean": "Tutte le modifiche salvate.",
+        "resetChanges": "Reimposta le modifiche"
       },
       "success": "Impostazioni dell'organizzazione salvate.",
       "errors": {
         "nameRequired": "Il nome dell'organizzazione è obbligatorio",
         "invalidEmail": "Inserisci un indirizzo email valido",
         "invalidInput": "Immissione non valida."
+      },
+      "preview": {
+        "title": "Anteprima dell'area di lavoro"
+      },
+      "quickLinks": {
+        "title": "Collegamenti rapidi",
+        "appearanceHint": "Logo, colori e layout",
+        "emailHint": "Server SMTP e modelli",
+        "trustCenterHint": "Contenuti e impostazioni della pagina pubblica"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Immissione non valida."
       },
       "wide": "Largo",
-      "colorPicker": "Selettore colore"
+      "colorPicker": "Selettore colore",
+      "dirty": "Sono presenti modifiche non salvate.",
+      "clean": "Tutte le modifiche salvate.",
+      "resetChanges": "Reimposta le modifiche",
+      "preview": {
+        "title": "Anteprima brand dal vivo",
+        "primaryButton": "Pulsante primario",
+        "secondaryButton": "Pulsante secondario"
+      }
     },
     "error": {
       "title": "Qualcosa è andato storto",

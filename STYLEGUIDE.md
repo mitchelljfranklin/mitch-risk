@@ -180,12 +180,15 @@ Reference: `app/(internal)/assessments/page.tsx`, `app/(internal)/vendors/page.t
 
 **Settings page**
 
-`PageHeader` + `SettingsSection` per group. Use `FormField` for every control so labels,
-helper text below the field, and inline errors are wired with `aria-describedby` and
-`aria-invalid`; validation also appears as a toast, controls stack on mobile, and the save
-action sits in a consistent footer row.
+`PageHeader` + two-column grid: `SettingsSection` per group in the main column, an optional sticky
+aside (`lg:sticky lg:top-[calc(var(--app-header-height)+1rem)]`) with preview or quick-link
+`SectionCard`s, and a full-width sticky save bar that shows the unsaved/clean status with Reset
+and Save. Use `FormField` for every control so labels, helper text below the field, and inline
+errors are wired with `aria-describedby` and `aria-invalid`; validation also appears as a toast and
+controls stack on mobile.
 
-Reference: `app/(internal)/admin/general`, `app/(internal)/admin/scoring`, `app/(internal)/admin/storage`.
+Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`. Other admin
+sections still use the single-column `SettingsSection` form.
 
 **Create/edit page**
 

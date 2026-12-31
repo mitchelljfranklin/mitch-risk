@@ -1,5 +1,9 @@
 export type PageWidth = "constrained" | "wide" | "full";
 
+export function isPageWidth(value: unknown): value is PageWidth {
+  return value === "constrained" || value === "wide" || value === "full";
+}
+
 export const FULL_WIDTH_ROUTES = ["/dashboard", "/reports/portfolio"];
 
 export const WIDE_ROUTES = [

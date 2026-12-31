@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Standardsprache",
         "defaultLanguageHint": "Wird verwendet, wenn ein Besucher keine Sprache ausgewählt hat. Individuelle Entscheidungen haben Vorrang.",
         "saving": "Sparen...",
-        "save": "Speichern"
+        "save": "Speichern",
+        "dirty": "Sie haben nicht gespeicherte Änderungen.",
+        "clean": "Alle Änderungen gespeichert.",
+        "resetChanges": "Änderungen zurücksetzen"
       },
       "success": "Organisationseinstellungen gespeichert.",
       "errors": {
         "nameRequired": "Der Name der Organisation ist erforderlich",
         "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
         "invalidInput": "Ungültige Eingabe."
+      },
+      "preview": {
+        "title": "Arbeitsbereich-Vorschau"
+      },
+      "quickLinks": {
+        "title": "Schnelle Links",
+        "appearanceHint": "Logo, Farben und Layout",
+        "emailHint": "SMTP-Server und Vorlagen",
+        "trustCenterHint": "Inhalte und Einstellungen der öffentlichen Seite"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Ungültige Eingabe."
       },
       "wide": "Breit",
-      "colorPicker": "Farbwähler"
+      "colorPicker": "Farbwähler",
+      "dirty": "Sie haben nicht gespeicherte Änderungen.",
+      "clean": "Alle Änderungen gespeichert.",
+      "resetChanges": "Änderungen zurücksetzen",
+      "preview": {
+        "title": "Live-Markenvorschau",
+        "primaryButton": "Primärer Button",
+        "secondaryButton": "Sekundärer Button"
+      }
     },
     "error": {
       "title": "Etwas ist schief gelaufen",

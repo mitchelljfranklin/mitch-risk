@@ -1551,13 +1551,25 @@
         "defaultLanguage": "默认语言",
         "defaultLanguageHint": "当访问者尚未选择语言时使用。个人的选择会凌驾于它之上。",
         "saving": "保存...",
-        "save": "节省"
+        "save": "节省",
+        "dirty": "您有未保存的更改。",
+        "clean": "所有更改均已保存。",
+        "resetChanges": "重置更改"
       },
       "success": "已保存组织设置。",
       "errors": {
         "nameRequired": "组织名称为必填项",
         "invalidEmail": "输入有效的电子邮件地址",
         "invalidInput": "输入无效。"
+      },
+      "preview": {
+        "title": "工作区预览"
+      },
+      "quickLinks": {
+        "title": "快速链接",
+        "appearanceHint": "徽标、颜色和布局",
+        "emailHint": "SMTP 服务器和模板",
+        "trustCenterHint": "公开页面内容和设置"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "输入无效。"
       },
       "wide": "宽屏",
-      "colorPicker": "颜色选择器"
+      "colorPicker": "颜色选择器",
+      "dirty": "您有未保存的更改。",
+      "clean": "所有更改均已保存。",
+      "resetChanges": "重置更改",
+      "preview": {
+        "title": "实时品牌预览",
+        "primaryButton": "主按钮",
+        "secondaryButton": "次要按钮"
+      }
     },
     "error": {
       "title": "出了点问题",

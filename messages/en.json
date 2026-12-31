@@ -1551,13 +1551,25 @@
         "defaultLanguage": "Default language",
         "defaultLanguageHint": "Used when a visitor has not chosen a language. Individual choices override it.",
         "saving": "Saving...",
-        "save": "Save"
+        "save": "Save",
+        "dirty": "You have unsaved changes.",
+        "clean": "All changes saved.",
+        "resetChanges": "Reset changes"
       },
       "success": "Organization settings saved.",
       "errors": {
         "nameRequired": "Organization name is required",
         "invalidEmail": "Enter a valid email address",
         "invalidInput": "Invalid input."
+      },
+      "preview": {
+        "title": "Workspace preview"
+      },
+      "quickLinks": {
+        "title": "Quick links",
+        "appearanceHint": "Logo, colours and layout",
+        "emailHint": "SMTP server and templates",
+        "trustCenterHint": "Public page content and settings"
       }
     },
     "appearance": {
@@ -1599,7 +1611,15 @@
         "invalidInput": "Invalid input."
       },
       "wide": "Wide",
-      "colorPicker": "Color picker"
+      "colorPicker": "Color picker",
+      "dirty": "You have unsaved changes.",
+      "clean": "All changes saved.",
+      "resetChanges": "Reset changes",
+      "preview": {
+        "title": "Live brand preview",
+        "primaryButton": "Primary button",
+        "secondaryButton": "Secondary button"
+      }
     },
     "error": {
       "title": "Something went wrong",

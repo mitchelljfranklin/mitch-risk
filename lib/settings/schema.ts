@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  BORDER_RADIUS_MAX,
+  BORDER_RADIUS_MIN,
+  DEFAULT_BORDER_RADIUS,
+} from "@/lib/appearance-defaults";
 import { LOCALES, defaultLocale as fallbackLocale } from "@/lib/i18n/config";
 import {
   DEFAULT_UPLOAD_EXTENSIONS,
@@ -238,7 +243,11 @@ export const appearanceSettingsSchema = z.object({
     .string()
     .default("")
     .transform((value) => value.replace(/^"+|"+$/g, "")),
-  borderRadius: z.coerce.number().min(0).max(16).default(10),
+  borderRadius: z.coerce
+    .number()
+    .min(BORDER_RADIUS_MIN)
+    .max(BORDER_RADIUS_MAX)
+    .default(DEFAULT_BORDER_RADIUS),
   pageWidth: z.enum(["constrained", "wide", "full"]).default("constrained"),
 });
 
