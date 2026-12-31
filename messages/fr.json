@@ -1973,7 +1973,7 @@
         "extensionsRequired": "Sélectionnez au moins une extension de fichier.",
         "testOk": "Connexion de stockage OK.",
         "testMismatch": "Échec du test de stockage : le fichier n'a pas été relu correctement.",
-        "testFailed": "Le test de stockage a échoué : {detail}"
+        "testFailed": "Le test de stockage a échoué. Vérifiez les paramètres enregistrés et réessayez."
       }
     },
     "signIn": {

@@ -1973,7 +1973,7 @@
         "extensionsRequired": "Wählen Sie mindestens eine Dateierweiterung aus.",
         "testOk": "Speicherverbindung OK.",
         "testMismatch": "Speichertest fehlgeschlagen: Die Datei wurde nicht korrekt zurückgelesen.",
-        "testFailed": "Speichertest fehlgeschlagen: {detail}"
+        "testFailed": "Speichertest fehlgeschlagen. Überprüfen Sie die gespeicherten Einstellungen und versuchen Sie es erneut."
       }
     },
     "signIn": {

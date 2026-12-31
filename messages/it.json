@@ -1973,7 +1973,7 @@
         "extensionsRequired": "Seleziona almeno un'estensione di file.",
         "testOk": "Connessione di archiviazione OK.",
         "testMismatch": "Test di archiviazione fallito: il file non è stato riletto correttamente.",
-        "testFailed": "Test di archiviazione fallito: {detail}"
+        "testFailed": "Test di archiviazione non riuscito. Controlla le impostazioni salvate e riprova."
       }
     },
     "signIn": {

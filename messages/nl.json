@@ -1973,7 +1973,7 @@
         "extensionsRequired": "Selecteer minstens één bestandsextensie.",
         "testOk": "Storageverbinding OK.",
         "testMismatch": "Opslagtest mislukt: het bestand kon niet correct worden teruggelezen.",
-        "testFailed": "Opslagtest mislukt: {detail}"
+        "testFailed": "Opslagtest mislukt. Controleer de opgeslagen instellingen en probeer het opnieuw."
       }
     },
     "signIn": {

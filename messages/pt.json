@@ -1973,7 +1973,7 @@
         "extensionsRequired": "Selecione pelo menos uma extensão de arquivo.",
         "testOk": "Conexão de armazenamento OK.",
         "testMismatch": "Falha no teste de armazenamento: o arquivo não foi lido corretamente.",
-        "testFailed": "Falha no teste de armazenamento: {detail}"
+        "testFailed": "O teste de armazenamento falhou. Verifique as configurações salvas e tente novamente."
       }
     },
     "signIn": {

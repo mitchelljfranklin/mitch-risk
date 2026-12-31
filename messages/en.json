@@ -1973,7 +1973,7 @@
         "extensionsRequired": "Select at least one file extension.",
         "testOk": "Storage connection OK.",
         "testMismatch": "Storage test failed: the file did not read back correctly.",
-        "testFailed": "Storage test failed: {detail}"
+        "testFailed": "Storage test failed. Check the saved settings and try again."
       }
     },
     "signIn": {

@@ -50,6 +50,22 @@ async function restoreCategories(rows: AppSettingSnapshot[]): Promise<void> {
   ]);
 }
 
+async function seedStorageTestResult(result: {
+  ok: boolean;
+  testedAt: string;
+  provider: "local" | "s3" | "azure";
+}): Promise<void> {
+  await prisma.appSetting.upsert({
+    where: { key: "storage.lastTest" },
+    update: { category: "storage", value: result },
+    create: {
+      key: "storage.lastTest",
+      category: "storage",
+      value: result,
+    },
+  });
+}
+
 test.describe("admin storage", () => {
   test("shows provider cards, storage status rail, tickboxes and runs the connection probe", async ({
     page,
@@ -179,6 +195,47 @@ test.describe("admin storage", () => {
         page.locator("aside").getByText("Amazon S3", { exact: true }),
       ).toBeVisible();
       await expect(page.getByText("Configured").first()).toBeVisible();
+    } finally {
+      await restoreCategories(snapshot);
+    }
+  });
+
+  test("shows a failed last test and hides results from another provider", async ({
+    page,
+  }) => {
+    const snapshot = await snapshotCategories();
+    try {
+      await resetCategories();
+      await seedStorageTestResult({
+        ok: false,
+        testedAt: "2026-12-31T10:00:00.000Z",
+        provider: "local",
+      });
+      await signInAsAdmin(page);
+      await page.goto("/admin/storage");
+      await waitForAppHydrated(page);
+
+      const status = page
+        .locator("aside")
+        .filter({ hasText: "Storage status" });
+      await expect(status.getByText("Failed", { exact: true })).toBeVisible();
+      await expect(status.getByText("Not tested yet")).toHaveCount(0);
+
+      await seedStorageTestResult({
+        ok: true,
+        testedAt: "2026-12-31T10:00:00.000Z",
+        provider: "s3",
+      });
+      await page.reload();
+      await waitForAppHydrated(page);
+
+      const reloadedStatus = page
+        .locator("aside")
+        .filter({ hasText: "Storage status" });
+      await expect(reloadedStatus.getByText("Not tested yet")).toBeVisible();
+      await expect(
+        reloadedStatus.getByText("Passed", { exact: true }),
+      ).toHaveCount(0);
     } finally {
       await restoreCategories(snapshot);
     }

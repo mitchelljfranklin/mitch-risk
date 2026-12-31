@@ -1973,7 +1973,7 @@
         "extensionsRequired": "请至少选择一个文件扩展名。",
         "testOk": "存储连接正常。",
         "testMismatch": "存储测试失败：文件未正确读回。",
-        "testFailed": "存储测试失败：{detail}"
+        "testFailed": "存储测试失败。请检查已保存的设置并重试。"
       }
     },
     "signIn": {

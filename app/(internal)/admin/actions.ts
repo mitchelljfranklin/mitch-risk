@@ -2186,11 +2186,11 @@ export async function testStorageConnectionAction(
       ? { ok: true, message: translations("errors.testOk") }
       : { ok: false, message: translations("errors.testMismatch") };
   } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("Storage connection test failed:", detail);
     result = {
       ok: false,
-      message: translations("errors.testFailed", {
-        detail: error instanceof Error ? error.message : String(error),
-      }),
+      message: translations("errors.testFailed"),
     };
   } finally {
     if (probeSaved) {
