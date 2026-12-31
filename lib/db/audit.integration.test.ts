@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { AUDIT_ACTIONS, listAuditLogs, logAudit } from "@/lib/db/audit";
+import {
+  AUDIT_ACTIONS,
+  getLatestSettingUpdate,
+  listAuditLogs,
+  logAudit,
+} from "@/lib/db/audit";
 import { AUDIT_ACTION_LABELS } from "@/lib/db/audit-types";
 import { prisma } from "@/lib/prisma";
 
@@ -10,6 +15,7 @@ const ASSESSMENT_TITLE = "Audit Resolver Test assessment";
 const TEST_USER_EMAIL = "[EMAIL]";
 const UNKNOWN_TYPE_ACTION = "SOMETHING_ELSE";
 const SYSTEM_ACTION = "SYSTEM_EVENT_TEST";
+const SETTING_UPDATE_ID = "audit-test-appearance";
 
 let testUserId: string | null = null;
 
@@ -67,6 +73,19 @@ async function logForTest(
 }
 
 describe("audit entity name resolution (integration)", () => {
+  it("returns the latest setting update time and user", async () => {
+    await logForTest(
+      AUDIT_ACTIONS.UPDATE_SETTINGS,
+      "Setting",
+      SETTING_UPDATE_ID,
+    );
+
+    const latest = await getLatestSettingUpdate(SETTING_UPDATE_ID);
+    expect(latest?.createdAt).toBeInstanceOf(Date);
+    expect(latest?.userName).toBe("Audit Test User");
+    expect(await getLatestSettingUpdate("no-such-setting")).toBeNull();
+  });
+
   it("records a system event with no user row", async () => {
     await logAudit(null, SYSTEM_ACTION, "Assessment", "system-entity");
 

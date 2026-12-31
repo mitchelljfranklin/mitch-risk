@@ -188,8 +188,10 @@ and Save. Use `FormField` for every control so labels, helper text below the fie
 errors are wired with `aria-describedby` and `aria-invalid`; validation also appears as a toast and
 controls stack on mobile.
 
-Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`. Other admin
-sections still use the single-column `SettingsSection` form.
+Reference: `app/(internal)/admin/general`, `app/(internal)/admin/appearance`. The Appearance
+form adds a light/dark brand preview, contrast-check list, radio-card layout choices and a
+header reset-to-defaults confirmation. Other admin sections still use the single-column
+`SettingsSection` form.
 
 **Create/edit page**
 

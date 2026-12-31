@@ -47,6 +47,30 @@ export function logAudit(
   );
 }
 
+export type LatestSettingUpdate = {
+  createdAt: Date;
+  userName: string | null;
+};
+
+export async function getLatestSettingUpdate(
+  entityId: string,
+): Promise<LatestSettingUpdate | null> {
+  const row = await prisma.auditLog.findFirst({
+    where: {
+      action: AUDIT_ACTIONS.UPDATE_SETTINGS,
+      entityType: "Setting",
+      entityId,
+    },
+    select: {
+      createdAt: true,
+      user: { select: { name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!row) return null;
+  return { createdAt: row.createdAt, userName: row.user?.name ?? null };
+}
+
 async function resolveAuditEntityName(
   entityType?: string,
   entityId?: string,

@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  accentContrastInfo,
   accentForDarkBackground,
   contrastRatio,
+  DARK_TINT_SURFACE,
+  fillContrastInfo,
   foregroundFor,
+  LIGHT_TINT_SURFACE,
   relativeLuminance,
   textColorForTint,
-} from "@/lib/theme-tokens";
+} from "@/lib/theme-colors";
 
 function hexChannels(hex: string): [number, number, number] {
   return [
@@ -153,5 +157,53 @@ describe("textColorForTint", () => {
     expect(
       contrastRatio(adjusted, tintOver("#d2000f", "#f1f5f9")),
     ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("fillContrastInfo", () => {
+  it("reports the higher-contrast foreground and AA status", () => {
+    for (const hex of ["#ffffff", "#000000", "#4f46e5", "#808080"]) {
+      const info = fillContrastInfo(hex);
+      expect(info.foreground).toBe(foregroundFor(hex));
+      expect(info.ratio).toBeGreaterThanOrEqual(1);
+      expect(info.passesAA).toBe(info.ratio >= 4.5);
+    }
+    expect(fillContrastInfo("#ffffff").passesAA).toBe(true);
+    expect(fillContrastInfo("#000000").passesAA).toBe(true);
+  });
+
+  it("flags mid-greys that miss AA and malformed input", () => {
+    const grey = fillContrastInfo("#777777");
+    expect(grey.passesAA).toBe(false);
+    expect(grey.ratio).toBeLessThan(4.5);
+
+    const invalid = fillContrastInfo("not-a-colour");
+    expect(invalid).toEqual({
+      foreground: "oklch(0.985 0 0)",
+      ratio: 1,
+      passesAA: false,
+    });
+  });
+});
+
+describe("accentContrastInfo", () => {
+  it("reports a passing accent text contrast against its tint", () => {
+    const light = accentContrastInfo("#0ea5e9", LIGHT_TINT_SURFACE, "darken");
+    expect(light.ratio).toBeGreaterThanOrEqual(4.5);
+    expect(light.passesAA).toBe(true);
+
+    const darkAccent = accentForDarkBackground("#4f46e5");
+    const dark = accentContrastInfo(darkAccent, DARK_TINT_SURFACE, "lighten");
+    expect(dark.ratio).toBeGreaterThanOrEqual(4.5);
+    expect(dark.passesAA).toBe(true);
+  });
+
+  it("fails for malformed colour input", () => {
+    const info = accentContrastInfo(
+      "not-a-colour",
+      LIGHT_TINT_SURFACE,
+      "darken",
+    );
+    expect(info.passesAA).toBe(false);
   });
 });

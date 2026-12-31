@@ -51,6 +51,8 @@ Customise the platform's visual identity to match your brand.
 | **Border radius** | Controls the roundness of cards, buttons, and inputs (0–16px) |
 | **Page width** | `Constrained` (72rem), `Wide` (96rem), or `Full` (stretches to browser width) |
 
+The page includes a live light/dark brand preview, a WCAG contrast check for the current colours, page-width rule summaries, and a confirmed **Reset to defaults** action in the header.
+
 RAG colours are fixed semantic tokens and are not configurable. Risk and severity badges use
 Critical red, High orange, Medium blue, and Low neutral (Low bars and accents use green); scores use
 green/orange/red with thresholds in Scoring.

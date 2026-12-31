@@ -64,8 +64,13 @@ test.describe("admin settings layout", () => {
         .locator("section")
         .filter({ hasText: "Live brand preview" });
       await expect(preview).toBeVisible();
-      await expect(preview.getByText("Primary button")).toBeVisible();
-      await expect(preview.getByText("Secondary button")).toBeVisible();
+      const primarySample = preview.getByText("Primary button", {
+        exact: true,
+      });
+      await expect(primarySample).toBeVisible();
+      await expect(
+        preview.getByText("Secondary button", { exact: true }),
+      ).toBeVisible();
 
       const resetButton = page.getByRole("button", { name: "Reset changes" });
       await expect(resetButton).toBeDisabled();
@@ -75,14 +80,16 @@ test.describe("admin settings layout", () => {
       const nextRadius = savedRadius === "14" ? "13" : "14";
       await radius.fill(nextRadius);
 
-      await expect(
-        preview.getByText(nextRadius, { exact: true }),
-      ).toBeVisible();
+      await expect(primarySample).toHaveCSS("border-radius", `${nextRadius}px`);
       await expect(page.getByText("You have unsaved changes.")).toBeVisible();
       await expect(resetButton).toBeEnabled();
 
       await resetButton.click();
       await expect(radius).toHaveValue(savedRadius);
+      await expect(primarySample).toHaveCSS(
+        "border-radius",
+        `${savedRadius}px`,
+      );
       await expect(page.getByText("All changes saved.")).toBeVisible();
       await expect(resetButton).toBeDisabled();
 
@@ -150,6 +157,88 @@ test.describe("admin settings layout", () => {
       await expect(
         page.getByRole("button", { name: "Reset changes" }),
       ).toBeDisabled();
+    } finally {
+      await updateAppearanceSettings(original);
+    }
+  });
+
+  test("appearance shows contrast checks, width rules and a dark brand preview", async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+    await page.goto("/admin/appearance");
+    await waitForAppHydrated(page);
+
+    await expect(page.getByRole("heading", { name: "Branding" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Contrast check" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Layout" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Page width rules" }),
+    ).toBeVisible();
+    await expect(page.getByText("Pass").first()).toBeVisible();
+    await expect(page.getByRole("group", { name: "Page width" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open live style guide" }),
+    ).toBeVisible();
+
+    const preview = page
+      .locator("section")
+      .filter({ hasText: "Live brand preview" });
+    await expect(preview.locator(".dark")).toHaveCount(0);
+    await preview.getByRole("button", { name: "Dark" }).click();
+    await expect(preview.getByRole("button", { name: "Dark" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(preview.locator(".dark")).toHaveCount(1);
+  });
+
+  test("reset to defaults restores defaults and shows the last update", async ({
+    page,
+  }) => {
+    const original = await getAppearanceSettings();
+    try {
+      await updateAppearanceSettings({
+        primaryHex: "#123456",
+        secondaryHex: "#654321",
+        logoKey: "",
+        borderRadius: 14,
+        pageWidth: "wide",
+      });
+      await signInAsAdmin(page);
+      await page.goto("/admin/appearance");
+      await waitForAppHydrated(page);
+
+      const primaryInput = page.getByRole("textbox", {
+        name: "Primary colour",
+        exact: true,
+      });
+      await expect(primaryInput).toHaveValue("#123456");
+
+      await page.getByRole("button", { name: "Reset to defaults" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole("button", { name: "Reset to defaults" }).click();
+
+      await expect(page.getByText("Appearance reset to defaults.")).toBeVisible(
+        {
+          timeout: 30000,
+        },
+      );
+      await expect(primaryInput).toHaveValue("");
+      await expect(
+        page.getByRole("textbox", { name: "Secondary colour", exact: true }),
+      ).toHaveValue("");
+      await expect(page.getByLabel("Border radius (px)")).toHaveValue(
+        String(DEFAULT_BORDER_RADIUS),
+      );
+      await expect(
+        page.getByRole("radio", { name: /Constrained/ }),
+      ).toBeChecked();
+      await expect(page.getByText("Last updated")).toBeVisible();
+      await expect(page.getByText("All changes saved.")).toBeVisible();
     } finally {
       await updateAppearanceSettings(original);
     }

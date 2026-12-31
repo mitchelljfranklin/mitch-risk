@@ -1,8 +1,7 @@
-import { Palette } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/page-header";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
+import { getLatestSettingUpdate } from "@/lib/db/audit";
 import { getAppearanceSettings, getOrganizationSettings } from "@/lib/settings";
 import { AppearanceForm } from "../appearance-form";
 
@@ -15,29 +14,23 @@ export async function generateMetadata() {
 
 export default async function AdminAppearancePage() {
   await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
-  const translations = await getTranslations("Admin.appearance");
-  const [appearance, organization] = await Promise.all([
+  const [appearance, organization, latestUpdate] = await Promise.all([
     getAppearanceSettings(),
     getOrganizationSettings(),
+    getLatestSettingUpdate("appearance"),
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        icon={Palette}
-        title={translations("title")}
-        description={translations("subtitle")}
-      />
-
-      <AppearanceForm
-        primaryHex={appearance.primaryHex}
-        secondaryHex={appearance.secondaryHex}
-        hasLogo={Boolean(appearance.logoKey)}
-        logoKey={appearance.logoKey ?? ""}
-        borderRadius={appearance.borderRadius}
-        pageWidth={appearance.pageWidth}
-        orgName={organization.name}
-      />
-    </div>
+    <AppearanceForm
+      orgName={organization.name}
+      lastUpdatedAt={latestUpdate?.createdAt.toISOString() ?? null}
+      lastUpdatedByName={latestUpdate?.userName ?? null}
+      primaryHex={appearance.primaryHex}
+      secondaryHex={appearance.secondaryHex}
+      hasLogo={Boolean(appearance.logoKey)}
+      logoKey={appearance.logoKey ?? ""}
+      borderRadius={appearance.borderRadius}
+      pageWidth={appearance.pageWidth}
+    />
   );
 }
