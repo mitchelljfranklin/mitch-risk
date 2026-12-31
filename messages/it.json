@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {# webhook attivo} other {# webhook attivi}}",
         "webhooksNone": "Nessun webhook attivo",
         "dbOk": "Database OK",
-        "dbError": "Errore del database"
+        "dbError": "Errore del database",
+        "templatesDefault": "Impostazioni predefinite integrate",
+        "templatesCustomised": "{count, plural, one {# modello personalizzato} other {# modelli personalizzati}}",
+        "ssoNone": "Solo accesso con password",
+        "ssoProviders": "{count, plural, one {# provider SSO abilitato} other {# provider SSO abilitati}}",
+        "rateLimits": "Portale {portal}/min · accesso {login}/min",
+        "retentionDays": "{days, plural, one {Conservazione: # giorno} other {Conservazione: # giorni}}",
+        "retentionIndefinite": "Conservazione: indefinita"
       },
       "checklist": {
         "title": "Lista di configurazione",

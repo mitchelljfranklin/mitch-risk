@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, other {# 个有效 Webhook}}",
         "webhooksNone": "没有有效的 Webhook",
         "dbOk": "数据库正常",
-        "dbError": "数据库错误"
+        "dbError": "数据库错误",
+        "templatesDefault": "内置默认值",
+        "templatesCustomised": "{count, plural, one {已自定义 # 个模板} other {已自定义 # 个模板}}",
+        "ssoNone": "仅密码登录",
+        "ssoProviders": "{count, plural, one {已启用 # 个 SSO 提供商} other {已启用 # 个 SSO 提供商}}",
+        "rateLimits": "门户 {portal}/分钟 · 登录 {login}/分钟",
+        "retentionDays": "{days, plural, one {保留：# 天} other {保留：# 天}}",
+        "retentionIndefinite": "保留：永久"
       },
       "checklist": {
         "title": "设置检查清单",

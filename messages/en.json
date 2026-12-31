@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {# active webhook} other {# active webhooks}}",
         "webhooksNone": "No active webhooks",
         "dbOk": "Database OK",
-        "dbError": "Database error"
+        "dbError": "Database error",
+        "templatesDefault": "Built-in defaults",
+        "templatesCustomised": "{count, plural, one {# template customised} other {# templates customised}}",
+        "ssoNone": "Password sign-in only",
+        "ssoProviders": "{count, plural, one {# SSO provider enabled} other {# SSO providers enabled}}",
+        "rateLimits": "Portal {portal}/min · login {login}/min",
+        "retentionDays": "{days, plural, one {Retention: # day} other {Retention: # days}}",
+        "retentionIndefinite": "Retention: indefinite"
       },
       "checklist": {
         "title": "Setup checklist",

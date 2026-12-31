@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, other {활성 웹훅 #개}}",
         "webhooksNone": "활성 웹훅 없음",
         "dbOk": "데이터베이스 정상",
-        "dbError": "데이터베이스 오류"
+        "dbError": "데이터베이스 오류",
+        "templatesDefault": "기본 제공 기본값",
+        "templatesCustomised": "{count, plural, one {#개 템플릿 사용자 지정됨} other {#개 템플릿 사용자 지정됨}}",
+        "ssoNone": "비밀번호 로그인만 사용",
+        "ssoProviders": "{count, plural, one {#개 SSO 공급자 활성화됨} other {#개 SSO 공급자 활성화됨}}",
+        "rateLimits": "포털 {portal}/분 · 로그인 {login}/분",
+        "retentionDays": "{days, plural, one {보존: #일} other {보존: #일}}",
+        "retentionIndefinite": "보존: 무기한"
       },
       "checklist": {
         "title": "설정 체크리스트",

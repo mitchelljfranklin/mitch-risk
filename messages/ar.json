@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {Webhook نشط واحد} other {# Webhook نشط}}",
         "webhooksNone": "لا توجد Webhooks نشطة",
         "dbOk": "قاعدة البيانات سليمة",
-        "dbError": "خطأ في قاعدة البيانات"
+        "dbError": "خطأ في قاعدة البيانات",
+        "templatesDefault": "الإعدادات الافتراضية المضمنة",
+        "templatesCustomised": "{count, plural, one {تم تخصيص قالب #} other {تم تخصيص # قوالب}}",
+        "ssoNone": "تسجيل الدخول بكلمة المرور فقط",
+        "ssoProviders": "{count, plural, one {تم تمكين مزود SSO #} other {تم تمكين # مزودي SSO}}",
+        "rateLimits": "البوابة {portal}/دقيقة · تسجيل الدخول {login}/دقيقة",
+        "retentionDays": "{days, plural, one {الاحتفاظ: # يوم} other {الاحتفاظ: # أيام}}",
+        "retentionIndefinite": "الاحتفاظ: إلى أجل غير مسمى"
       },
       "checklist": {
         "title": "قائمة التحقق من الإعداد",

@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {# webhook activo} other {# webhooks activos}}",
         "webhooksNone": "Sin webhooks activos",
         "dbOk": "Base de datos correcta",
-        "dbError": "Error de base de datos"
+        "dbError": "Error de base de datos",
+        "templatesDefault": "Valores predeterminados integrados",
+        "templatesCustomised": "{count, plural, one {# plantilla personalizada} other {# plantillas personalizadas}}",
+        "ssoNone": "Solo inicio de sesión con contraseña",
+        "ssoProviders": "{count, plural, one {# proveedor SSO activado} other {# proveedores SSO activados}}",
+        "rateLimits": "Portal {portal}/min · inicio de sesión {login}/min",
+        "retentionDays": "{days, plural, one {Retención: # día} other {Retención: # días}}",
+        "retentionIndefinite": "Retención: indefinida"
       },
       "checklist": {
         "title": "Lista de configuración",

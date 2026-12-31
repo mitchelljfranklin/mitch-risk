@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {# actieve webhook} other {# actieve webhooks}}",
         "webhooksNone": "Geen actieve webhooks",
         "dbOk": "Database OK",
-        "dbError": "Databasefout"
+        "dbError": "Databasefout",
+        "templatesDefault": "Ingebouwde standaardwaarden",
+        "templatesCustomised": "{count, plural, one {# sjabloon aangepast} other {# sjablonen aangepast}}",
+        "ssoNone": "Alleen wachtwoordaanmelding",
+        "ssoProviders": "{count, plural, one {# SSO-provider ingeschakeld} other {# SSO-providers ingeschakeld}}",
+        "rateLimits": "Portaal {portal}/min · aanmelden {login}/min",
+        "retentionDays": "{days, plural, one {Bewaring: # dag} other {Bewaring: # dagen}}",
+        "retentionIndefinite": "Bewaring: onbeperkt"
       },
       "checklist": {
         "title": "Installatiechecklist",

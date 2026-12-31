@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {# aktiver Webhook} other {# aktive Webhooks}}",
         "webhooksNone": "Keine aktiven Webhooks",
         "dbOk": "Datenbank OK",
-        "dbError": "Datenbankfehler"
+        "dbError": "Datenbankfehler",
+        "templatesDefault": "Integrierte Standardwerte",
+        "templatesCustomised": "{count, plural, one {# Vorlage angepasst} other {# Vorlagen angepasst}}",
+        "ssoNone": "Nur Passwort-Anmeldung",
+        "ssoProviders": "{count, plural, one {# SSO-Anbieter aktiviert} other {# SSO-Anbieter aktiviert}}",
+        "rateLimits": "Portal {portal}/Min. · Anmeldung {login}/Min.",
+        "retentionDays": "{days, plural, one {Aufbewahrung: # Tag} other {Aufbewahrung: # Tage}}",
+        "retentionIndefinite": "Aufbewahrung: unbegrenzt"
       },
       "checklist": {
         "title": "Einrichtungs-Checkliste",

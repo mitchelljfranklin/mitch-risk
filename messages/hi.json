@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, one {# सक्रिय वेबहुक} other {# सक्रिय वेबहुक}}",
         "webhooksNone": "कोई सक्रिय वेबहुक नहीं",
         "dbOk": "डेटाबेस ठीक है",
-        "dbError": "डेटाबेस त्रुटि"
+        "dbError": "डेटाबेस त्रुटि",
+        "templatesDefault": "अंतर्निहित डिफ़ॉल्ट",
+        "templatesCustomised": "{count, plural, one {# टेम्पलेट अनुकूलित} other {# टेम्पलेट अनुकूलित}}",
+        "ssoNone": "केवल पासवर्ड साइन-इन",
+        "ssoProviders": "{count, plural, one {# SSO प्रदाता सक्षम} other {# SSO प्रदाता सक्षम}}",
+        "rateLimits": "पोर्टल {portal}/मिनट · लॉगिन {login}/मिनट",
+        "retentionDays": "{days, plural, one {प्रतिधारण: # दिन} other {प्रतिधारण: # दिन}}",
+        "retentionIndefinite": "प्रतिधारण: अनिश्चितकालीन"
       },
       "checklist": {
         "title": "सेटअप चेकलिस्ट",

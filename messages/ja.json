@@ -2657,7 +2657,14 @@
         "webhooksActive": "{count, plural, other {有効な Webhook # 件}}",
         "webhooksNone": "有効な Webhook なし",
         "dbOk": "データベース正常",
-        "dbError": "データベースエラー"
+        "dbError": "データベースエラー",
+        "templatesDefault": "組み込みの既定値",
+        "templatesCustomised": "{count, plural, one {# 個のテンプレートをカスタマイズ済み} other {# 個のテンプレートをカスタマイズ済み}}",
+        "ssoNone": "パスワード サインインのみ",
+        "ssoProviders": "{count, plural, one {# 個の SSO プロバイダーが有効} other {# 個の SSO プロバイダーが有効}}",
+        "rateLimits": "ポータル {portal}/分 · ログイン {login}/分",
+        "retentionDays": "{days, plural, one {保持: # 日} other {保持: # 日}}",
+        "retentionIndefinite": "保持: 無期限"
       },
       "checklist": {
         "title": "セットアップチェックリスト",
