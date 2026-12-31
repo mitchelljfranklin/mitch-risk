@@ -1794,6 +1794,14 @@
         "retentionSaved": "メールログの保存が保存されました。",
         "boardPackAutoRetry": "ポートフォリオ パケットの配信はスケジューラが自動的に再試行するため、ここから再送信できません。",
         "retryInProgress": "このメールはすでに再送中です。現在の試行が完了するまでお待ちください。"
+      },
+      "summary": {
+        "failed24h": "24時間以内に失敗しました",
+        "failed24hNote": "最近の配信失敗",
+        "failedTotal": "失敗した合計",
+        "failedTotalNote": "失敗したすべての送信",
+        "sentTotal": "送信済み",
+        "sentTotalNote": "配信されたすべての送信"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "電子メール/パスワードによるサインインを無効にする (SSO のみ)",
         "disableLocalAuthHint": "ローカルログインフォームを非表示にし、パスワードサインインを拒否します。完全な SSO プロバイダーが少なくとも 1 つ必要です。後で SSO が利用できなくなった場合、ローカルサインインは無効のままで、ブレークグラス URL が必要です。",
         "saving": "保存中...",
-        "save": "SSO の保存"
+        "save": "SSO の保存",
+        "disabled": "無効",
+        "secretConfigured": "設定済み",
+        "secretNotSet": "未設定"
       },
       "breakGlass": {
         "title": "ガラス破りによるアクセス",

@@ -1794,6 +1794,14 @@
         "retentionSaved": "已保存电子邮件日志保留。",
         "boardPackAutoRetry": "投资组合董事会报告的发送由调度程序自动重试，无法在此重新发送。",
         "retryInProgress": "此邮件已在重试发送中。请等待当前尝试完成。"
+      },
+      "summary": {
+        "failed24h": "24小时内失败",
+        "failed24hNote": "最近的交付失败",
+        "failedTotal": "失败总数",
+        "failedTotalNote": "所有发送失败",
+        "sentTotal": "发送",
+        "sentTotalNote": "所有已发送的发送"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "禁用电子邮件/密码登录（仅限 SSO）",
         "disableLocalAuthHint": "隐藏本地登录表单并拒绝密码登录；至少需要一个完整的 SSO 提供商。如果之后 SSO 不可用，本地登录将保持禁用，需要使用应急访问 URL。",
         "saving": "保存...",
-        "save": "保存单点登录"
+        "save": "保存单点登录",
+        "disabled": "已禁用",
+        "secretConfigured": "已配置",
+        "secretNotSet": "未设置"
       },
       "breakGlass": {
         "title": "打破玻璃通道",

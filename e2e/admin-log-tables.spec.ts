@@ -39,6 +39,17 @@ test("admin log filters update without a document reload", async ({ page }) => {
   await expectDocumentAlive(page);
 });
 
+test("email tracking shows delivery summary cards", async ({ page }) => {
+  await signInAsAdmin(page);
+  await page.goto("/admin/email-tracking");
+
+  await expect(page.getByText("Failed in 24h", { exact: true })).toBeVisible();
+  await expect(page.getByText("Failed total", { exact: true })).toBeVisible();
+  await expect(page.getByText("Recent delivery failures")).toBeVisible();
+  await expect(page.getByText("All failed sends")).toBeVisible();
+  await expect(page.getByText("All delivered sends")).toBeVisible();
+});
+
 test("admin log paging updates in place without a document reload", async ({
   page,
 }) => {

@@ -1794,6 +1794,14 @@
         "retentionSaved": "Retención del registro de correos guardada.",
         "boardPackAutoRetry": "El programador reintenta automáticamente los envíos del paquete de cartera; no se pueden reenviar desde aquí.",
         "retryInProgress": "Este correo electrónico ya se está reintentando. Espera a que finalice el intento actual."
+      },
+      "summary": {
+        "failed24h": "Falló en 24h",
+        "failed24hNote": "Fallos de entrega recientes",
+        "failedTotal": "Total fallido",
+        "failedTotalNote": "Todos los envíos fallidos",
+        "sentTotal": "Enviado",
+        "sentTotalNote": "Todos los envíos entregados"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Desactivar el inicio de sesión con correo/contraseña (solo SSO)",
         "disableLocalAuthHint": "Oculta el formulario de inicio de sesión local y rechaza el acceso con contraseña; requiere al menos un proveedor SSO completo. Si el SSO deja de estar disponible, el inicio de sesión local permanece deshabilitado y se necesita una URL de emergencia.",
         "saving": "Guardando...",
-        "save": "Guardar SSO"
+        "save": "Guardar SSO",
+        "disabled": "Deshabilitado",
+        "secretConfigured": "Configurado",
+        "secretNotSet": "No configurado"
       },
       "breakGlass": {
         "title": "Acceso de emergencia",

@@ -85,16 +85,28 @@ test.describe("admin form patterns", () => {
 
     const enabledCheckboxes = page.getByRole("checkbox", { name: "Enabled" });
     await expect(enabledCheckboxes).toHaveCount(3);
+    const entraSection = page.getByRole("region", {
+      name: "Microsoft Entra ID",
+    });
     const entra = enabledCheckboxes.nth(0);
     const initiallyEnabled = await entra.isChecked();
     if (initiallyEnabled) {
       await entra.click();
     }
+    await expect(
+      entraSection.getByText("Disabled", { exact: true }),
+    ).toBeVisible();
     const entraClientId = page.getByLabel("Client ID").first();
     await expect(entraClientId).toBeHidden();
 
     await entra.click();
     await expect(entraClientId).toBeVisible();
+    await expect(
+      entraSection.getByText("Enabled", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(
+      entraSection.getByText(/^(Configured|Not set)$/).first(),
+    ).toBeVisible();
     await entraClientId.fill("draft-entra-client");
     await entra.click();
     await expect(entraClientId).toBeHidden();

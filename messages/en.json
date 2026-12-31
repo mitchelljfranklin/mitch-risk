@@ -1794,6 +1794,14 @@
         "retentionSaved": "Email log retention saved.",
         "boardPackAutoRetry": "Board pack deliveries are retried automatically by the scheduler and cannot be resent from here.",
         "retryInProgress": "This email is already being retried. Wait for the current attempt to finish."
+      },
+      "summary": {
+        "failed24h": "Failed in 24h",
+        "failed24hNote": "Recent delivery failures",
+        "failedTotal": "Failed total",
+        "failedTotalNote": "All failed sends",
+        "sentTotal": "Sent",
+        "sentTotalNote": "All delivered sends"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Disable email/password sign-in (SSO only)",
         "disableLocalAuthHint": "Hides the local login form and rejects password sign-in; requires at least one complete SSO provider. If SSO later becomes unavailable, local sign-in stays disabled and a break-glass URL is required.",
         "saving": "Saving...",
-        "save": "Save SSO"
+        "save": "Save SSO",
+        "disabled": "Disabled",
+        "secretConfigured": "Configured",
+        "secretNotSet": "Not set"
       },
       "breakGlass": {
         "title": "Break-glass access",

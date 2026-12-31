@@ -10,11 +10,13 @@ import {
 import { useTranslations } from "next-intl";
 import { Save } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CopyLink } from "@/components/copy-link";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { SecretStatusBadge } from "@/components/ui/secret-status-badge";
 import {
   Select,
   SelectContent,
@@ -74,8 +76,11 @@ function BreakGlassSection({
   useActionFeedback(state);
 
   return (
-    <div className="grid gap-3 rounded-md border p-3">
-      <p className="text-sm font-medium">{translations("title")}</p>
+    <section
+      aria-label={translations("title")}
+      className="grid gap-3 rounded-xl border p-4"
+    >
+      <p className="text-sm font-semibold">{translations("title")}</p>
       <p className="text-muted-foreground text-xs">
         {translations("description")}{" "}
         {breakGlassConfigured
@@ -92,7 +97,7 @@ function BreakGlassSection({
               : translations("generate")}
         </Button>
       </form>
-    </div>
+    </section>
   );
 }
 
@@ -125,9 +130,20 @@ function ProviderSection({
   const [enabled, setEnabled] = useState(enabledDefault);
 
   return (
-    <div className="grid gap-3 rounded-md border p-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">{label}</p>
+    <section aria-label={label} className="grid gap-3 rounded-xl border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">{label}</span>
+          <Badge
+            className={
+              enabled
+                ? "bg-success/10 text-success-text"
+                : "bg-muted text-muted-foreground"
+            }
+          >
+            {enabled ? translations("enabled") : translations("disabled")}
+          </Badge>
+        </div>
         <label className="flex items-center gap-2 text-sm">
           <Checkbox
             key={String(enabledDefault)}
@@ -165,7 +181,16 @@ function ProviderSection({
               />
             </FormField>
             <FormField
-              label={translations("clientSecret")}
+              label={
+                <span className="flex flex-wrap items-center gap-2">
+                  {translations("clientSecret")}
+                  <SecretStatusBadge
+                    configured={secretConfigured}
+                    configuredLabel={translations("secretConfigured")}
+                    notConfiguredLabel={translations("secretNotSet")}
+                  />
+                </span>
+              }
               htmlFor={clientSecretName}
               error={clientSecretError}
               helpText={translations("secretHint")}
@@ -175,6 +200,7 @@ function ProviderSection({
                 id={clientSecretName}
                 name={clientSecretName}
                 type="password"
+                aria-label={translations("clientSecret")}
                 autoComplete="off"
                 placeholder={
                   secretConfigured
@@ -186,7 +212,7 @@ function ProviderSection({
           </>
         )}
       </fieldset>
-    </div>
+    </section>
   );
 }
 
@@ -319,7 +345,16 @@ export function SsoForm({
               />
             </FormField>
             <FormField
-              label={translations("clientSecret")}
+              label={
+                <span className="flex flex-wrap items-center gap-2">
+                  {translations("clientSecret")}
+                  <SecretStatusBadge
+                    configured={oidcSecretConfigured}
+                    configuredLabel={translations("secretConfigured")}
+                    notConfiguredLabel={translations("secretNotSet")}
+                  />
+                </span>
+              }
               htmlFor="oidcClientSecret"
               error={fieldError("oidcClientSecret")}
               helpText={translations("secretHint")}
@@ -329,6 +364,7 @@ export function SsoForm({
                 id="oidcClientSecret"
                 name="oidcClientSecret"
                 type="password"
+                aria-label={translations("clientSecret")}
                 autoComplete="off"
                 placeholder={
                   oidcSecretConfigured

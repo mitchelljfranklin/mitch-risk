@@ -1794,6 +1794,14 @@
         "retentionSaved": "Conservation du journal des e-mails enregistrée.",
         "boardPackAutoRetry": "Les envois du dossier de portefeuille sont réessayés automatiquement par le planificateur et ne peuvent pas être renvoyés depuis ici.",
         "retryInProgress": "Cet e-mail est déjà en cours de nouvel envoi. Attendez la fin de la tentative en cours."
+      },
+      "summary": {
+        "failed24h": "Échec en 24h",
+        "failed24hNote": "Échecs de livraison récents",
+        "failedTotal": "Total des échecs",
+        "failedTotalNote": "Tous les envois échoués",
+        "sentTotal": "Envoyé",
+        "sentTotalNote": "Tous les envois livrés"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Désactiver la connexion par e-mail/mot de passe (SSO uniquement)",
         "disableLocalAuthHint": "Masque le formulaire de connexion local et refuse la connexion par mot de passe ; exige au moins un fournisseur SSO complet. Si le SSO devient indisponible, la connexion locale reste désactivée et une URL de secours est requise.",
         "saving": "Économie...",
-        "save": "Enregistrer l'authentification unique"
+        "save": "Enregistrer l'authentification unique",
+        "disabled": "Désactivé",
+        "secretConfigured": "Configuré",
+        "secretNotSet": "Non défini"
       },
       "breakGlass": {
         "title": "Accès bris de vitre",

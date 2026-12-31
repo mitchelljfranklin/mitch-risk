@@ -1794,6 +1794,14 @@
         "retentionSaved": "Retenção de log de e-mail salva.",
         "boardPackAutoRetry": "As entregas do pacote de portfólio são tentadas novamente automaticamente pelo agendador e não podem ser reenviadas daqui.",
         "retryInProgress": "Este e-mail já está sendo reenviado. Aguarde a conclusão da tentativa atual."
+      },
+      "summary": {
+        "failed24h": "Falhou em 24h",
+        "failed24hNote": "Falhas recentes na entrega",
+        "failedTotal": "Falha total",
+        "failedTotalNote": "Todos os envios falhados",
+        "sentTotal": "Enviado",
+        "sentTotalNote": "Todos os envios entregues"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Desativar login por e-mail/senha (somente SSO)",
         "disableLocalAuthHint": "Oculta o formulário de login local e recusa login por senha; exige pelo menos um provedor SSO completo. Se o SSO ficar indisponível depois, o login local permanece desativado e uma URL de emergência é necessária.",
         "saving": "Salvando...",
-        "save": "Salvar SSO"
+        "save": "Salvar SSO",
+        "disabled": "Desativado",
+        "secretConfigured": "Configurado",
+        "secretNotSet": "Não definido"
       },
       "breakGlass": {
         "title": "Acesso de quebra de vidro",

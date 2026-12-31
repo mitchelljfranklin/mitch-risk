@@ -1794,6 +1794,14 @@
         "retentionSaved": "Conservazione del registro email salvata.",
         "boardPackAutoRetry": "Le consegne del pacchetto portfolio vengono ritentate automaticamente dallo scheduler e non possono essere reinviate da qui.",
         "retryInProgress": "Questa email è già in fase di nuovo invio. Attendi il completamento del tentativo corrente."
+      },
+      "summary": {
+        "failed24h": "Fallito in 24 ore",
+        "failed24hNote": "Errori di consegna recenti",
+        "failedTotal": "Totale fallito",
+        "failedTotalNote": "Tutti gli invii non riusciti",
+        "sentTotal": "Inviato",
+        "sentTotalNote": "Tutti gli invii consegnati"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Disattiva l'accesso tramite email/password (solo SSO)",
         "disableLocalAuthHint": "Nasconde il modulo di accesso locale e rifiuta l’accesso con password; richiede almeno un provider SSO completo. Se in seguito l’SSO non è disponibile, l’accesso locale resta disabilitato e serve un URL di emergenza.",
         "saving": "Risparmio...",
-        "save": "Salva SSO"
+        "save": "Salva SSO",
+        "disabled": "Disabilitato",
+        "secretConfigured": "Configurato",
+        "secretNotSet": "Non impostato"
       },
       "breakGlass": {
         "title": "Accesso antirottura",

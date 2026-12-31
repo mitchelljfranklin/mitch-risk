@@ -1794,6 +1794,14 @@
         "retentionSaved": "Aufbewahrung des E-Mail-Protokolls gespeichert.",
         "boardPackAutoRetry": "Board-Paket-Zustellungen werden vom Scheduler automatisch erneut versucht und können hier nicht erneut gesendet werden.",
         "retryInProgress": "Diese E-Mail wird bereits erneut gesendet. Warte, bis der aktuelle Versuch abgeschlossen ist."
+      },
+      "summary": {
+        "failed24h": "Innerhalb von 24 Stunden fehlgeschlagen",
+        "failed24hNote": "Aktuelle Lieferausfälle",
+        "failedTotal": "Insgesamt fehlgeschlagen",
+        "failedTotalNote": "Alle fehlgeschlagenen Sendungen",
+        "sentTotal": "Gesendet",
+        "sentTotalNote": "Alle gelieferten Sendungen"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "E-Mail-/Passwort-Anmeldung deaktivieren (nur SSO)",
         "disableLocalAuthHint": "Blendet das lokale Anmeldeformular aus und lehnt die Passwort-Anmeldung ab; erfordert mindestens einen vollständig eingerichteten SSO-Anbieter. Falls SSO später nicht verfügbar ist, bleibt die lokale Anmeldung deaktiviert und eine Break-Glass-URL ist erforderlich.",
         "saving": "Sparen...",
-        "save": "Speichern Sie SSO"
+        "save": "Speichern Sie SSO",
+        "disabled": "Deaktiviert",
+        "secretConfigured": "Konfiguriert",
+        "secretNotSet": "Nicht festgelegt"
       },
       "breakGlass": {
         "title": "Zugang gegen Glasbruch",

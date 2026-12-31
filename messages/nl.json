@@ -1794,6 +1794,14 @@
         "retentionSaved": "Het bewaren van e-maillogboeken is opgeslagen.",
         "boardPackAutoRetry": "Bezorgingen van het portfoliopakket worden automatisch opnieuw geprobeerd door de scheduler en kunnen hier niet opnieuw worden verzonden.",
         "retryInProgress": "Deze e-mail wordt al opnieuw verzonden. Wacht tot de huidige poging is voltooid."
+      },
+      "summary": {
+        "failed24h": "Mislukt in 24u",
+        "failed24hNote": "Recente afleverfouten",
+        "failedTotal": "Totaal mislukt",
+        "failedTotalNote": "Alle mislukte verzendingen",
+        "sentTotal": "Verzonden",
+        "sentTotalNote": "Alle afgeleverde verzendingen"
       }
     },
     "scoring": {
@@ -1997,7 +2005,10 @@
         "disableLocalAuth": "Aanmelden via e-mail/wachtwoord uitschakelen (alleen SSO)",
         "disableLocalAuthHint": "Verbergt het lokale inlogformulier en weigert wachtwoordaanmelding; vereist ten minste één volledige SSO-provider. Als SSO later niet beschikbaar is, blijft lokale aanmelding uitgeschakeld en is een break-glass-URL nodig.",
         "saving": "Besparing...",
-        "save": "SSO opslaan"
+        "save": "SSO opslaan",
+        "disabled": "Uitgeschakeld",
+        "secretConfigured": "Geconfigureerd",
+        "secretNotSet": "Niet ingesteld"
       },
       "breakGlass": {
         "title": "Toegang tot breekglas",

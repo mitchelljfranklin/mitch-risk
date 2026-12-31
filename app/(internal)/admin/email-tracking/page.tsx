@@ -1,13 +1,20 @@
 import { coerceSearchParams, type RawSearchParams } from "@/lib/search-params";
-import { Inbox, Mail } from "lucide-react";
+import {
+  CheckCircle2,
+  Inbox,
+  Mail,
+  TriangleAlert,
+  XCircle,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { SettingsSection } from "@/components/settings-section";
+import { StatCard } from "@/components/stat-card";
 import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS, hasPermission } from "@/lib/permissions";
 import { getEmailLogRetention } from "@/lib/settings";
 import { MAX_RETENTION_DAYS } from "@/lib/settings/schema";
-import { listEmailLogs } from "@/lib/db/notifications";
+import { getEmailLogSummary, listEmailLogs } from "@/lib/db/notifications";
 import {
   EMAIL_LOG_STATUSES,
   EMAIL_LOG_TYPES,
@@ -46,7 +53,7 @@ export default async function AdminEmailTrackingPage({
     pageSize: searchParameters.emailLogPageSize,
   });
 
-  const [emailLogs, emailLogRetention] = await Promise.all([
+  const [emailLogs, emailLogRetention, summary] = await Promise.all([
     listEmailLogs({
       status: safeFilters.status || undefined,
       type: safeFilters.type || undefined,
@@ -57,6 +64,7 @@ export default async function AdminEmailTrackingPage({
       pageSize: safeFilters.pageSize,
     }),
     getEmailLogRetention(),
+    getEmailLogSummary(),
   ]);
 
   const emailLogStatuses = [...EMAIL_LOG_STATUSES];
@@ -69,6 +77,30 @@ export default async function AdminEmailTrackingPage({
         title={translations("title")}
         description={translations("subtitle")}
       />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label={translations("summary.failed24h")}
+          value={summary.failedLast24h}
+          note={translations("summary.failed24hNote")}
+          tone="warning"
+          icon={<TriangleAlert aria-hidden="true" className="size-4" />}
+        />
+        <StatCard
+          label={translations("summary.failedTotal")}
+          value={summary.failedTotal}
+          note={translations("summary.failedTotalNote")}
+          tone="danger"
+          icon={<XCircle aria-hidden="true" className="size-4" />}
+        />
+        <StatCard
+          label={translations("summary.sentTotal")}
+          value={summary.sentTotal}
+          note={translations("summary.sentTotalNote")}
+          tone="success"
+          icon={<CheckCircle2 aria-hidden="true" className="size-4" />}
+        />
+      </div>
 
       <SettingsSection
         icon={Mail}
