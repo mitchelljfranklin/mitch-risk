@@ -115,11 +115,13 @@ Configure where evidence files and attachments are stored, and what vendors can 
 
 | Setting | Description |
 |---------|-------------|
-| **Provider** | Local disk (default), AWS S3, or Azure Blob Storage; provider-specific fields appear only for the selected provider and hidden settings are preserved |
+| **Provider** | Local disk (default), AWS S3, or Azure Blob Storage selected from provider cards; provider-specific fields appear only for the selected provider and hidden settings are preserved |
 | **S3 settings** | Bucket name, region, access key ID, and secret access key |
 | **Azure settings** | Connection string and container name |
+| **Test connection** | Writes, reads, and deletes a small managed probe file using the saved configuration (save changes first); the latest result and time appear in the Storage status rail |
+| **Storage status** | Right-rail summary of current provider, last connection test result, local path note, orphan-sweep behaviour, and the provider-migration warning |
 | **Max upload size** | Maximum allowed file upload size (default 20 MB, maximum 100 MB) |
-| **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx). Select at least one for portal uploads (an empty selection is rejected). Portal `FILE_UPLOAD` questions support multiple files per question, capped at 10 files |
+| **Allowed extensions** | File extensions permitted for evidence upload (default pdf, png, jpg, jpeg, docx, xlsx). Selected with checkboxes; select at least one for portal uploads (an empty selection is rejected). Portal `FILE_UPLOAD` questions support multiple files per question, capped at 10 files |
 
 See [Cloud Storage](../deployment/cloud-storage) for detailed setup instructions per provider.
 

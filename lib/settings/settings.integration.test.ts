@@ -17,8 +17,10 @@ import {
   getOrganizationSettings,
   getSsoSecret,
   getSsoSecretConfigured,
+  getStorageTestResult,
   getTrustCenterSettings,
   getUpdateSettings,
+  saveStorageTestResult,
   updateAppearanceSettings,
   updateAssessmentSettings,
   updateEmailSettings,
@@ -509,6 +511,60 @@ describe("update settings persistence (integration)", () => {
     expect(defaults.enabled).toBe(true);
     expect(defaults.latestVersion).toBe("");
     expect(defaults.checkedAt).toBe("");
+  });
+});
+
+describe("storage test result persistence (integration)", () => {
+  it("persists a valid result and rejects malformed stored values", async () => {
+    const existing = await prisma.appSetting.findUnique({
+      where: { key: "storage.lastTest" },
+    });
+    try {
+      await prisma.appSetting.deleteMany({
+        where: { key: "storage.lastTest" },
+      });
+      expect(await getStorageTestResult()).toBeNull();
+
+      const testedAt = "2026-12-31T10:00:00.000Z";
+      await saveStorageTestResult({ ok: true, testedAt, provider: "s3" });
+      await expect(getStorageTestResult()).resolves.toEqual({
+        ok: true,
+        testedAt,
+        provider: "s3",
+      });
+
+      await prisma.appSetting.upsert({
+        where: { key: "storage.lastTest" },
+        update: { value: { ok: "yes", testedAt, provider: "s3" } },
+        create: {
+          key: "storage.lastTest",
+          category: "storage",
+          value: { ok: "yes", testedAt, provider: "s3" },
+        },
+      });
+      expect(await getStorageTestResult()).toBeNull();
+    } finally {
+      if (existing) {
+        await prisma.appSetting.upsert({
+          where: { key: "storage.lastTest" },
+          update: {
+            category: existing.category,
+            value: existing.value as Prisma.InputJsonValue,
+            isSecret: existing.isSecret,
+          },
+          create: {
+            key: existing.key,
+            category: existing.category,
+            value: existing.value as Prisma.InputJsonValue,
+            isSecret: existing.isSecret,
+          },
+        });
+      } else {
+        await prisma.appSetting.deleteMany({
+          where: { key: "storage.lastTest" },
+        });
+      }
+    }
   });
 });
 

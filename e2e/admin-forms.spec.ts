@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { prisma } from "@/lib/prisma";
-import { signInAsAdmin } from "./helpers";
+import { signInAsAdmin, waitForAppHydrated } from "./helpers";
 
 test.describe("admin form patterns", () => {
   test("scoring shows a live preview and inline field validation", async ({
@@ -43,24 +43,38 @@ test.describe("admin form patterns", () => {
   }) => {
     await signInAsAdmin(page);
     await page.goto("/admin/storage");
+    await waitForAppHydrated(page);
 
-    const provider = page.getByRole("combobox", { name: "Provider" });
-    await expect(provider).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Provider" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByText("Storage provider")).toBeVisible();
 
-    await provider.click();
-    await page.getByRole("option", { name: "Amazon S3" }).click();
-    await expect(page.getByLabel("Bucket")).toBeVisible();
-    await expect(page.getByLabel("Container name")).toBeHidden();
+    const local = page.getByRole("radio", { name: /Local disk/ });
+    const s3 = page.getByRole("radio", { name: /Amazon S3/ });
+    const azure = page.getByRole("radio", { name: /Azure Blob/ });
+    await expect(local).toBeVisible();
+    await expect(s3).toBeVisible();
+    await expect(azure).toBeVisible();
 
-    await provider.click();
-    await page.getByRole("option", { name: "Azure Blob" }).click();
-    await expect(page.getByLabel("Container name")).toBeVisible();
-    await expect(page.getByLabel("Bucket")).toBeHidden();
+    await s3.check();
+    await expect(page.getByLabel("Bucket", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel("Container name", { exact: true }),
+    ).toBeHidden();
 
-    await provider.click();
-    await page.getByRole("option", { name: "Local disk" }).click();
-    await expect(page.getByLabel("Bucket")).toBeHidden();
-    await expect(page.getByLabel("Container name")).toBeHidden();
+    await azure.check();
+    await expect(
+      page.getByLabel("Container name", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Bucket", { exact: true })).toBeHidden();
+
+    await local.check();
+    await expect(local).toBeChecked();
+    await expect(page.getByLabel("Bucket", { exact: true })).toBeHidden();
+    await expect(
+      page.getByLabel("Container name", { exact: true }),
+    ).toBeHidden();
   });
 
   test("SSO credential fields appear only while a provider is enabled", async ({

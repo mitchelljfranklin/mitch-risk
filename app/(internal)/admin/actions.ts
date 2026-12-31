@@ -96,6 +96,7 @@ import {
   updateUpdateSettings,
   updateAppearanceSettings,
   updateStorageSettings,
+  saveStorageTestResult,
 } from "@/lib/settings";
 import { runUpdateCheck } from "@/lib/updates";
 import {
@@ -2163,6 +2164,53 @@ export async function saveStorageSettings(
   }
 
   return { ok: true, message: translations("success") };
+}
+
+export async function testStorageConnectionAction(
+  _previousState: SettingsActionState,
+  _formData: FormData,
+): Promise<SettingsActionState> {
+  const user = await requirePermission(PERMISSIONS.SETTINGS_MANAGE);
+  const translations = await getTranslations("Admin.storage");
+  const savedSettings = await getStorageSettings();
+  const probeKey = toManagedStorageKey(`healthcheck/probe-${Date.now()}.txt`);
+  const payload = Buffer.from("mitch-risk storage probe");
+  let probeSaved = false;
+  let result: { ok: boolean; message: string };
+
+  try {
+    await storage.save(probeKey, payload);
+    probeSaved = true;
+    const readBack = Buffer.from(await storage.read(probeKey));
+    result = readBack.equals(payload)
+      ? { ok: true, message: translations("errors.testOk") }
+      : { ok: false, message: translations("errors.testMismatch") };
+  } catch (error: unknown) {
+    result = {
+      ok: false,
+      message: translations("errors.testFailed", {
+        detail: error instanceof Error ? error.message : String(error),
+      }),
+    };
+  } finally {
+    if (probeSaved) {
+      await storage.delete(probeKey).catch(() => undefined);
+    }
+  }
+
+  await saveStorageTestResult({
+    ok: result.ok,
+    testedAt: new Date().toISOString(),
+    provider: savedSettings.provider,
+  });
+  await logAuditBestEffort(
+    user.id,
+    AUDIT_ACTIONS.UPDATE_SETTINGS,
+    "Setting",
+    "storage.test",
+    { ok: result.ok },
+  );
+  return { ...result, refresh: true };
 }
 
 export type WebhookActionState =
