@@ -51,6 +51,10 @@ type CommentData = {
   createdAt: string;
 };
 
+type CollapseOptions = {
+  restoreFocus?: boolean;
+};
+
 type ReviewPanelProps = {
   assessmentId: string;
   questionId: string;
@@ -346,9 +350,8 @@ export function ReviewPanel({
   const [dirtyCommentKeys, setDirtyCommentKeys] = useState<Set<string>>(
     () => new Set(),
   );
-  const [pendingCollapse, setPendingCollapse] = useState<{
-    restoreFocus?: boolean;
-  } | null>(null);
+  const [pendingCollapse, setPendingCollapse] =
+    useState<CollapseOptions | null>(null);
   const hasUnsavedChanges = decisionDirty || dirtyCommentKeys.size > 0;
 
   useEffect(() => {
@@ -384,14 +387,14 @@ export function ReviewPanel({
     [],
   );
 
-  function collapsePanel(options?: { restoreFocus?: boolean }) {
+  function collapsePanel(options?: CollapseOptions | null) {
     onToggle();
     if (options?.restoreFocus) {
       window.setTimeout(() => toggleButtonRef.current?.focus(), 0);
     }
   }
 
-  function requestCollapse(options?: { restoreFocus?: boolean }) {
+  function requestCollapse(options?: CollapseOptions) {
     if (hasUnsavedChanges) {
       setPendingCollapse(options ?? {});
       return;
@@ -404,7 +407,7 @@ export function ReviewPanel({
     setPendingCollapse(null);
     setDecisionDirty(false);
     setDirtyCommentKeys(new Set());
-    collapsePanel(options ?? undefined);
+    collapsePanel(options);
   }
 
   function decisionLabel(decisionValue: string): string {
@@ -468,7 +471,7 @@ export function ReviewPanel({
           {expanded && hasUnsavedChanges ? (
             <Badge
               variant="secondary"
-              className="bg-warning/10 text-warning-text border-transparent text-xs"
+              className="bg-warning/10 text-warning-text"
             >
               {translations("unsavedChanges")}
             </Badge>
