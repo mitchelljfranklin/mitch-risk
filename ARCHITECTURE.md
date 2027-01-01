@@ -2195,7 +2195,6 @@ hooks/                        7 shared hooks (form/action feedback, action sheet
 emails/                       React Email templates
 e2e/                          Playwright end-to-end tests
 docs/                         VitePress user documentation site (GitHub Pages)
-mockups/                      Reference mockups aligned to STYLEGUIDE.md
 STORAGE.md                    Cloud storage setup guide
 APPSECURITY.md                Security hardening
 ARCHITECTURE.md               This document

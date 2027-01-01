@@ -6,7 +6,7 @@ Operating guide for agents and developers working in this repository. General wo
 
 **Mitch‑Risk** — a white-label, self-hosted third-party vendor risk management tool. Staff build questionnaires, send them via no-login secure links, auto-score responses, map answers to ISO 27001 / SOC 2 / NIST CSF / Essential Eight controls, surface gaps as findings, and track vendor risk over time. REST API is documented at `/docs`.
 
-**Visual reference:** `STYLEGUIDE.md` and `/style-guide`. `UIRevamp.md` is historical, not current guidance. Design principle: **simple and easy to manage** — prefer fewer, connected screens; do not add unplanned features without asking.
+**Visual reference:** `STYLEGUIDE.md` and `/style-guide`. Design principle: **simple and easy to manage** — prefer fewer, connected screens; do not add unplanned features without asking.
 
 ## Stack
 
