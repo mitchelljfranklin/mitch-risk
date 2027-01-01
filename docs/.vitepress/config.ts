@@ -82,16 +82,6 @@ const sidebar = [
     text: "FAQ",
     link: "/faq",
   },
-  {
-    text: "Feature Plans",
-    collapsed: true,
-    items: [
-      {
-        text: "Trust Center",
-        link: "/feature-plans/trust-center",
-      },
-    ],
-  },
 ];
 
 export default defineConfig({
