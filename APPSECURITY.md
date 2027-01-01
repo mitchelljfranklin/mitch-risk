@@ -1001,4 +1001,4 @@ The platform provides mechanics (controls mapping, scoring, findings, audit trai
 This document is maintained as part of the Mitch‑Risk project. Security findings should be reported via the project's issue tracker.
 
 **Last reviewed:** December 2026
-**App version:** 1.9.3-rc.1
+**App version:** 1.10.0
