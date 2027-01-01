@@ -1,12 +1,12 @@
 # AGENTS.md
 
-Operating guide for agents and developers working in this repository.
+Operating guide for agents and developers working in this repository. General workflow, naming, readability, testing, review-loop, security, and PowerShell UTF-8/path rules live in global `AGENTS.md` and skills (`ts-react-standards`, `security-checklist`); this file covers repo-specific architecture, gotchas, and overrides.
 
 ## Project
 
 **Mitch‑Risk** — a white-label, self-hosted third-party vendor risk management tool. Staff build questionnaires, send them via no-login secure links, auto-score responses, map answers to ISO 27001 / SOC 2 / NIST CSF / Essential Eight controls, surface gaps as findings, and track vendor risk over time. REST API is documented at `/docs`.
 
-**Visual reference:** `STYLEGUIDE.md` and `/style-guide`. `UIRevamp.md` is historical, not current guidance. Design principle: **simple and easy to manage** — prefer fewer, connected screens; do not add unplanned features without asking.
+**Visual reference:** `STYLEGUIDE.md` and `/style-guide`. Design principle: **simple and easy to manage** — prefer fewer, connected screens; do not add unplanned features without asking.
 
 ## Stack
 
@@ -148,33 +148,28 @@ UI hiding is cosmetic; server guard is the real control — both always required
 
 ## Conventions
 
-- TypeScript strict; all external input zod-validated; no `any` (use `unknown` + narrowing); type exports/props/returns.
 - **No code comments unless requested**; requested comments explain *why*, not *what*.
-- Full descriptive names — no single-letter vars (except `i`/`j` loop indices, standard math); predicates for booleans. Small single-responsibility units, guard clauses, no dense one-liners/stacked ternaries; split `.filter().map().sort()` intermediates; `for…of` when mutating/early exit; options objects over boolean traps; match specific errors and rethrow unknown.
 - **Styling tokens only** — no hardcoded hex/spacing/radius/font sizes; extend shadcn via `cva` + `cn`.
 - Internal pages use `PageHeader` (only `h1`), `SectionCard`, `SettingsSection`, `FilterBar`/`FilterField`; no bare `h1` + `CardHeader`.
 - **Colour roles:** fixed RAG palette is data-only (scores/compliance/severity/risk/coverage freshness); semantic tokens (`primary`, `muted`, `success`, `warning`, `info`, `destructive`) for workflow/progress/feedback/actions; metadata neutral (`secondary`/`outline`). Never use RAG for workflow/chrome/buttons/nav. `STYLEGUIDE.md` §7/§10 binding.
-- **No copy-paste:** extract repeated markup/logic; reused Prisma queries in `lib/db/`.
+- Reused Prisma queries live in `lib/db/`.
 - **i18n is cookie-based (`NEXT_LOCALE`)**, no `/[locale]/` routes or next-intl middleware. Server uses `getTranslations`, client `useTranslations`; name translator `translations`, **never `t`**. Every catalog key-identical and valid ICU syntax across 12 locales (tests enforce). Resolution: cookie → org default → `Accept-Language` → `en`. `setLocaleAction` only writes cookie; switcher calls `router.refresh()`.
 - Production UI/emails/PDFs are translated across 12 locales; `app/global-error.tsx` stays English. Email templates: only built-in defaults localized (`lib/settings/email-template-defaults.ts`); customized templates sent as written; emails render in org default language. PDFs follow request locale via `getTranslations`/`getFormatter` (do not use `formatDate()` fixed en-GB); bundled Noto families in `lib/pdf/fonts/` — keep `outputFileTracingIncludes` in `next.config.ts`. Arabic sets `dir="rtl"` (best-effort layout). `/style-guide` stays English-only/excluded from catalog localization.
 - **Style-guide governance:** token/component/pattern changes update `STYLEGUIDE.md`, `/style-guide`, and relevant tests together.
 - Dynamic download headers use `buildContentDisposition` (`lib/content-disposition.ts`) so non-ASCII names get RFC 5987 `filename*` plus safe ASCII fallback.
-- Client forms with uncontrolled inputs and `useActionState` use `usePreservedFormSubmit`; secret inputs clear on success.
 
 ## Windows / PowerShell tooling notes
 
-- Quote bracketed dynamic-route paths for Prettier/Node (`"app/portal/[token]/page.tsx"`); unquoted globs skip them.
-- `Select-String -Path` treats `[...]` as wildcard — use `-LiteralPath`/`Get-Content -LiteralPath` for bracketed paths.
-- PowerShell string pipelines can corrupt UTF-8 (e.g. em-dash/arrows) into cp1252 mojibake; never round-trip file text with `Get-Content`/`-replace`/`Set-Content`. Prefer Node scripts with UTF-8 assertions (like `scripts/bump-version.mjs`), or `[IO.File]::ReadAllText`/`WriteAllText` with `UTF8Encoding($false)`. `lib/no-mojibake.test.ts` scans source + root markdown; extend patterns, never bypass. Watch JS replacement `\uXXXX` literal text traps; verify bytes/codepoints and `git diff`.
-- Never run schema-less `UPDATE`/`DELETE` against any DB (an unscoped `UPDATE app_settings` once wiped SMTP/branding/org settings). Use scripted, explicit `WHERE`, parameterized, row-count before/after.
+- `lib/no-mojibake.test.ts` scans source + root markdown for cp1252 mojibake; extend patterns, never bypass. Prefer Node scripts with UTF-8 assertions (like `scripts/bump-version.mjs`) if scripted edits are needed, and watch JS replacement `\uXXXX` literal text traps.
+- Past incident: an unscoped `UPDATE app_settings` once wiped SMTP/branding/org settings — always use scripted, explicit `WHERE`, parameterized queries with row-count before/after.
 - `tsc` parse errors inside `.next/dev/types/routes.d.ts`: delete `.next` and rebuild.
 - `npm install` rewrites `package.json`; if `format:check` trips, restore formatting/line endings (`git checkout`/Prettier).
 
 ## Workflow
 
-Review-gated batches: work one batch at a time, do not start next until previous reviewed; when done run verification commands, present changes, stop for sign-off. Keep this file accurate.
+Review-gated batches: after completing and reviewing each batch, stop for sign-off before starting the next. Keep this file accurate.
 
-**Definition of Done — no placeholders:** wired end-to-end (UI ↔ action/route ↔ Prisma ↔ Postgres, real data, no mock arrays); no stubs (`TODO`/`FIXME`, empty/throwing bodies, dead code; labelled empty states fine); clean `lint`/`typecheck`/`build`; tests added/updated (core logic including scoring unit-tested); RBAC-wired; migrations apply fresh with idempotent seeds; manually verified with results recorded.
+**Repo-specific Definition of Done:** wired end-to-end (UI ↔ action/route ↔ Prisma ↔ Postgres); labelled empty states fine; clean `lint`/`typecheck`/`build`; core logic (including scoring) unit-tested; RBAC-wired; migrations apply fresh with idempotent seeds; manually verified with results recorded.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

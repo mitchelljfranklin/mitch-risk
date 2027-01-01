@@ -1,6 +1,6 @@
 # Styling & Customization
 
-See [customization.md](../customization.md) for theming, CSS variables, and adding custom colors.
+For theming and custom colors in this repo, use `STYLEGUIDE.md` and `app/globals.css`.
 
 ## Contents
 
@@ -13,7 +13,6 @@ See [customization.md](../customization.md) for theming, CSS variables, and addi
 - No manual dark: color overrides
 - Use cn() for conditional classes
 - No manual z-index on overlay components
-- Use shimmer / scroll-fade utilities, not custom animations
 
 ---
 
@@ -57,7 +56,7 @@ For positive, negative, or status indicators, use Badge variants, semantic token
 <span className="text-destructive">-3.2%</span>
 ```
 
-If you need a success/positive color that doesn't exist as a semantic token, use a Badge variant or ask the user about adding a custom CSS variable to the theme (see [customization.md](../customization.md)).
+If you need a success/positive color that doesn't exist as a semantic token, use a Badge variant or ask the user about adding a custom CSS variable to the theme in `app/globals.css` (see `STYLEGUIDE.md`).
 
 ---
 
@@ -102,7 +101,7 @@ Use `className` for layout (e.g. `max-w-md`, `mx-auto`, `mt-4`), **not** for ove
 To customize a component's appearance, prefer these approaches in order:
 1. **Built-in variants** — `variant="outline"`, `variant="destructive"`, etc.
 2. **Semantic color tokens** — `bg-primary`, `text-muted-foreground`.
-3. **CSS variables** — define custom colors in the global CSS file (see [customization.md](../customization.md)).
+3. **CSS variables** — define custom colors in `app/globals.css` (see `STYLEGUIDE.md`).
 
 ---
 
@@ -162,24 +161,3 @@ import { cn } from "@/lib/utils"
 
 `Dialog`, `Sheet`, `Drawer`, `AlertDialog`, `DropdownMenu`, `Popover`, `Tooltip`, `HoverCard` handle their own stacking. Never add `z-50` or `z-[999]`.
 
----
-
-## Use shimmer / scroll-fade utilities, not custom animations
-
-For a live "thinking…" or loading-text shimmer, apply the `shimmer` utility. Don't author a custom `@keyframes` or a `bg-clip-text` gradient sweep.
-
-For scroll-aware edge fading on a scroll container, use `scroll-fade` (and the axis variants `scroll-fade-x` / `scroll-fade-b`). Don't hand-roll mask gradients. The chat components already apply these internally: `Attachment` shimmers its title during upload, and `MessageScrollerViewport` fades its edges.
-
-**Incorrect:**
-
-```tsx
-<span className="animate-pulse bg-gradient-to-r from-muted-foreground/40 via-foreground/70 to-muted-foreground/40 bg-clip-text text-transparent [animation:shimmer_1.6s_infinite]">
-  Thinking…
-</span>
-```
-
-**Correct:**
-
-```tsx
-<span className="shimmer">Thinking…</span>
-```

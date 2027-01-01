@@ -3,7 +3,6 @@
 **Status:** living developer reference
 **Live showcase:** `/style-guide`
 **Operational contract:** `AGENTS.md`
-**Historical revamp plan:** `UIRevamp.md`
 
 This guide is the visual and component reference for the Mitch-Risk application. It documents
 the patterns that are already implemented so that new screens, reviews, and QA checks use the
@@ -456,8 +455,8 @@ Three colour families, one job each. Do not borrow a colour across families.
 - The score thresholds remain configurable in Scoring; the four colours do not.
 - When changing a risk or score indicator, use the RAG tokens rather than introducing a new
   colour or reusing the primary accent.
-- The mockups and `/style-guide` follow this section. If a mockup or page disagrees with this
-  matrix, update it to match rather than inventing another colour.
+- `/style-guide` follows this section. If a page disagrees with this matrix, update it to match
+  rather than inventing another colour.
 
 ---
 
@@ -509,6 +508,5 @@ Before handing back a UI change:
   English-only developer showcase; it may frame examples with raw `Card` primitives while
   production pages use the shared composites.
 - Do not generate screenshots for this guide. The user manages site images separately.
-- `UIRevamp.md` is the historical plan for the initial visual pass, not the current reference.
 - When a decision in this guide changes, update the live page, this file, and the relevant tests in
   the same batch.
