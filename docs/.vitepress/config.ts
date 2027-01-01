@@ -7,6 +7,7 @@ const sidebar = [
     items: [
       { text: "Introduction", link: "/welcome/introduction" },
       { text: "Features", link: "/welcome/features" },
+      { text: "Screenshots", link: "/screenshots" },
       { text: "Quick Start", link: "/quick-start" },
     ],
   },
@@ -24,7 +25,7 @@ const sidebar = [
       { text: "Self-Assessment", link: "/user-guides/self-assessment" },
       { text: "Vendors", link: "/user-guides/vendors" },
       { text: "Customer Responsibility", link: "/user-guides/customer-responsibility" },
-{ text: "Trust Center", link: "/user-guides/trust-center" },
+      { text: "Trust Center", link: "/user-guides/trust-center" },
       { text: "RBAC & Roles", link: "/user-guides/rbac" },
     ],
   },
@@ -81,16 +82,6 @@ const sidebar = [
   {
     text: "FAQ",
     link: "/faq",
-  },
-  {
-    text: "Feature Plans",
-    collapsed: true,
-    items: [
-      {
-        text: "Trust Center",
-        link: "/feature-plans/trust-center",
-      },
-    ],
   },
 ];
 
